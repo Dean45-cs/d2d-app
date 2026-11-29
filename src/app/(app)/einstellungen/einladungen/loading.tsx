@@ -1,6 +1,6 @@
 import { SkeletonHeader, SkeletonList, SkeletonText } from "@/components/ui";
 
-const BACK = { href: "/profil", label: "Profil", mobileOnly: true };
+const BACK = { href: "/verwaltung", label: "Verwaltung" };
 
 /** Platzhalter der Einladungen - Freigaben und Links, daneben das Team darunter. */
 export default function LoadingInvitations() {

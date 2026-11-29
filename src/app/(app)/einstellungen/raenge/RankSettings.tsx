@@ -50,7 +50,7 @@ export function RankSettings({ rows, ranks, canEditPercent }: { rows: RankRow[];
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Ränge" subtitle="Satz, Team und Ziele je Rang" back={{ href: "/profil", label: "Profil", mobileOnly: true }} />
+      <PageHeader title="Ränge" subtitle="Satz, Team und Ziele je Rang" back={{ href: "/verwaltung", label: "Verwaltung" }} />
 
       <ListLabel>Von oben nach unten</ListLabel>
       <ul className="list">

@@ -153,11 +153,18 @@ Die Sicherheitstests laufen über `npm test`, einschließlich
 Auf dem Handy schwebt unten eine Reiterleiste aus Glas: **Klinken · Karte · Team ·
 Profil**, mit dem Recht „Teamauswertung“ vorne zusätzlich **Übersicht**. Der Vertrieb
 landet direkt beim Klinken. „Karte“ umfasst Gebiete und Preise, „Team“ Feed, Rangliste, Erfolge
-und Stufen, „Profil“ die eigenen Listen (**Provisionen**, mit dem Recht „Kundenliste pflegen“ auch
-**Kunden**), das Gerät und – je nach Recht – die Verwaltung (Mitglieder, Einladungen, Rechte, Ablehnungsgründe, Energie & Tarif,
-Provisionsregeln). Auf
+und Stufen, „Profil“ die eigenen Listen in zwei Gruppen – **Unterwegs** (Termine, Kunden,
+Tarifvergleich, Tarifrechner, Visitenkarte) und **Ich** (Meine Zahlen, Provisionen, Akademie) –,
+dazu Einstellungen und – je nach Recht – **Verwaltung**: ein einziger Eintrag, dahinter
+(`/verwaltung`) Mitglieder, Visitenkarten, Einladungen, Rechte, Ränge, Ablehnungsgründe,
+Energie & Tarif und Provisionsregeln. Auf
 iPad (ab 744 pt Breite, also auch iPad mini hochkant) und Rechner steht alles in einer
-einklappbaren Seitenleiste; beim Klinken bleibt sie im Auto-Modus schmal. Alte Adressen
+einklappbaren Seitenleiste – oben das Tagesgeschäft, darunter Karte, Team und **Werkzeuge**
+(Tarifvergleich, Provisionen, Akademie, Verwaltung); beim Klinken bleibt sie im Auto-Modus schmal.
+
+Beim Klinken hat der Kopf rechts nur **einen** Knopf (**⋯ Werkzeuge**): Visitenkarte zeigen,
+Tarife vergleichen, Termine. Fällige Termine stehen als Zahl am Knopf. Derselbe Knopf steht
+auch im Mehrfamilienhaus. Alte Adressen
 (`/feed`, `/vergleich`, `/level`, `/auswertung`, `/mehr`, `/einladungen`,
 `/berechtigungen`, `/einstellungen`) leiten auf die neuen weiter.
 
@@ -386,7 +393,7 @@ Ist der Arbeitspreis des neuen Tarifs höher, ist er **bis** zum Break-even gün
 1.630,62 €, spart 73,38 €, günstiger ab ca. 793 kWh – und ist im 1. Jahr 86,69 € günstiger, ab
 dem 2. Jahr aber 13,31 € im Jahr teurer.
 
-**Wo:** Beim Klinken über das Rechner-Zeichen oben rechts und unter **Auftrag starten ›
+**Wo:** Beim Klinken über **⋯ › Tarife vergleichen** oben rechts und unter **Auftrag starten ›
 Erst Tarife vergleichen** – als Blatt über der Tür, auch ohne Netz. Mit gewählter Tür steht
 unter dem Ergebnis **Auftrag starten**, die Sparte ist dann schon gewählt. Außerdem als eigene
 Seite **Tarifvergleich** (Seitenleiste, auf dem Handy unter Profil) für Termine, Beratung am

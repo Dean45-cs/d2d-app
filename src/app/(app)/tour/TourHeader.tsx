@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { IconCalculator, IconCalendar, IconChevronDown, IconCloudUp, IconOffline, IconQr } from "@/components/icons";
+import { useRouter } from "next/navigation";
+import { IconCalculator, IconCalendar, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconQr } from "@/components/icons";
+import { Menu, MenuItem } from "@/components/Menu";
 import { ProgressRing } from "@/components/ui";
 import { ProviderLine } from "@/components/ProviderRating";
 import { usePrefs } from "@/components/PrefsSync";
@@ -63,28 +64,7 @@ export function TourHeader({
         </button>
         <span className="flex-1" />
         <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
-        {onCompare && (
-          <button type="button" onClick={onCompare} className="icon-btn" aria-label="Tarifvergleich">
-            <IconCalculator className="h-6 w-6" />
-          </button>
-        )}
-        {onCard && (
-          <button type="button" onClick={onCard} className="icon-btn" aria-label="Visitenkarte zeigen" data-tour="card">
-            <IconQr className="h-6 w-6" />
-          </button>
-        )}
-        <Link
-          href="/termine"
-          className="icon-btn -mr-2"
-          aria-label={dueCount > 0 ? `Termine – ${dueCount} heute fällig` : "Termine"}
-        >
-          <IconCalendar className="h-6 w-6" />
-          {dueCount > 0 && (
-            <span className="badge badge-ink absolute right-0 top-0 min-h-5 min-w-5 justify-center px-1 text-caption-2">
-              {dueCount}
-            </span>
-          )}
-        </Link>
+        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} />
       </div>
 
       <button
@@ -104,6 +84,58 @@ export function TourHeader({
         </div>
       )}
     </header>
+  );
+}
+
+/**
+ * Alles, was man an der Tuer nur ab und zu braucht, hinter einem Knopf:
+ * Visitenkarte zeigen, Tarife vergleichen, Termine. So bleibt der Kopf
+ * ruhig - Strasse, Stand des Tages, fertig. Faellige Termine zeigt der
+ * Knopf als Zahl, damit nichts untergeht.
+ */
+export function TourTools({
+  dueCount,
+  onCard,
+  onCompare,
+}: {
+  dueCount: number;
+  onCard?: () => void;
+  onCompare?: () => void;
+}) {
+  const router = useRouter();
+  const label = dueCount > 0 ? `Werkzeuge – ${dueCount} ${dueCount === 1 ? "Termin" : "Termine"} heute fällig` : "Werkzeuge";
+  return (
+    <Menu
+      label={label}
+      className="-mr-2"
+      trigger={
+        <>
+          <IconMore className="h-6 w-6" />
+          {dueCount > 0 && (
+            <span className="badge badge-ink absolute right-0 top-0 min-h-5 min-w-5 justify-center px-1 text-caption-2">
+              {dueCount}
+            </span>
+          )}
+        </>
+      }
+    >
+      {onCard && (
+        <div data-tour="card">
+          <MenuItem icon={<IconQr className="h-5 w-5" />} onSelect={onCard}>
+            Visitenkarte zeigen
+          </MenuItem>
+        </div>
+      )}
+      {onCompare && (
+        <MenuItem icon={<IconCalculator className="h-5 w-5" />} onSelect={onCompare}>
+          Tarife vergleichen
+        </MenuItem>
+      )}
+      <MenuItem icon={<IconCalendar className="h-5 w-5" />} onSelect={() => router.push("/termine")}>
+        <span className="flex-1">Termine</span>
+        {dueCount > 0 && <span className="text-subhead text-ink-2">{dueCount} heute</span>}
+      </MenuItem>
+    </Menu>
   );
 }
 

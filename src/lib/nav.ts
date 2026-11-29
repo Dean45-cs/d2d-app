@@ -61,7 +61,7 @@ export interface Navigation {
   tabs: NavItem[];
   /** Seitenleiste auf iPad und Rechner, in Abschnitten. */
   sidebar: NavSection[];
-  /** Verwaltung - im Profil und im Abschnitt "Verwaltung" der Seitenleiste. */
+  /** Verwaltung - gesammelt auf einer Seite (/verwaltung), dorthin fuehrt ein Eintrag. */
   admin: NavItem[];
   /** Alles Erreichbare, flach. */
   items: NavItem[];
@@ -137,6 +137,12 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
       : []),
   ];
 
+  // Die Verwaltung ist ein Ordner: ein Eintrag, dahinter alle Seiten fuer die Leitung.
+  const verwaltung: NavItem[] =
+    admin.length > 0
+      ? [{ href: "/verwaltung", label: "Verwaltung", icon: "cog", match: admin.map((item) => item.href) }]
+      : [];
+
   const tabs: NavItem[] = [
     ...(reports ? [start] : []),
     tour,
@@ -147,15 +153,17 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
       href: "/profil",
       label: "Profil",
       icon: "profile",
-      match: ["/einstellungen", "/kunden", "/provisionen", "/tarifvergleich", "/akademie", ...me, ...(reports ? [] : ["/start"])],
+      match: ["/einstellungen", "/verwaltung", "/kunden", "/provisionen", "/tarifvergleich", "/akademie", ...me, ...(reports ? [] : ["/start"])],
     },
   ];
 
+  // Oben, was man jeden Tag braucht; darunter in Gruppen, was man nachschlaegt.
+  // Die Verwaltung steht als ein Eintrag ganz unten - nicht acht.
   const sidebar: NavSection[] = [
-    { items: [start, tour, termine, vergleich, ...kunden, ...provisionen, akademie] },
+    { items: [start, tour, termine, ...kunden] },
     { title: "Karte", items: [gebiete, preise], area: "map" },
     { title: "Team", items: [feed, rangliste, erfolge, stufen], area: "team" },
-    ...(admin.length > 0 ? [{ title: "Verwaltung", items: admin }] : []),
+    { title: "Werkzeuge", items: [vergleich, ...provisionen, akademie, ...verwaltung] },
   ];
 
   return {

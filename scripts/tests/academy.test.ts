@@ -14,7 +14,7 @@ import {
 } from "../../src/lib/academy/content";
 import { checkAnswer, percentOf, publicQuiz, readAnswers, scoreAttempt } from "../../src/lib/academy/score";
 import { passedCount, progressFor, recordAttempt, teamAcademy } from "../../src/lib/academy/store";
-import { navigation } from "../../src/lib/nav";
+import { activeHref, navigation } from "../../src/lib/nav";
 import { permissionsFor } from "../../src/lib/permissions";
 import type { User } from "../../src/lib/types";
 
@@ -228,10 +228,28 @@ test("Navigation: Akademie für alle, Team-Stand mit der Teamauswertung", () => 
   for (const user of [leader, member]) {
     const nav = navigation(user.role, permissionsFor(user), user.id);
     assert.ok(nav.items.some((item) => item.href === "/akademie" && item.icon === "academy"));
-    assert.ok(nav.sidebar[0].items.some((item) => item.href === "/akademie"));
+    // Auf iPad und Rechner unter "Werkzeuge" - die erste Gruppe bleibt dem Tagesgeschaeft.
+    assert.ok(nav.sidebar.find((section) => section.title === "Werkzeuge")?.items.some((item) => item.href === "/akademie"));
     // Auf dem Handy gehoert die Akademie zum Reiter "Profil".
     assert.ok(nav.tabs.find((tab) => tab.href === "/profil")?.match?.includes("/akademie"));
   }
   assert.equal(permissionsFor(leader)["reports.team"], true);
   assert.equal(permissionsFor(member)["reports.team"], false);
+});
+
+test("Navigation: Verwaltung ist ein Ordner - ein Eintrag statt vieler", () => {
+  const team = newTeam();
+  const leader = person(team, "Lea Leitung", "LEADER");
+  const nav = navigation(leader.role, permissionsFor(leader), leader.id);
+  assert.ok(nav.admin.length > 1);
+  const all = nav.sidebar.flatMap((section) => section.items);
+  const folder = all.find((item) => item.href === "/verwaltung");
+  assert.ok(folder);
+  // Die einzelnen Seiten stehen nicht mehr in der Seitenleiste, markieren aber den Ordner.
+  for (const item of nav.admin) {
+    assert.ok(!all.some((entry) => entry.href === item.href));
+    assert.ok(folder.match?.includes(item.href));
+  }
+  assert.equal(activeHref(all, nav.admin[0].href + "/x"), "/verwaltung");
+  assert.ok(nav.tabs.find((tab) => tab.href === "/profil")?.match?.includes("/verwaltung"));
 });

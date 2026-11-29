@@ -12,8 +12,7 @@ import { commissionCounts } from "@/lib/commissions/store";
 import { ACADEMY_MODULES } from "@/lib/academy/content";
 import { passedCount, progressFor } from "@/lib/academy/store";
 import { berlinToday } from "@/lib/contracts";
-import { Avatar, Cell, ListLabel, PageHeader, ToneTile, type SymbolTone } from "@/components/ui";
-import { NAV_ICONS } from "@/components/nav-icons";
+import { Avatar, Cell, ListLabel, PageHeader, ToneTile } from "@/components/ui";
 import {
   IconCalculator,
   IconCalendar,
@@ -26,6 +25,7 @@ import {
   IconMap,
   IconPlay,
   IconQr,
+  IconShield,
   IconTarget,
 } from "@/components/icons";
 import { LogoutCell } from "./LogoutCell";
@@ -36,8 +36,9 @@ export const metadata: Metadata = { title: "Profil" };
 const TARIFRECHNER = process.env.NEXT_PUBLIC_TARIFRECHNER_URL ?? "https://stromundgasportal.de/eingabe/";
 
 /**
- * Der Reiter "Profil": man selbst, die eigenen Listen - und fuer die Leitung
- * die Verwaltung. Kurz gehalten: was das Geraet und das Konto betrifft
+ * Der Reiter "Profil": man selbst, dann in zwei Gruppen die eigenen Listen -
+ * "Unterwegs" (was man an der Tuer braucht) und "Ich" (Zahlen, Geld,
+ * Lernen). Die Verwaltung ist fuer die Leitung ein einziger Eintrag. Kurz gehalten: was das Geraet und das Konto betrifft
  * (Energiesparmodus, Installieren, Passwort), steht einmal, in den
  * Einstellungen. Jede Seite dahinter prueft ihre Rechte selbst.
  */
@@ -75,34 +76,15 @@ export default async function ProfileHubPage() {
         </div>
       )}
 
-      {/* Die eigenen Listen - ohne Ueberschrift, die Zeilen sagen es selbst. */}
-      <ul className="list list-icons mt-6">
-        {!rights["reports.team"] && (
-          <li>
-            <Cell href="/start" icon={<ToneTile tone="teal"><IconChart className="h-4 w-4" /></ToneTile>} title="Meine Zahlen" />
-          </li>
-        )}
+      {/* Was man an der Tuer und unterwegs braucht - zuerst. */}
+      <ListLabel>Unterwegs</ListLabel>
+      <ul className="list list-icons">
         <li>
           <Cell
             href="/termine"
             icon={<ToneTile tone="indigo"><IconCalendar className="h-4 w-4" /></ToneTile>}
             title={rights["appointments.team"] ? "Termine" : "Meine Termine"}
             detail={openAppointments > 0 ? openAppointments : undefined}
-          />
-        </li>
-        <li>
-          <Cell
-            href="/tarifvergleich"
-            icon={<ToneTile tone="magenta"><IconCalculator className="h-4 w-4" /></ToneTile>}
-            title="Tarifvergleich"
-          />
-        </li>
-        <li>
-          <Cell
-            href="/akademie"
-            icon={<ToneTile tone="purple"><IconGraduation className="h-4 w-4" /></ToneTile>}
-            title="Akademie"
-            detail={`${academyPassed}/${ACADEMY_MODULES.length}`}
           />
         </li>
         {rights["customers.manage"] && (
@@ -113,6 +95,39 @@ export default async function ProfileHubPage() {
               title="Kunden"
               detail={dueCustomers > 0 ? `${dueCustomers} fällig` : undefined}
             />
+          </li>
+        )}
+        <li>
+          <Cell
+            href="/tarifvergleich"
+            icon={<ToneTile tone="magenta"><IconCalculator className="h-4 w-4" /></ToneTile>}
+            title="Tarifvergleich"
+          />
+        </li>
+        <li>
+          <Cell
+            href={TARIFRECHNER}
+            external
+            icon={<ToneTile tone="teal"><IconTarget className="h-4 w-4" /></ToneTile>}
+            title="Tarifrechner"
+          />
+        </li>
+        <li>
+          <Cell
+            href="/profil/visitenkarte"
+            icon={<ToneTile tone="brown"><IconQr className="h-4 w-4" /></ToneTile>}
+            title="Visitenkarte"
+            detail={cardOn ? "An" : "Aus"}
+          />
+        </li>
+      </ul>
+
+      {/* Zahlen, Geld und Lernen - zum Nachschauen nach der Tour. */}
+      <ListLabel>Ich</ListLabel>
+      <ul className="list list-icons">
+        {!rights["reports.team"] && (
+          <li>
+            <Cell href="/start" icon={<ToneTile tone="teal"><IconChart className="h-4 w-4" /></ToneTile>} title="Meine Zahlen" />
           </li>
         )}
         {(user.role !== "LEADER" || rights["commissions.manage"]) && (
@@ -127,10 +142,10 @@ export default async function ProfileHubPage() {
         )}
         <li>
           <Cell
-            href="/profil/visitenkarte"
-            icon={<ToneTile tone="brown"><IconQr className="h-4 w-4" /></ToneTile>}
-            title="Visitenkarte"
-            detail={cardOn ? "An" : "Aus"}
+            href="/akademie"
+            icon={<ToneTile tone="purple"><IconGraduation className="h-4 w-4" /></ToneTile>}
+            title="Akademie"
+            detail={`${academyPassed}/${ACADEMY_MODULES.length}`}
           />
         </li>
         {/* In den Einstellungen ausgeblendete Bereiche bleiben hier erreichbar (globals.css, data-area-link). */}
@@ -147,45 +162,23 @@ export default async function ProfileHubPage() {
         </li>
       </ul>
 
-      {nav.admin.length > 0 && (
-        <>
-          <ListLabel>Verwaltung</ListLabel>
-          <ul className="list list-icons">
-            {nav.admin.map((item) => {
-              const Icon = NAV_ICONS[item.icon].line;
-              return (
-                <li key={item.href}>
-                  <Cell
-                    href={item.href}
-                    icon={
-                      <ToneTile tone={ADMIN_TONES[item.icon] ?? "slate"}>
-                        <Icon className="h-4 w-4" />
-                      </ToneTile>
-                    }
-                    title={item.label}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-
-      {/* Geraet, Konto und Hilfe: alles Seltene liegt hinter "Einstellungen". */}
+      {/* Verwaltung, Einstellungen, Hilfe: je ein Eintrag, alles Weitere dahinter. */}
       <ul className="list list-icons mt-6">
+        {nav.admin.length > 0 && (
+          <li>
+            <Cell
+              href="/verwaltung"
+              icon={<ToneTile tone="slate"><IconShield className="h-4 w-4" /></ToneTile>}
+              title="Verwaltung"
+              subtitle={nav.admin.map((item) => item.label).join(", ")}
+            />
+          </li>
+        )}
         <li>
           <Cell
             href="/einstellungen"
             icon={<ToneTile tone="slate"><IconCog className="h-4 w-4" /></ToneTile>}
             title="Einstellungen"
-          />
-        </li>
-        <li>
-          <Cell
-            href={TARIFRECHNER}
-            external
-            icon={<ToneTile tone="teal"><IconTarget className="h-4 w-4" /></ToneTile>}
-            title="Tarifrechner"
           />
         </li>
         <li>
@@ -207,14 +200,3 @@ export default async function ProfileHubPage() {
     </div>
   );
 }
-
-/** Ton je Verwaltungseintrag - wie die farbigen Zeichen der iOS-Einstellungen. */
-const ADMIN_TONES: Partial<Record<string, SymbolTone>> = {
-  users: "blue",
-  invite: "indigo",
-  qr: "teal",
-  shield: "slate",
-  list: "purple",
-  cog: "teal",
-  euro: "brown",
-};

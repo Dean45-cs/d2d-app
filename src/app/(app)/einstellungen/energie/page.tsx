@@ -88,7 +88,7 @@ export default async function EnergySettingsPage() {
   return (
     <div className="page-medium">
       <PageHeader
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
+        back={{ href: "/verwaltung", label: "Verwaltung" }}
         title="Energie & Tarif"
         subtitle={prices.length > 0 ? `${plural(prices.length, "Ort", "Orte")} mit Preis` : "Noch keine Preise"}
       />

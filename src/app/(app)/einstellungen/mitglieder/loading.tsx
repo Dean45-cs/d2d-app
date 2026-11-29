@@ -4,7 +4,7 @@ import { SkeletonHeader, SkeletonList, SkeletonSegmented, SkeletonText } from "@
 export default function LoadingMembers() {
   return (
     <div className="page" aria-busy="true" aria-label="Mitglieder werden geladen">
-      <SkeletonHeader title="Mitglieder" back={{ href: "/profil", label: "Profil", mobileOnly: true }}>
+      <SkeletonHeader title="Mitglieder" back={{ href: "/verwaltung", label: "Verwaltung" }}>
         <SkeletonSegmented className="max-w-xs" />
       </SkeletonHeader>
       <p className="list-label">

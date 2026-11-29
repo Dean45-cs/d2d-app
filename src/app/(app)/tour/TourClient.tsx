@@ -1426,6 +1426,9 @@ export function TourClient({
               onBack={leaveBuilding}
               onEdit={() => setSheet("house")}
               onDay={() => setSheet("day")}
+              dueCount={dueAppointments.length}
+              onCard={sender.cardToken ? () => setSheet("card") : undefined}
+              onCompare={() => setSheet("compare")}
             />
           ) : (
             <TourHeader
