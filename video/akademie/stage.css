@@ -1,8 +1,8 @@
 /* ==========================================================================
    Akademie-Videos · Carlsson Sales
    Dieselbe Buehne wie das Einfuehrungsvideo (video/einfuehrung): dunkel,
-   gruenes Licht, grosse Schrift. 1920 x 1080; unten bleiben 220 px frei fuer
-   die Untertitel, die der Player einblendet.
+   gruenes Licht. Links eine helle Bildflaeche mit der Illustration, rechts
+   der Text. 1920 x 1080; unten bleiben 220 px frei fuer die Untertitel.
    ========================================================================== */
 
 :root {
@@ -14,10 +14,9 @@
   --r: #ff453a;
   --r-lo: #8f1d17;
   --ink: #f3f6f4;
-  --muted: rgb(220 235 226 / 0.66);
-  --faint: rgb(220 235 226 / 0.42);
+  --muted: rgb(220 235 226 / 0.68);
+  --faint: rgb(220 235 226 / 0.44);
   --line: rgb(255 255 255 / 0.11);
-  --card: rgb(255 255 255 / 0.055);
   --font: "Inter", -apple-system, system-ui, sans-serif;
   --display: "Inter Display", "Inter", -apple-system, system-ui, sans-serif;
 }
@@ -79,7 +78,7 @@ body {
 }
 .chip {
   position: absolute;
-  left: 96px;
+  left: 110px;
   top: 64px;
   display: flex;
   align-items: center;
@@ -108,7 +107,7 @@ body {
 }
 .brand {
   position: absolute;
-  right: 96px;
+  right: 100px;
   top: 64px;
   display: flex;
   align-items: center;
@@ -129,7 +128,7 @@ body {
   inset: 0;
   will-change: opacity, transform;
 }
-.part {
+[data-part] {
   will-change: opacity, transform;
 }
 .safe {
@@ -140,14 +139,55 @@ body {
   height: 710px;
 }
 
+/* Bildflaeche: hell, gerundet, schwebt ueber der dunklen Buehne. */
+.panel {
+  position: absolute;
+  left: 110px;
+  top: 160px;
+  width: 960px;
+  height: 640px;
+  border-radius: 44px;
+  overflow: hidden;
+  background: #e7f5ec;
+  box-shadow:
+    0 50px 120px -40px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 160px -40px rgb(48 209 88 / 0.35);
+}
+.red .panel {
+  box-shadow:
+    0 50px 120px -40px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 160px -40px rgb(255 69 58 / 0.35);
+}
+.panel.wide {
+  left: 100px;
+  top: 190px;
+  width: 1720px;
+}
+.panel svg {
+  display: block;
+}
+
+/* Textspalte rechts */
+.col {
+  position: absolute;
+  left: 1140px;
+  top: 160px;
+  width: 680px;
+  height: 640px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .eyebrow {
-  font: 700 25px/1.2 var(--font);
+  font: 700 23px/1.2 var(--font);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--g-hi);
 }
-.red .eyebrow,
-.eyebrow.red {
+.red .eyebrow {
   color: var(--r-hi);
 }
 .eyebrow.muted {
@@ -156,7 +196,7 @@ body {
 .h1 {
   font-family: var(--display);
   font-weight: 800;
-  font-size: 112px;
+  font-size: 104px;
   line-height: 1.02;
   letter-spacing: -0.025em;
 }
@@ -168,32 +208,46 @@ body {
   letter-spacing: -0.02em;
 }
 .lead {
-  font-size: 42px;
+  font-size: 40px;
   line-height: 1.32;
   color: var(--muted);
 }
 .statement {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 68px;
-  line-height: 1.16;
-  letter-spacing: -0.012em;
+  font-size: 54px;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+.col-title {
+  margin-top: 22px;
+  font-size: 84px;
+}
+.col-lead {
+  margin-top: 26px;
+  font-size: 34px;
+}
+.col-statement {
+  margin-top: 26px;
+}
+.col .tags {
+  margin-top: 36px;
 }
 .tags {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 .tag {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  height: 56px;
-  padding: 0 26px;
+  height: 52px;
+  padding: 0 24px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.07);
   border: 1px solid var(--line);
-  font: 600 26px/1 var(--font);
+  font: 600 24px/1 var(--font);
   color: var(--muted);
   white-space: nowrap;
 }
@@ -211,252 +265,126 @@ body {
   background: #ffd60a;
 }
 
-/* Kachel mit Zeichen im Ton des Moduls (wie im Profil, nur gross). */
-.tile {
-  display: grid;
-  place-items: center;
-  width: 176px;
-  height: 176px;
-  border-radius: 46px;
-  color: #fff;
-  background: linear-gradient(160deg, var(--hi), var(--lo));
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.12) inset,
-    0 30px 80px -20px var(--lo),
-    0 0 120px -10px var(--hi);
-}
-.tile svg {
-  width: 96px;
-  height: 96px;
-}
-
-/* ------------------------------- Titel ----------------------------------- */
-
-.center-col {
-  display: flex;
-  flex-direction: column;
+/* Art der Regel: Haken, Kreuz, i */
+.kind {
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  height: 100%;
-}
-.center-col .eyebrow {
-  margin-top: 52px;
-}
-.center-col .h1 {
-  margin-top: 22px;
-  max-width: 1560px;
-}
-.center-col .lead {
+  gap: 14px;
   margin-top: 26px;
-  max-width: 1320px;
-}
-.center-col .tags {
-  margin-top: 44px;
-  justify-content: center;
-}
-
-/* ------------------------------- Lektion --------------------------------- */
-
-.lesson {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 100%;
-  max-width: 1300px;
-}
-.lesson .h1 {
-  margin-top: 26px;
-}
-.lesson .lead {
-  margin-top: 34px;
-  max-width: 1240px;
-}
-.numeral {
-  position: absolute;
-  right: 80px;
-  top: 150px;
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 560px;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  color: rgb(70 227 142 / 0.075);
-}
-
-/* ------------------------------- Regel ----------------------------------- */
-
-.rule {
-  display: flex;
-  align-items: center;
-  gap: 84px;
-  height: 100%;
-}
-.mark {
-  flex: none;
-  width: 290px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-}
-.mark .ring {
-  display: grid;
-  place-items: center;
-  width: 210px;
-  height: 210px;
+  height: 52px;
+  padding: 0 24px 0 10px;
   border-radius: 999px;
-}
-.mark .ring svg {
-  width: 112px;
-  height: 112px;
-}
-.mark .label {
-  font: 800 22px/1 var(--font);
-  letter-spacing: 0.14em;
+  font: 800 21px/1 var(--font);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  white-space: nowrap;
+  transform-origin: left center;
 }
-.mark.do .ring {
+.kind i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 99px;
+}
+.kind.do {
   background: rgb(48 209 88 / 0.16);
   color: var(--g-hi);
-  box-shadow: 0 0 0 2px rgb(70 227 142 / 0.35) inset, 0 0 120px -10px rgb(48 209 88 / 0.5);
 }
-.mark.do .label {
-  color: var(--g-hi);
+.kind.do i {
+  background: var(--g);
+  color: #04150b;
 }
-.mark.dont .ring {
+.kind.dont {
   background: rgb(255 69 58 / 0.16);
   color: var(--r-hi);
-  box-shadow: 0 0 0 2px rgb(255 122 112 / 0.4) inset, 0 0 120px -10px rgb(255 69 58 / 0.5);
 }
-.mark.dont .label {
-  color: var(--r-hi);
+.kind.dont i {
+  background: var(--r);
+  color: #fff;
 }
-.mark.info .ring {
+.kind.info {
   background: rgb(255 255 255 / 0.08);
-  color: var(--ink);
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.16) inset;
-}
-.mark.info .label {
   color: var(--muted);
 }
-.rule-body {
+.kind.info i {
+  background: rgb(255 255 255 / 0.85);
+  color: #0b1a12;
+}
+
+/* Rote Linie: Nummer */
+.red-head {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  transform-origin: left center;
+}
+.red-num {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 99px;
+  font: 900 52px/1 var(--display);
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, var(--r-hi), var(--r) 55%, var(--r-lo));
+  box-shadow: 0 0 80px -10px rgb(255 69 58 / 0.7);
+}
+
+/* Beispiel: breiter Comic, Kopf darueber */
+.example-head {
+  position: absolute;
+  left: 110px;
+  top: 128px;
+}
+
+/* Kapitel (Lektion) */
+.chapter {
+  position: absolute;
+  left: 110px;
+  right: 110px;
+  top: 150px;
+  height: 710px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.chapter-num {
+  flex: none;
+  overflow: visible;
+}
+.num-stroke,
+.num-fill {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 470px;
+  letter-spacing: -0.04em;
+}
+.num-stroke {
+  fill: none;
+  stroke: var(--g-hi);
+  stroke-width: 4;
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+}
+.num-fill {
+  fill: var(--g);
+  opacity: 0;
+}
+.chapter-text {
   flex: 1;
   min-width: 0;
 }
-.rule-body .statement {
-  margin-top: 26px;
+.chapter-text .h1 {
+  margin-top: 24px;
+  font-size: 96px;
 }
-.rule-body .tags {
-  margin-top: 44px;
-}
-.number-ring {
-  display: grid;
-  place-items: center;
-  width: 210px;
-  height: 210px;
-  border-radius: 999px;
-  font-family: var(--display);
-  font-weight: 900;
-  font-size: 120px;
-  letter-spacing: -0.04em;
-  color: #fff;
-  background: radial-gradient(circle at 35% 30%, var(--r-hi), var(--r) 55%, var(--r-lo));
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.18) inset, 0 0 140px -10px rgb(255 69 58 / 0.65);
+.chapter-text .lead {
+  margin-top: 30px;
+  max-width: 1060px;
 }
 
-/* ------------------------------ Beispiel --------------------------------- */
-
-.example {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  justify-content: center;
-}
-.situation {
-  display: flex;
-  align-items: flex-start;
-  gap: 26px;
-  margin-top: 26px;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 50px;
-  line-height: 1.2;
-}
-.situation svg {
-  flex: none;
-  width: 58px;
-  height: 58px;
-  margin-top: 2px;
-  color: var(--g-hi);
-}
-.cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 44px;
-  margin-top: 54px;
-  align-items: start;
-}
-.card {
-  border-radius: 40px;
-  padding: 40px 44px 44px;
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.card .head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font: 800 26px/1 var(--font);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.card .head i {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 99px;
-}
-.card .head svg {
-  width: 30px;
-  height: 30px;
-}
-.card .quote {
-  margin-top: 26px;
-  font-size: 40px;
-  line-height: 1.3;
-}
-.card.wrong {
-  background: rgb(255 69 58 / 0.09);
-  border-color: rgb(255 122 112 / 0.28);
-}
-.card.wrong .head {
-  color: var(--r-hi);
-}
-.card.wrong .head i {
-  background: rgb(255 69 58 / 0.2);
-}
-.card.wrong .quote {
-  color: rgb(255 235 233 / 0.86);
-  text-decoration: line-through;
-  text-decoration-color: rgb(255 122 112 / 0.45);
-  text-decoration-thickness: 3px;
-}
-.card.right {
-  background: rgb(48 209 88 / 0.1);
-  border-color: rgb(70 227 142 / 0.32);
-}
-.card.right .head {
-  color: var(--g-hi);
-}
-.card.right .head i {
-  background: rgb(48 209 88 / 0.22);
-}
-
-/* ------------------------------ In Kuerze -------------------------------- */
-
+/* In Kuerze */
 .points {
   display: flex;
   flex-direction: column;
@@ -492,8 +420,4 @@ body {
   background: rgb(48 209 88 / 0.18);
   color: var(--g-hi);
   box-shadow: 0 0 0 2px rgb(70 227 142 / 0.3) inset;
-}
-.point i svg {
-  width: 36px;
-  height: 36px;
 }

@@ -83,9 +83,12 @@ Diese Punkte sind als Vorschlag eingetragen – bitte bestätigen oder ändern:
 
 Zu jedem Modul und zu den roten Linien gibt es ein Erklärvideo. Sie sagen **wörtlich dieselben
 Regeln** wie der Text, dazu kurze Überleitungen und bei gesetzlichen Regeln den Hinweis „Das ist
-Gesetz“. Die rechtliche Prüfung des Textes deckt die Videos darum mit ab. Ändert sich danach ein
-Text, das Video neu rendern (`npm run akademie:videos -- <modul>`, siehe
-[video/akademie/README.md](../video/akademie/README.md)); `npm test` meldet veraltete Videos.
+Gesetz“. Die rechtliche Prüfung des Textes deckt den Sprechtext darum mit ab. Zu jeder Regel
+läuft eine kleine animierte Szene (Klingeln, Tür, Gespräch, Stempel, Haken). Sie bebildert nur, was
+gesagt wird – bei der Prüfung einmal durchschauen, ob jede Szene zur Regel passt. Ändert sich danach
+ein Text, das Video neu rendern (`npm run akademie:videos -- <modul>`, siehe
+[video/akademie/README.md](../video/akademie/README.md)); `npm test` meldet veraltete Videos und
+Szenen ohne Bild.
 
 ## Inhalte ändern
 

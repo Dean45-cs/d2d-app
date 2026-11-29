@@ -25,7 +25,7 @@ import { sentences, speakable } from "./speech";
  */
 
 /** Hochzaehlen, wenn sich das Aussehen der Videos aendert (stage.*), damit neu gerendert wird. */
-export const RENDER_VERSION = 1;
+export const RENDER_VERSION = 2;
 
 /** Stimme: Piper mit "Thorsten" (CC0), etwas langsamer als gewohnt - zum Mitschreiben im Kopf. */
 export const VOICE = { model: "de_DE-thorsten-high", lengthScale: 1.08 };
@@ -41,13 +41,24 @@ export type Visual =
       icon: ModuleIcon | "graduation" | "x";
       tone: ModuleTone | "green" | "red";
       chips: string[];
+      art: string;
     }
   | { kind: "lesson"; eyebrow: string; title: string; text: string; number: number }
-  | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null }
-  | { kind: "example"; situation: string; wrong: string; right: string }
+  | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null; art?: string }
+  | { kind: "example"; situation: string; wrong: string; right: string; art?: string }
   | { kind: "points"; eyebrow: string; title: string; points: string[] }
-  | { kind: "redline"; number: number; total: number; text: string; tag: string | null }
-  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[] };
+  | { kind: "redline"; number: number; total: number; text: string; tag: string | null; art?: string }
+  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[]; art: string };
+
+/** Titelbild je Modul (video/akademie/js/arts). */
+const HERO: Record<string, string> = {
+  auftreten: "auftreten-hero",
+  ehrlichkeit: "ehrlich-hero",
+  grenzen: "grenzen-hero",
+  vertrag: "vertrag-hero",
+  datenschutz: "daten-hero",
+  sicherheit: "sicher-hero",
+};
 
 export interface Scene {
   visual: Visual;
@@ -94,6 +105,7 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
         icon: mod.icon,
         tone: mod.tone,
         chips: [`${mod.lessons.length} Lektionen`, `${mod.quiz.length} Fragen`, `ab ${PASS_PERCENT} % bestanden`],
+        art: HERO[mod.id] ?? "fallback",
       },
       beats: [`Modul ${index + 1}: ${mod.title}.`, mod.summary],
     },
@@ -120,6 +132,7 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
           rule: rule.kind,
           text: rule.text,
           tag: tagFor(rule.basis, rule.ref),
+          art: rule.art,
         },
         beats: [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text],
       });
@@ -145,6 +158,7 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
       text: `Direkt unter dem Video: ${mod.quiz.length} Fragen, bestanden ab ${PASS_PERCENT} %.`,
       icon: "graduation",
       chips: ["Wiederholen geht jederzeit"],
+      art: "quiz",
     },
     beats: [
       "Jetzt bist du dran: Direkt unter dem Video wartet das Quiz.",
@@ -176,6 +190,7 @@ function redLinesVideo(): VideoScript {
         icon: "x",
         tone: "red",
         chips: [`${fromLaw} aus dem Gesetz`, `${house} Hausregel${house === 1 ? "" : "n"}`],
+        art: "redlines-hero",
       },
       beats: [
         `Die ${total} roten Linien.`,
@@ -185,7 +200,7 @@ function redLinesVideo(): VideoScript {
     ...RED_LINES.map(
       (line, index): Scene => ({
         chapter: index === 0 ? "Die Linien" : undefined,
-        visual: { kind: "redline", number: index + 1, total, text: line.text, tag: tagFor(line.basis, line.ref) },
+        visual: { kind: "redline", number: index + 1, total, text: line.text, tag: tagFor(line.basis, line.ref), art: line.art },
         beats: [`${ORDINALS[index] ?? `Nummer ${index + 1}`}: ${line.text}`],
       }),
     ),
@@ -197,6 +212,7 @@ function redLinesVideo(): VideoScript {
         text: "Wie du die Linien im Alltag sicher einhältst, zeigen dir die sechs Module der Akademie.",
         icon: "x",
         chips: ["Bei Fragen: deine Leitung"],
+        art: "redlines-outro",
       },
       beats: [
         "Das sind die roten Linien – ohne Ausnahme.",

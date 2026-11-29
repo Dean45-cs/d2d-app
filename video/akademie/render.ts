@@ -23,6 +23,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { VOICE, buildVideoScripts, scriptHash, type Visual, type VideoScript } from "./script";
+import { mixMusic, mixSounds, type SoundCue } from "./sound";
 import { captionChunks, sentences, speakable } from "./speech";
 
 const ROOT = process.cwd();
@@ -205,19 +206,25 @@ function addChime(track: Float32Array, rate: number, at: number, mood: VideoScri
   });
 }
 
-function buildAudio(timeline: Timeline, file: string): void {
+/** Tonspur: Stimme, Geraeusche zu den Animationen, leise Klangflaeche. */
+function buildAudio(timeline: Timeline, file: string, cues: SoundCue[]): void {
   const first = timeline.scenes[0].sentences[0];
   const rate = readWav(join(TTS_CACHE, `${first.key}.wav`)).rate;
-  const track = new Float32Array(Math.ceil(timeline.duration * rate) + rate);
-  addChime(track, rate, 0.15, timeline.mood);
+  const length = Math.ceil(timeline.duration * rate) + rate;
+  const voice = new Float32Array(length);
   for (const scene of timeline.scenes) {
     for (const sentence of scene.sentences) {
       const { samples } = readWav(join(TTS_CACHE, `${sentence.key}.wav`));
       const offset = Math.round(sentence.start * rate);
       // Piper normiert jeden Satz auf Vollaussteuerung - etwas Luft lassen.
-      for (let i = 0; i < samples.length && offset + i < track.length; i++) track[offset + i] += samples[i] * 0.7;
+      for (let i = 0; i < samples.length && offset + i < length; i++) voice[offset + i] += samples[i] * 0.7;
     }
   }
+  const track = new Float32Array(length);
+  mixMusic(track, rate, voice);
+  addChime(track, rate, 0.15, timeline.mood);
+  mixSounds(track, rate, cues);
+  for (let i = 0; i < length; i++) track[i] += voice[i];
   writeWav(file, rate, track);
 }
 
@@ -466,8 +473,12 @@ async function main() {
         continue;
       }
 
+      // Geraeusche: die Buehne weiss, wann was aufpoppt, stempelt, klingelt.
+      const probe = await openStage(browser, timeline);
+      const cues = await probe.evaluate(() => (window as unknown as { V: { sounds(): SoundCue[] } }).V.sounds());
+      await probe.close();
       const voice = join(dir, "voice.wav");
-      buildAudio(timeline, voice);
+      buildAudio(timeline, voice, cues);
       const list = await renderFrames(timeline, dir);
       const target = join(PUBLIC, `${script.id}.mp4`);
       await ffmpeg([

@@ -29,6 +29,8 @@ export type Rule =
       basis: RuleBasis;
       /** Fundstelle, nur bei Gesetz - etwa "§ 312g BGB". */
       ref?: string;
+      /** Bild im Erklaervideo (video/akademie/js/arts). */
+      art?: string;
     }
   | {
       /** Gut zu wissen - eine Tatsache, keine Verhaltensregel. */
@@ -36,6 +38,7 @@ export type Rule =
       text: string;
       basis?: RuleBasis;
       ref?: string;
+      art?: string;
     };
 
 /** Ein Satz an der Tuer: so nicht - so geht's. */
@@ -43,6 +46,8 @@ export interface Example {
   situation: string;
   wrong: string;
   right: string;
+  /** Comic im Erklaervideo (video/akademie/js/arts). */
+  art?: string;
 }
 
 export interface Lesson {
@@ -89,21 +94,22 @@ export interface AcademyModule {
 export const PASS_PERCENT = 80;
 
 /** Was immer gilt - auf der Startseite der Akademie. */
-export const RED_LINES: Array<{ text: string; basis: RuleBasis; ref?: string }> = [
-  { text: "Nie als Stadtwerke, Grundversorger, Netzbetreiber oder Behörde auftreten.", basis: "law", ref: "§ 5 UWG" },
-  { text: "Wer gehen soll, geht sofort. Ein Nein ist ein Nein.", basis: "law", ref: "§ 123 StGB" },
+export const RED_LINES: Array<{ text: string; basis: RuleBasis; ref?: string; art?: string }> = [
+  { art: "ehrlich-identitaet", text: "Nie als Stadtwerke, Grundversorger, Netzbetreiber oder Behörde auftreten.", basis: "law", ref: "§ 5 UWG" },
+  { art: "auftreten-gehen", text: "Wer gehen soll, geht sofort. Ein Nein ist ein Nein.", basis: "law", ref: "§ 123 StGB" },
   {
+    art: "grenzen-ueberfordert",
     text: "Keine Verträge mit Minderjährigen oder Menschen, die nicht verstehen, was sie unterschreiben.",
     basis: "law",
     ref: "§§ 106 ff. BGB, § 4a UWG",
   },
-  { text: "Nie für jemand anderen unterschreiben, nie Daten erfinden.", basis: "law", ref: "§ 267 StGB" },
-  { text: "Kein Druck, keine erfundenen Fristen, keine falschen Versprechen.", basis: "law", ref: "§§ 4a, 5 UWG" },
-  { text: "Immer über das Widerrufsrecht belehren – mit Formular.", basis: "law", ref: "§§ 312g, 355 BGB" },
-  { text: "Kein Klingeln an Sonn- und Feiertagen.", basis: "law", ref: "§ 55e GewO" },
-  { text: "Keine Werbeanrufe ohne ausdrückliche Einwilligung.", basis: "law", ref: "§ 7 UWG" },
-  { text: "Kundendaten nie in private Chats oder Screenshots.", basis: "law", ref: "DSGVO" },
-  { text: "Kein Bargeld, keine Bankkarten, keine PINs oder TANs annehmen.", basis: "house" },
+  { art: "grenzen-faelschung", text: "Nie für jemand anderen unterschreiben, nie Daten erfinden.", basis: "law", ref: "§ 267 StGB" },
+  { art: "grenzen-fristen", text: "Kein Druck, keine erfundenen Fristen, keine falschen Versprechen.", basis: "law", ref: "§§ 4a, 5 UWG" },
+  { art: "vertrag-belehrung", text: "Immer über das Widerrufsrecht belehren – mit Formular.", basis: "law", ref: "§§ 312g, 355 BGB" },
+  { art: "auftreten-sonntag", text: "Kein Klingeln an Sonn- und Feiertagen.", basis: "law", ref: "§ 55e GewO" },
+  { art: "daten-anruf", text: "Keine Werbeanrufe ohne ausdrückliche Einwilligung.", basis: "law", ref: "§ 7 UWG" },
+  { art: "daten-chats", text: "Kundendaten nie in private Chats oder Screenshots.", basis: "law", ref: "DSGVO" },
+  { art: "vertrag-bargeld", text: "Kein Bargeld, keine Bankkarten, keine PINs oder TANs annehmen.", basis: "house" },
 ];
 
 export const ACADEMY_MODULES: AcademyModule[] = [
@@ -125,17 +131,18 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         title: "Die ersten zehn Sekunden",
         text: "An der Tür entscheidet sich in wenigen Sekunden, ob dir jemand zuhört. Ein gepflegtes Auftreten und eine klare Vorstellung schaffen Vertrauen – und schützen dich und die Firma vor Missverständnissen.",
         rules: [
-          { kind: "do", basis: "house", text: "Trag den Firmenausweis sichtbar und zeig ihn, ohne dass jemand danach fragen muss." },
+          { kind: "do", art: "auftreten-badge", basis: "house", text: "Trag den Firmenausweis sichtbar und zeig ihn, ohne dass jemand danach fragen muss." },
           {
-            kind: "do",
+            kind: "do", art: "auftreten-vorstellen",
             basis: "house",
             text: "Stell dich mit Vor- und Nachnamen und dem Namen der Firma vor – und sag gleich, worum es geht: Strom und Gas.",
           },
-          { kind: "do", basis: "house", text: "Ordentliche Kleidung. Sonnenbrille ab, Kopfhörer raus, Handy in die Tasche." },
-          { kind: "dont", basis: "house", text: "Nicht rauchen, nicht essen, kein Kaugummi an der Tür." },
-          { kind: "dont", basis: "house", text: "Kein Alkohol und keine Drogen vor oder während der Arbeit – null Toleranz." },
+          { kind: "do", art: "auftreten-outfit", basis: "house", text: "Ordentliche Kleidung. Sonnenbrille ab, Kopfhörer raus, Handy in die Tasche." },
+          { kind: "dont", art: "auftreten-nogo-food", basis: "house", text: "Nicht rauchen, nicht essen, kein Kaugummi an der Tür." },
+          { kind: "dont", art: "auftreten-nogo-alcohol", basis: "house", text: "Kein Alkohol und keine Drogen vor oder während der Arbeit – null Toleranz." },
         ],
         example: {
+          art: "dialog-auftreten",
           situation: "Die Tür geht auf.",
           wrong: "„Hi, haben Sie kurz Zeit? Geht ganz schnell.“",
           right:
@@ -146,15 +153,15 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         title: "Abstand und Wohnung",
         text: "Die Haustür ist die Grenze zur Privatsphäre. Wer drängelt, verliert – und riskiert mehr als den Abschluss.",
         rules: [
-          { kind: "do", basis: "house", text: "Nach dem Klingeln einen Schritt zurücktreten und eine Armlänge Abstand halten." },
+          { kind: "do", art: "auftreten-abstand", basis: "house", text: "Nach dem Klingeln einen Schritt zurücktreten und eine Armlänge Abstand halten." },
           {
-            kind: "do",
+            kind: "do", art: "auftreten-einladung",
             basis: "house",
             text: "Die Wohnung nur betreten, wenn du ausdrücklich hereingebeten wirst – und nur, wenn du dich dabei sicher fühlst.",
           },
-          { kind: "dont", basis: "house", text: "Nie den Fuß in die Tür stellen, nie ungefragt eintreten." },
+          { kind: "dont", art: "auftreten-fuss", basis: "house", text: "Nie den Fuß in die Tür stellen, nie ungefragt eintreten." },
           {
-            kind: "dont",
+            kind: "dont", art: "auftreten-gehen",
             basis: "law",
             ref: "§ 123 StGB",
             text: "Wirst du gebeten zu gehen, gehst du sofort – auch aus dem Treppenhaus oder vom Grundstück. Wer bleibt, begeht Hausfriedensbruch.",
@@ -165,21 +172,21 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         title: "Wann und wo du klingelst",
         text: "Wer zur falschen Zeit oder am falschen Ort klingelt, stört – und sorgt für Beschwerden, die das ganze Team treffen.",
         rules: [
-          { kind: "do", basis: "house", text: "Geklingelt wird Montag bis Samstag zwischen 10 und 20 Uhr." },
+          { kind: "do", art: "auftreten-zeiten", basis: "house", text: "Geklingelt wird Montag bis Samstag zwischen 10 und 20 Uhr." },
           {
-            kind: "dont",
+            kind: "dont", art: "auftreten-sonntag",
             basis: "law",
             ref: "§ 55e GewO",
             text: "An Sonn- und Feiertagen wird nicht an der Haustür geworben.",
           },
-          { kind: "do", basis: "house", text: "Arbeite nur in deinem zugeteilten Gebiet – fremde Gebiete gehören Kollegen." },
+          { kind: "do", art: "auftreten-gebiet", basis: "house", text: "Arbeite nur in deinem zugeteilten Gebiet – fremde Gebiete gehören Kollegen." },
           {
-            kind: "do",
+            kind: "do", art: "auftreten-app",
             basis: "house",
             text: "Trag jede Tür in der App ein. So klingelt niemand doppelt, und Sperren gelten fürs ganze Team.",
           },
           {
-            kind: "do",
+            kind: "do", art: "auftreten-papiere",
             basis: "law",
             ref: "§§ 55, 60c GewO",
             text: "Führe deine Reisegewerbekarte oder die Zweitschrift der Firma mit und zeig sie Polizei oder Ordnungsamt auf Verlangen. Was für dich gilt, sagt dir die Leitung – ohne gültige Papiere gehst du nicht los.",
@@ -281,25 +288,26 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Die häufigste Beschwerde über Haustürvertrieb: Jemand gibt sich als Stadtwerke oder Netzbetreiber aus. Das zerstört Vertrauen, ist verboten – und der Kunde kann einen so erschlichenen Vertrag anfechten.",
         rules: [
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-identitaet",
             basis: "law",
             ref: "§ 5 UWG",
             text: "Gib dich nie als Stadtwerke, Grundversorger, Netzbetreiber, Zählerableser oder Behörde aus – auch nicht durch Andeutungen wie „Ich komme wegen Ihres Zählers“.",
           },
           {
-            kind: "do",
+            kind: "do", art: "ehrlich-partner",
             basis: "law",
             ref: "UWG",
             text: "Sag klar, für wen du unterwegs bist: Carlsson Sales, Vertriebspartner für Strom und Gas – und von welchem Anbieter der Tarif ist.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-pflicht",
             basis: "law",
             ref: "§ 5 UWG",
             text: "Nie behaupten, ein Wechsel sei Pflicht, der alte Vertrag laufe automatisch aus oder der Kunde müsse unterschreiben, um seinen Strom zu behalten.",
           },
         ],
         example: {
+          art: "dialog-ehrlichkeit",
           situation: "Die Kundin fragt: „Sind Sie von den Stadtwerken?“",
           wrong: "„So ähnlich – wir arbeiten mit denen zusammen.“",
           right:
@@ -311,24 +319,24 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Ein Abschluss, der auf schöngerechneten Zahlen beruht, kommt als Widerruf, Beschwerde oder Storno zurück – und kostet am Ende Provision und Ruf.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "ehrlich-verbrauch",
             basis: "house",
             text: "Rechne mit dem echten Jahresverbrauch aus der letzten Abrechnung – im Tarifvergleich der App.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-bonus",
             basis: "law",
             ref: "§ 5 UWG",
             text: "Keine Ersparnis versprechen, die nicht sicher ist. Bonus und Preisgarantie immer mit ihren Bedingungen nennen.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-konkurrenz",
             basis: "law",
             ref: "§ 4 UWG",
             text: "Nichts Unwahres oder Abwertendes über andere Anbieter erzählen.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-geschenke",
             basis: "house",
             text: "Keine Geschenke, Gutscheine oder Prämien versprechen, die es nicht gibt – und keine, die du selbst bezahlen willst.",
           },
@@ -339,17 +347,17 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Du musst nicht alles wissen. Aber du darfst nichts erfinden.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "ehrlich-klaeren",
             basis: "house",
             text: "Weißt du etwas nicht, sag: „Das kläre ich und melde mich“ – und tu es.",
           },
           {
-            kind: "do",
+            kind: "do", art: "ehrlich-nachteile",
             basis: "house",
             text: "Nenne Nachteile genauso offen wie Vorteile – etwa eine lange Laufzeit oder einen Bonus, der erst nach einem Jahr kommt.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "ehrlich-unterschrift",
             basis: "law",
             ref: "§ 5 UWG",
             text: "Nie eine Unterschrift als „Besuchsbestätigung“, „Infoanforderung“ oder „Umfrage“ ausgeben. Eine Unterschrift unter einen Auftrag ist ein Auftrag – und wird auch so genannt.",
@@ -451,24 +459,24 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Ein klares Nein beendet das Gespräch. Einen Einwand darfst du einmal freundlich aufgreifen – Druck, Überreden und Wiederkommen gegen den Willen des Kunden nicht.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "grenzen-einwand",
             basis: "house",
             text: "Einen Einwand wie „Ich habe gerade keine Zeit“ darfst du einmal aufgreifen. Ein klares Nein – „Ich will nicht“, „Bitte gehen Sie“ – beendest du freundlich.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-druck",
             basis: "law",
             ref: "§ 4a UWG",
             text: "Kein Druck: nicht bedrängen, nicht laut werden, nicht nachbohren, wenn der Kunde abgelehnt hat.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-fristen",
             basis: "law",
             ref: "UWG, Anhang",
             text: "Keine erfundenen Fristen wie „Das Angebot gilt nur heute“ oder „Morgen steigen die Preise“.",
           },
           {
-            kind: "do",
+            kind: "do", art: "grenzen-sperren",
             basis: "house",
             text: "Wer sagt „Kommen Sie nicht wieder“, wird in der App gesperrt – dann klingelt auch kein Kollege mehr.",
           },
@@ -479,23 +487,23 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Manche Türen sind tabu, bevor jemand aufmacht.",
         rules: [
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-schild",
             basis: "law",
             ref: "§ 7 UWG",
             text: "Steht „Keine Vertreter“, „Betteln und Hausieren verboten“ oder Ähnliches an Tür, Klingel oder Tor, klingelst du nicht.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-werbung",
             basis: "house",
             text: "Auch bei „Bitte keine Werbung“ am Briefkasten klingeln wir nicht – das ist der sichere Weg.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-mfh",
             basis: "law",
             ref: "§ 123 StGB",
             text: "Verbietet ein Schild am Eingang eines Mehrfamilienhauses Vertretern den Zutritt, gehst du nicht ins Treppenhaus.",
           },
-          { kind: "dont", basis: "house", text: "Gesperrte Türen in der App bleiben zu – für alle." },
+          { kind: "dont", art: "grenzen-gesperrt", basis: "house", text: "Gesperrte Türen in der App bleiben zu – für alle." },
         ],
       },
       {
@@ -503,35 +511,36 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Ein Vertrag braucht jemanden, der ihn schließen darf und versteht, was er unterschreibt.",
         rules: [
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-minderjaehrig",
             basis: "law",
             ref: "§§ 106 ff. BGB",
             text: "Keine Verträge mit Minderjährigen. Bei jungen Leuten fragst du nach dem Alter – im Zweifel nach dem Ausweis.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-ueberfordert",
             basis: "law",
             ref: "§ 4a UWG",
             text: "Keine Verträge mit Menschen, die erkennbar verwirrt, krank, betrunken oder überfordert sind – auch wenn sie unterschreiben würden.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-sprache",
             basis: "house",
             text: "Versteht jemand nicht genug Deutsch, um den Vertrag zu verstehen, schließt du nicht ab. Biete an wiederzukommen, wenn jemand übersetzen kann.",
           },
           {
-            kind: "do",
+            kind: "do", art: "grenzen-vertragspartner",
             basis: "house",
             text: "Unterschreiben darf nur, wer Vertragspartner wird – in der Regel die Person, auf die Strom oder Gas laufen soll.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "grenzen-faelschung",
             basis: "law",
             ref: "§ 267 StGB",
             text: "Nie für einen Kunden unterschreiben, nie Daten erfinden oder ergänzen, die der Kunde nicht selbst angegeben hat.",
           },
         ],
         example: {
+          art: "dialog-grenzen",
           situation: "Ein Jugendlicher öffnet: „Meine Eltern sind nicht da, aber ich kann das unterschreiben.“",
           wrong: "„Super, dann machen wir das schnell.“",
           right: "„Danke, das ist nett – aber das entscheiden deine Eltern selbst. Wann sind sie denn zu Hause?“",
@@ -632,18 +641,18 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Der Kunde soll wissen, was er unterschreibt. Erkläre den Tarif so, dass er ihn seinem Nachbarn erklären könnte.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "vertrag-preise",
             basis: "house",
             text: "Arbeitspreis (Cent pro kWh) und Grundpreis (Euro pro Monat oder Jahr) nennen – nicht nur den Abschlag.",
           },
           {
-            kind: "do",
+            kind: "do", art: "vertrag-garantie",
             basis: "house",
             text: "Laufzeit, Kündigungsfrist und Preisgarantie erklären – auch, was die Garantie umfasst. Steuern und Abgaben sind oft ausgenommen.",
           },
-          { kind: "do", basis: "house", text: "Den Bonus mit seinen Bedingungen nennen, etwa „erst nach zwölf Monaten Belieferung“." },
+          { kind: "do", art: "vertrag-bonus", basis: "house", text: "Den Bonus mit seinen Bedingungen nennen, etwa „erst nach zwölf Monaten Belieferung“." },
           {
-            kind: "do",
+            kind: "do", art: "vertrag-vergleich",
             basis: "house",
             text: "Mit dem Tarifvergleich der App rechnen – und mit dem Verbrauch aus der letzten Abrechnung.",
           },
@@ -654,30 +663,31 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Verträge an der Haustür kann der Kunde ohne Begründung widerrufen. Das ist sein gutes Recht – und kein Grund zur Sorge, wenn du ehrlich beraten hast.",
         rules: [
           {
-            kind: "info",
+            kind: "info", art: "vertrag-widerruf",
             basis: "law",
             ref: "§§ 312g, 355 BGB",
             text: "Der Kunde kann innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen.",
           },
           {
-            kind: "do",
+            kind: "do", art: "vertrag-belehrung",
             basis: "law",
             ref: "Art. 246a EGBGB",
             text: "Vor der Unterschrift über das Widerrufsrecht belehren und Belehrung samt Widerrufsformular aushändigen – auf Papier oder, wenn der Kunde zustimmt, per E-Mail.",
           },
           {
-            kind: "info",
+            kind: "info", art: "vertrag-frist",
             basis: "law",
             ref: "§ 356 BGB",
             text: "Fehlt die Belehrung oder ist sie falsch, kann der Kunde bis zu zwölf Monate und 14 Tage widerrufen.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "vertrag-kleinreden",
             basis: "house",
             text: "Das Widerrufsrecht nie kleinreden („nur Formsache“) und dem Kunden nie davon abraten.",
           },
         ],
         example: {
+          art: "dialog-vertrag",
           situation: "Die Kundin fragt: „Und wenn ich es mir anders überlege?“",
           wrong: "„Das geht dann leider nicht mehr – unterschrieben ist unterschrieben.“",
           right:
@@ -689,29 +699,29 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Nach der Unterschrift hat der Kunde etwas in der Hand – und weiß, wie es weitergeht.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "vertrag-abschrift",
             basis: "law",
             ref: "§ 312f BGB",
             text: "Der Kunde bekommt zeitnah eine Abschrift oder Bestätigung des Vertrags – auf Papier oder, wenn er zustimmt, per E-Mail.",
           },
           {
-            kind: "info",
+            kind: "info", art: "vertrag-textform",
             basis: "law",
             ref: "§ 41b EnWG",
             text: "Energieverträge mit Haushaltskunden außerhalb der Grundversorgung brauchen die Textform – eine mündliche Zusage reicht nicht.",
           },
           {
-            kind: "info",
+            kind: "info", art: "vertrag-kuendigung",
             text: "Die Kündigung beim bisherigen Anbieter übernimmt in der Regel der neue Anbieter. Achte auf Laufzeit und Kündigungsfrist des alten Vertrags – davon hängt der Lieferbeginn ab.",
           },
           {
-            kind: "info",
+            kind: "info", art: "vertrag-versorgung",
             basis: "law",
             ref: "§ 38 EnWG",
             text: "Strom und Gas fallen beim Wechsel nicht aus: Klappt etwas nicht, liefert vorübergehend der Grundversorger.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "vertrag-bargeld",
             basis: "house",
             text: "Kein Bargeld, keine Anzahlungen, keine Bankkarten, PINs oder TANs annehmen – bezahlt wird nur über den Anbieter.",
           },
@@ -811,20 +821,20 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Kundendaten sind anvertraut, nicht geschenkt. Du nimmst nur auf, was der Vertrag braucht, und schützt es wie dein eigenes Konto.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "daten-noetig",
             basis: "law",
             ref: "Art. 5 DSGVO",
             text: "Nur die Daten aufnehmen, die der Vertrag braucht – etwa Name, Anschrift, Zählernummer, Verbrauch und Bankverbindung.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "daten-chats",
             basis: "law",
             ref: "Art. 5, 32 DSGVO",
             text: "Kundendaten nie in private Chats, WhatsApp-Gruppen oder private Notiz-Apps – und nie als Screenshot.",
           },
-          { kind: "do", basis: "house", text: "Handy und Tablet mit Code sperren. Papierunterlagen nie im Auto liegen lassen." },
+          { kind: "do", art: "daten-sperren", basis: "house", text: "Handy und Tablet mit Code sperren. Papierunterlagen nie im Auto liegen lassen." },
           {
-            kind: "dont",
+            kind: "dont", art: "daten-fotos",
             basis: "house",
             text: "Keine Fotos von Ausweisen, Rechnungen oder Bankkarten auf dem privaten Handy speichern.",
           },
@@ -835,31 +845,32 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Ein Gespräch an der Tür ist keine Erlaubnis für Anrufe oder Werbung per Nachricht. Dafür brauchst du ein ausdrückliches Ja.",
         rules: [
           {
-            kind: "dont",
+            kind: "dont", art: "daten-anruf",
             basis: "law",
             ref: "§ 7 UWG",
             text: "Kein Werbeanruf ohne vorherige ausdrückliche Einwilligung des Kunden.",
           },
           {
-            kind: "do",
+            kind: "do", art: "daten-einwilligung",
             basis: "law",
             ref: "§ 7a UWG",
             text: "Eine Einwilligung in Telefonwerbung wird dokumentiert und aufbewahrt. Wie das bei uns läuft, sagt dir die Leitung.",
           },
-          { kind: "dont", basis: "law", ref: "§ 7 UWG", text: "Keine Werbung per E-Mail, SMS oder WhatsApp ohne Einwilligung." },
+          { kind: "dont", art: "daten-werbung", basis: "law", ref: "§ 7 UWG", text: "Keine Werbung per E-Mail, SMS oder WhatsApp ohne Einwilligung." },
           {
-            kind: "do",
+            kind: "do", art: "daten-whatsapp",
             basis: "house",
             text: "Vor einer Terminbestätigung per WhatsApp oder SMS fragen: „Darf ich Ihnen den Termin per WhatsApp schicken?“",
           },
           {
-            kind: "do",
+            kind: "do", art: "daten-loeschen",
             basis: "law",
             ref: "Art. 17, 21 DSGVO",
             text: "Will jemand keinen Kontakt mehr oder seine Daten gelöscht haben, gibst du das sofort an die Leitung weiter.",
           },
         ],
         example: {
+          art: "dialog-datenschutz",
           situation: "Du hast für einen Termin die Handynummer bekommen.",
           wrong: "Drei Wochen später ungefragt anrufen, um ein neues Angebot zu machen.",
           right: "„Darf ich Sie anrufen, falls sich der Termin verschiebt?“ – und die Nummer nur dafür nutzen.",
@@ -960,21 +971,21 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Kein Abschluss ist es wert, dass du dich in Gefahr bringst. Wer sich unwohl fühlt, geht – ohne sich rechtfertigen zu müssen.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "sicher-unwohl",
             basis: "house",
             text: "Fühlst du dich unwohl, verabschiede dich freundlich und geh – auch mitten im Gespräch.",
           },
           {
-            kind: "dont",
+            kind: "dont", art: "sicher-hund",
             basis: "house",
             text: "Kein Grundstück betreten, auf dem ein Hund frei läuft – und keine Wohnung, in der du dich nicht sicher fühlst.",
           },
           {
-            kind: "do",
+            kind: "do", art: "sicher-akku",
             basis: "house",
             text: "Halte dein Handy geladen und die Leitung erreichbar. Der Energiesparmodus der App hilft über den Tag.",
           },
-          { kind: "info", text: "Im Notfall: 112 für Rettungsdienst und Feuerwehr, 110 für die Polizei." },
+          { kind: "info", art: "sicher-notfall", text: "Im Notfall: 112 für Rettungsdienst und Feuerwehr, 110 für die Polizei." },
         ],
       },
       {
@@ -982,23 +993,24 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Manche Menschen sind wütend, bevor du ein Wort gesagt hast. Das ist selten persönlich – aber nie ein Grund, selbst laut zu werden.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "sicher-ruhig",
             basis: "house",
             text: "Ruhig bleiben, nicht diskutieren, nicht provozieren lassen. Ein freundliches „Schönen Tag noch“ beendet fast jedes Gespräch.",
           },
-          { kind: "dont", basis: "house", text: "Nie beleidigen, drohen oder laut werden – auch nicht, wenn das Gegenüber es tut." },
+          { kind: "dont", art: "sicher-laut", basis: "house", text: "Nie beleidigen, drohen oder laut werden – auch nicht, wenn das Gegenüber es tut." },
           {
-            kind: "dont",
+            kind: "dont", art: "sicher-fotos",
             basis: "house",
             text: "Keine Fotos oder Videos von Kunden, Häusern oder Streit – und nichts davon in sozialen Medien.",
           },
           {
-            kind: "do",
+            kind: "do", art: "sicher-polizei",
             basis: "house",
             text: "Bei Polizei oder Ordnungsamt: freundlich bleiben, Papiere zeigen, sachlich antworten und die Leitung informieren.",
           },
         ],
         example: {
+          art: "dialog-sicherheit",
           situation: "Ein Mann ruft dir hinterher: „Ihr Vertreter seid doch alle Betrüger!“",
           wrong: "„Was fällt Ihnen ein? Ich arbeite hier ehrlich!“",
           right: "„Das tut mir leid, wenn Sie schlechte Erfahrungen gemacht haben. Einen schönen Tag noch.“ – und weitergehen.",
@@ -1009,21 +1021,21 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         text: "Eine Beschwerde ist eine Chance, Vertrauen zurückzugewinnen – wenn sie schnell bei der richtigen Person landet.",
         rules: [
           {
-            kind: "do",
+            kind: "do", art: "sicher-beschwerde",
             basis: "house",
             text: "Zuhören, die Beschwerde ernst nehmen und den Kontakt zur Leitung weitergeben. Nichts versprechen, was du nicht halten kannst.",
           },
           {
-            kind: "do",
+            kind: "do", art: "sicher-melden",
             basis: "house",
             text: "Jeden Vorfall noch am selben Tag der Leitung melden: Streit, Drohungen, Unfälle, Polizeikontakt, Beschwerden.",
           },
           {
-            kind: "do",
+            kind: "do", art: "sicher-kollege",
             basis: "house",
             text: "Erzählt ein Kunde, ein Kollege habe ihn getäuscht oder bedrängt: nicht verteidigen, aufnehmen und an die Leitung geben.",
           },
-          { kind: "dont", basis: "house", text: "Probleme nie vertuschen. Fehler passieren – Verschweigen macht sie schlimmer." },
+          { kind: "dont", art: "sicher-vertuschen", basis: "house", text: "Probleme nie vertuschen. Fehler passieren – Verschweigen macht sie schlimmer." },
         ],
       },
     ],

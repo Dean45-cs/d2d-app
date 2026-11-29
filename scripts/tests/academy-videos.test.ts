@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { ACADEMY_MODULES, RED_LINES } from "../../src/lib/academy/content";
 import { RED_LINES_VIDEO, academyVideo, videoLength } from "../../src/lib/academy/videos";
 import { buildVideoScripts, scriptHash, type VideoScript } from "../../video/akademie/script";
@@ -71,6 +72,31 @@ test("Videos: zu jedem Modul und den roten Linien ein aktuelles Video mit Untert
   assert.equal(academyVideo("gibt-es-nicht"), null);
   assert.equal(videoLength(193.2), "3:13");
   assert.equal(videoLength(59.6), "1:00");
+});
+
+test("Bilder: jede Szene hat ihr eigenes animiertes Bild auf der Bühne", () => {
+  const stage = path.join("video", "akademie");
+  const html = readFileSync(path.join(stage, "stage.html"), "utf8");
+  const files = readdirSync(path.join(stage, "js", "arts")).filter((file) => file.endsWith(".js"));
+  // common.js zuerst - die Module bauen auf ihm auf (wie in stage.html).
+  files.sort((a, b) => Number(b === "common.js") - Number(a === "common.js") || a.localeCompare(b));
+  const window: { ARTS?: Record<string, unknown> } & Record<string, unknown> = { E: {}, K: { C: {} } };
+  const sandbox = vm.createContext({ window });
+  for (const file of files) {
+    assert.ok(html.includes(`src="js/arts/${file}"`), `stage.html lädt js/arts/${file} nicht`);
+    vm.runInContext(readFileSync(path.join(stage, "js", "arts", file), "utf8"), sandbox, { filename: file });
+  }
+  const arts = window.ARTS ?? {};
+  for (const script of scripts) {
+    for (const [index, scene] of script.scenes.entries()) {
+      const { visual } = scene;
+      if (!("art" in visual)) continue;
+      const where = `${script.id}, Szene ${index + 1} (${visual.kind})`;
+      assert.ok(visual.art, `${where}: kein Bild zugeordnet (art fehlt im Inhalt)`);
+      assert.notEqual(visual.art, "fallback", `${where}: nur das Ersatzbild`);
+      assert.equal(typeof arts[visual.art], "function", `${where}: Bild „${visual.art}“ gibt es nicht`);
+    }
+  }
 });
 
 test("Sprache: Abkürzungen, Zahlen und Fremdwörter so, wie man sie sagt", () => {

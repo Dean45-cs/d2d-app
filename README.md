@@ -691,8 +691,10 @@ stehen zehn **rote Linien**, die immer gelten.
 **Videos statt Lesen:** Jedes Modul beginnt mit einem Erklärvideo von drei bis fünf Minuten,
 die roten Linien haben ein eigenes. Wer die Videos schaut, hat alles Wichtige: Jede Regel,
 jedes Beispiel und „Das Wichtigste“ kommen darin vor (ein Test prüft das). Eine Sprecherstimme
-erklärt, die Schrift im Bild fasst zusammen, Untertitel sind an (zum Schauen ohne Ton),
-Kapitelmarken springen zu den Lektionen. Darunter stehen das Wichtigste in drei Sätzen, alles
+erklärt, und zu jeder Regel läuft eine eigene animierte Szene: Lena klingelt, die Tür geht auf,
+die Kundschaft reagiert, „So nicht“ wird abgestempelt, „So geht’s“ bekommt den Haken – mit
+Geräuschen und genau in dem Moment, in dem das Wort fällt. Die Schrift daneben fasst zusammen,
+Untertitel sind an (zum Schauen ohne Ton), Kapitelmarken springen zu den Lektionen. Darunter stehen das Wichtigste in drei Sätzen, alles
 zum Nachlesen (eingeklappt) und das Quiz. Die Videos entstehen aus denselben Inhalten wie der
 Text – wie, steht in [video/akademie/README.md](video/akademie/README.md).
 
