@@ -1,0 +1,423 @@
+/* ==========================================================================
+   Akademie-Videos · Carlsson Sales
+   Dieselbe Buehne wie das Einfuehrungsvideo (video/einfuehrung): dunkel,
+   gruenes Licht. Links eine helle Bildflaeche mit der Illustration, rechts
+   der Text. 1920 x 1080; unten bleiben 220 px frei fuer die Untertitel.
+   ========================================================================== */
+
+:root {
+  --g-hi: #46e38e;
+  --g: #30d158;
+  --g-mid: #17a852;
+  --g-lo: #06612f;
+  --r-hi: #ff7a70;
+  --r: #ff453a;
+  --r-lo: #8f1d17;
+  --ink: #f3f6f4;
+  --muted: rgb(220 235 226 / 0.68);
+  --faint: rgb(220 235 226 / 0.44);
+  --line: rgb(255 255 255 / 0.11);
+  --font: "Inter", -apple-system, system-ui, sans-serif;
+  --display: "Inter Display", "Inter", -apple-system, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #010403;
+  color: var(--ink);
+  font-family: var(--font);
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------ Hintergrund ------------------------------ */
+
+.bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1100px 760px at 8% 6%, rgb(23 168 82 / 0.3), transparent 62%),
+    radial-gradient(980px 760px at 96% 100%, rgb(23 168 82 / 0.22), transparent 64%),
+    radial-gradient(1500px 900px at 55% 130%, rgb(6 97 47 / 0.38), transparent 70%),
+    linear-gradient(180deg, #020906 0%, #010403 100%);
+}
+.bg.red {
+  background:
+    radial-gradient(1100px 760px at 8% 6%, rgb(200 40 32 / 0.3), transparent 62%),
+    radial-gradient(980px 760px at 96% 100%, rgb(200 40 32 / 0.2), transparent 64%),
+    radial-gradient(1500px 900px at 55% 130%, rgb(110 20 16 / 0.4), transparent 70%),
+    linear-gradient(180deg, #0a0303 0%, #040101 100%);
+}
+.grain {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(1400px 900px at 50% 45%, transparent 55%, rgb(0 0 0 / 0.45) 100%);
+}
+
+/* ------------------------------ Kopfzeile -------------------------------- */
+
+.chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.chip {
+  position: absolute;
+  left: 110px;
+  top: 64px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.chip b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 54px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--g);
+  color: #04150b;
+  font: 800 24px/1 var(--font);
+}
+.chip.red b {
+  background: var(--r);
+  color: #fff;
+}
+.chip span {
+  font: 600 22px/1 var(--font);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.brand {
+  position: absolute;
+  right: 100px;
+  top: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 600 24px/40px var(--font);
+  color: var(--muted);
+}
+.brand svg {
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+}
+
+/* -------------------------------- Szenen --------------------------------- */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  will-change: opacity, transform;
+}
+[data-part] {
+  will-change: opacity, transform;
+}
+.safe {
+  position: absolute;
+  left: 160px;
+  right: 160px;
+  top: 150px;
+  height: 710px;
+}
+
+/* Bildflaeche: hell, gerundet, schwebt ueber der dunklen Buehne. */
+.panel {
+  position: absolute;
+  left: 110px;
+  top: 160px;
+  width: 960px;
+  height: 640px;
+  border-radius: 44px;
+  overflow: hidden;
+  background: #e7f5ec;
+  box-shadow:
+    0 50px 120px -40px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 160px -40px rgb(48 209 88 / 0.35);
+}
+.red .panel {
+  box-shadow:
+    0 50px 120px -40px rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 160px -40px rgb(255 69 58 / 0.35);
+}
+.panel.wide {
+  left: 100px;
+  top: 190px;
+  width: 1720px;
+}
+.panel svg {
+  display: block;
+}
+
+/* Textspalte rechts */
+.col {
+  position: absolute;
+  left: 1140px;
+  top: 160px;
+  width: 680px;
+  height: 640px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.eyebrow {
+  font: 700 23px/1.2 var(--font);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--g-hi);
+}
+.red .eyebrow {
+  color: var(--r-hi);
+}
+.eyebrow.muted {
+  color: var(--faint);
+}
+.h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 104px;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+.h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 84px;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.lead {
+  font-size: 40px;
+  line-height: 1.32;
+  color: var(--muted);
+}
+.statement {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 54px;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+.col-title {
+  margin-top: 22px;
+  font-size: 84px;
+}
+.col-lead {
+  margin-top: 26px;
+  font-size: 34px;
+}
+.col-statement {
+  margin-top: 26px;
+}
+.col .tags {
+  margin-top: 36px;
+}
+.tags {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid var(--line);
+  font: 600 24px/1 var(--font);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tag.law {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.1);
+}
+.tag .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--faint);
+}
+.tag.law .dot {
+  background: #ffd60a;
+}
+
+/* Art der Regel: Haken, Kreuz, i */
+.kind {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+  height: 52px;
+  padding: 0 24px 0 10px;
+  border-radius: 999px;
+  font: 800 21px/1 var(--font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform-origin: left center;
+}
+.kind i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 99px;
+}
+.kind.do {
+  background: rgb(48 209 88 / 0.16);
+  color: var(--g-hi);
+}
+.kind.do i {
+  background: var(--g);
+  color: #04150b;
+}
+.kind.dont {
+  background: rgb(255 69 58 / 0.16);
+  color: var(--r-hi);
+}
+.kind.dont i {
+  background: var(--r);
+  color: #fff;
+}
+.kind.info {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--muted);
+}
+.kind.info i {
+  background: rgb(255 255 255 / 0.85);
+  color: #0b1a12;
+}
+
+/* Rote Linie: Nummer */
+.red-head {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  transform-origin: left center;
+}
+.red-num {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 99px;
+  font: 900 52px/1 var(--display);
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, var(--r-hi), var(--r) 55%, var(--r-lo));
+  box-shadow: 0 0 80px -10px rgb(255 69 58 / 0.7);
+}
+
+/* Beispiel: breiter Comic, Kopf darueber */
+.example-head {
+  position: absolute;
+  left: 110px;
+  top: 128px;
+}
+
+/* Kapitel (Lektion) */
+.chapter {
+  position: absolute;
+  left: 110px;
+  right: 110px;
+  top: 150px;
+  height: 710px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.chapter-num {
+  flex: none;
+  overflow: visible;
+}
+.num-stroke,
+.num-fill {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 470px;
+  letter-spacing: -0.04em;
+}
+.num-stroke {
+  fill: none;
+  stroke: var(--g-hi);
+  stroke-width: 4;
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 1800;
+}
+.num-fill {
+  fill: var(--g);
+  opacity: 0;
+}
+.chapter-text {
+  flex: 1;
+  min-width: 0;
+}
+.chapter-text .h1 {
+  margin-top: 24px;
+  font-size: 96px;
+}
+.chapter-text .lead {
+  margin-top: 30px;
+  max-width: 1060px;
+}
+
+/* In Kuerze */
+.points {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+.points .h2 {
+  margin-top: 22px;
+}
+.point-list {
+  margin-top: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.point {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  font-size: 46px;
+  line-height: 1.24;
+  font-weight: 500;
+  max-width: 1500px;
+}
+.point i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: -4px;
+  border-radius: 99px;
+  background: rgb(48 209 88 / 0.18);
+  color: var(--g-hi);
+  box-shadow: 0 0 0 2px rgb(70 227 142 / 0.3) inset;
+}

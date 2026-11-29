@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Carlsson Sales · Akademie-Video</title>
+    <link rel="stylesheet" href="stage.css" />
+  </head>
+  <body>
+    <div id="stage"></div>
+    <script src="js/engine.js"></script>
+    <script src="js/kit.js"></script>
+    <script src="js/kit-things.js"></script>
+    <script src="js/arts/common.js"></script>
+    <script src="js/arts/auftreten.js"></script>
+    <script src="js/arts/ehrlichkeit.js"></script>
+    <script src="js/arts/grenzen.js"></script>
+    <script src="js/arts/vertrag.js"></script>
+    <script src="js/arts/datenschutz.js"></script>
+    <script src="js/arts/sicherheit.js"></script>
+    <script src="js/stage.js"></script>
+    <script>
+      // Die Zeitleiste legt render.ts vor dem Laden ab (window.__TIMELINE__).
+      window.__ready = document.fonts.ready.then(function () {
+        if (window.__TIMELINE__) window.V.load(window.__TIMELINE__);
+        return true;
+      });
+    </script>
+  </body>
+</html>
