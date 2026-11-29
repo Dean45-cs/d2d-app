@@ -162,7 +162,7 @@ export function Invitations({
   return (
     <>
       <PageHeader
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
+        back={{ href: "/verwaltung", label: "Verwaltung" }}
         title="Einladungen"
         subtitle={
           [

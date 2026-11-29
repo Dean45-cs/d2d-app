@@ -1,6 +1,6 @@
 import { SkeletonHeader, SkeletonList } from "@/components/ui";
 
-const BACK = { href: "/profil", label: "Profil", mobileOnly: true };
+const BACK = { href: "/verwaltung", label: "Verwaltung" };
 
 /** Platzhalter der Kartenuebersicht - eine Liste mit Bildern. */
 export default function LoadingTeamCards() {

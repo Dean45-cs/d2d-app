@@ -4,7 +4,7 @@ import { ListLabel, SkeletonHeader, SkeletonList } from "@/components/ui";
 export default function LoadingCommissionSettings() {
   return (
     <div className="page-narrow" aria-busy="true" aria-label="Provisionsregeln werden geladen">
-      <SkeletonHeader title="Provisionsregeln" back={{ href: "/profil", label: "Profil", mobileOnly: true }} />
+      <SkeletonHeader title="Provisionsregeln" back={{ href: "/verwaltung", label: "Verwaltung" }} />
       <ListLabel>Liste</ListLabel>
       <SkeletonList rows={2} icon="glyph" subtitle />
       <ListLabel>Standard</ListLabel>

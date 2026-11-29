@@ -1,7 +1,7 @@
 "use client";
 
 import { IconChevronLeft, IconPencil } from "@/components/icons";
-import { QueueBadge } from "./TourHeader";
+import { QueueBadge, TourTools } from "./TourHeader";
 
 /**
  * Kopf im Mehrfamilienhaus: man ist im Haus und nur dort - zurueck geht es
@@ -17,6 +17,9 @@ export function BuildingHeader({
   onBack,
   onEdit,
   onDay,
+  dueCount,
+  onCard,
+  onCompare,
 }: {
   street: string;
   number: string;
@@ -27,6 +30,9 @@ export function BuildingHeader({
   onBack: () => void;
   onEdit: () => void;
   onDay: () => void;
+  dueCount: number;
+  onCard?: () => void;
+  onCompare?: () => void;
 }) {
   return (
     <header className="pb-4 md:pb-0">
@@ -42,10 +48,11 @@ export function BuildingHeader({
         </button>
         <span className="flex-1" />
         <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
-        <button type="button" className="btn btn-plain btn-sm -mr-2" onClick={onEdit}>
+        <button type="button" className="btn btn-plain btn-sm" onClick={onEdit}>
           <IconPencil className="h-4 w-4" />
           Bearbeiten
         </button>
+        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} />
       </div>
       <h1 className="mt-1 truncate text-large-title">Nr. {number}</h1>
       <p className="mt-1 text-subhead text-ink-2">{detail}</p>

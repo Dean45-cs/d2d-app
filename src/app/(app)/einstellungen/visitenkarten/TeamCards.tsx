@@ -14,7 +14,7 @@ import type { TeamCard } from "@/lib/card-queries";
 import { fetchWithTimeout } from "@/lib/offline-queue";
 import { qrSvg } from "@/lib/qr";
 
-const BACK = { href: "/profil", label: "Profil", mobileOnly: true };
+const BACK = { href: "/verwaltung", label: "Verwaltung" };
 
 type Change = { enabled?: boolean; renew?: boolean };
 

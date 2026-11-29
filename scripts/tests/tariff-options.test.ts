@@ -75,7 +75,8 @@ test("Tarifvergleich steht allen in der Navigation", () => {
   const member = { id: 1, team_id: 1, role: "MEMBER", tier: "BERATER", active: 1 } as unknown as User;
   const nav = navigation("MEMBER", permissionsFor(member));
   assert.ok(nav.items.some((item) => item.href === "/tarifvergleich" && item.icon === "calculator"));
-  assert.ok(nav.sidebar[0].items.some((item) => item.href === "/tarifvergleich"));
+  // Auf iPad und Rechner unter "Werkzeuge" - die erste Gruppe bleibt dem Tagesgeschaeft.
+  assert.ok(nav.sidebar.find((section) => section.title === "Werkzeuge")?.items.some((item) => item.href === "/tarifvergleich"));
   // Auf dem Handy gehoert die Seite zum Reiter "Profil".
   assert.ok(nav.tabs.find((tab) => tab.href === "/profil")?.match?.includes("/tarifvergleich"));
 });

@@ -4,7 +4,7 @@ import { SkeletonHeader, SkeletonList } from "@/components/ui";
 export default function LoadingReasons() {
   return (
     <div className="page-narrow" aria-busy="true" aria-label="Ablehnungsgründe werden geladen">
-      <SkeletonHeader title="Ablehnungsgründe" back={{ href: "/profil", label: "Profil", mobileOnly: true }} />
+      <SkeletonHeader title="Ablehnungsgründe" back={{ href: "/verwaltung", label: "Verwaltung" }} />
       <SkeletonList rows={6} icon="glyph" subtitle={false} />
     </div>
   );
