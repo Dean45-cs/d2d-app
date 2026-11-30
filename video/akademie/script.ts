@@ -25,7 +25,7 @@ import { sentences, speakable } from "./speech";
  */
 
 /** Hochzaehlen, wenn sich das Aussehen der Videos aendert (stage.*), damit neu gerendert wird. */
-export const RENDER_VERSION = 2;
+export const RENDER_VERSION = 3;
 
 /** Stimme: Piper mit "Thorsten" (CC0), etwas langsamer als gewohnt - zum Mitschreiben im Kopf. */
 export const VOICE = { model: "de_DE-thorsten-high", lengthScale: 1.08 };
@@ -44,7 +44,7 @@ export type Visual =
       art: string;
     }
   | { kind: "lesson"; eyebrow: string; title: string; text: string; number: number }
-  | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null; art?: string }
+  | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null; quote?: string; art?: string }
   | { kind: "example"; situation: string; wrong: string; right: string; art?: string }
   | { kind: "points"; eyebrow: string; title: string; points: string[] }
   | { kind: "redline"; number: number; total: number; text: string; tag: string | null; art?: string }
@@ -58,7 +58,23 @@ const HERO: Record<string, string> = {
   vertrag: "vertrag-hero",
   datenschutz: "daten-hero",
   sicherheit: "sicher-hero",
+  pitch: "pitch-hero",
 };
+
+/**
+ * Beispielwerte fuer Platzhalter in Beispielsaetzen ("[Name]", "[PLZ]"):
+ * Die App zeigt sie als Plakette, im Video spricht Tom - der Kollege aus
+ * dem Gebiet nebenan - mit der Postleitzahl unseres Bueros in Kiel.
+ */
+export const PLACEHOLDERS: Record<string, string> = { Name: "Tom", PLZ: "24116" };
+
+/** Platzhalter durch die Beispielwerte ersetzen. */
+export function fillPlaceholders(text: string): string {
+  return text.replace(/\[([^\]]+)\]/g, (match, key: string) => PLACEHOLDERS[key] ?? key);
+}
+
+/** Abwechselnd vor einem Beispielsatz gesagt. */
+const QUOTE_PHRASES = ["Zum Beispiel:", "Das kann so klingen:", "Etwa so:"];
 
 export interface Scene {
   visual: Visual;
@@ -88,11 +104,16 @@ export function tagFor(basis: Rule["basis"], ref?: string): string | null {
 /** Abwechselnd gesagt, wenn eine Regel aus dem Gesetz kommt. */
 const LAW_PHRASES = ["Das ist Gesetz.", "Das schreibt das Gesetz vor.", "Das ist gesetzlich so geregelt."];
 
+/** Zahlwoerter fuer kleine Anzahlen im Bild. */
+const COUNT_WORDS = ["null", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
+
 const ORDINALS = ["Erstens", "Zweitens", "Drittens", "Viertens", "Fünftens", "Sechstens", "Siebtens", "Achtens", "Neuntens", "Zehntens", "Elftens", "Zwölftens"];
 
 function moduleVideo(mod: AcademyModule, index: number): VideoScript {
   let lawCount = 0;
   const lawPhrase = () => LAW_PHRASES[lawCount++ % LAW_PHRASES.length];
+  let quoteCount = 0;
+  const quotePhrase = () => QUOTE_PHRASES[quoteCount++ % QUOTE_PHRASES.length];
   const number = String(index + 1).padStart(2, "0");
   const scenes: Scene[] = [
     {
@@ -125,6 +146,8 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
     });
     lesson.rules.forEach((rule, r) => {
       const fromLaw = rule.basis === "law";
+      // Ein Beispielsatz kommt als eigener Takt nach der Regel - im Bild spricht ihn die Figur.
+      const quote = rule.quote ? fillPlaceholders(rule.quote) : undefined;
       scenes.push({
         visual: {
           kind: "rule",
@@ -132,15 +155,21 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
           rule: rule.kind,
           text: rule.text,
           tag: tagFor(rule.basis, rule.ref),
+          quote,
           art: rule.art,
         },
-        beats: [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text],
+        beats: [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text, ...(quote ? [`${quotePhrase()} ${quote}`] : [])],
       });
     });
     if (lesson.example) {
+      const example = {
+        situation: fillPlaceholders(lesson.example.situation),
+        wrong: fillPlaceholders(lesson.example.wrong),
+        right: fillPlaceholders(lesson.example.right),
+      };
       scenes.push({
-        visual: { kind: "example", ...lesson.example },
-        beats: [`Ein Beispiel. ${lesson.example.situation}`, `So nicht: ${lesson.example.wrong}`, `So geht’s: ${lesson.example.right}`],
+        visual: { kind: "example", ...example, art: lesson.example.art },
+        beats: [`Ein Beispiel. ${example.situation}`, `So nicht: ${example.wrong}`, `So geht’s: ${example.right}`],
       });
     }
   });
@@ -184,7 +213,7 @@ function redLinesVideo(): VideoScript {
       chapter: "Einstieg",
       visual: {
         kind: "title",
-        eyebrow: "Carlsson Sales Akademie",
+        eyebrow: "CarlssonSales Akademie",
         title: `Die ${total} roten Linien`,
         text: "Sie gelten immer – an jeder Tür, bei jedem Kunden.",
         icon: "x",
@@ -209,7 +238,7 @@ function redLinesVideo(): VideoScript {
         kind: "outro",
         eyebrow: "Gilt immer",
         title: "Keine Ausnahmen",
-        text: "Wie du die Linien im Alltag sicher einhältst, zeigen dir die sechs Module der Akademie.",
+        text: `Wie du die Linien im Alltag sicher einhältst, zeigen dir die ${COUNT_WORDS[ACADEMY_MODULES.length] ?? ACADEMY_MODULES.length} Module der Akademie.`,
         icon: "x",
         chips: ["Bei Fragen: deine Leitung"],
         art: "redlines-outro",

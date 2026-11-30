@@ -63,7 +63,7 @@
   <div style="margin-top:22px">${V.avatar("JC", "purple", 72)}</div>
   <div class="a-title2" style="margin-top:10px">Jonas Carlsson</div>
   <div class="a-sub ink2">Beratung Strom &amp; Gas</div>
-  <div class="a-foot muted">Carlsson Sales</div>
+  <div class="a-foot muted">CarlssonSales</div>
 </div>`;
       // Telefon der Kundin: erst Kamera, dann die Seite
       const b = V.phone(cam, { x: 1370, y: 150, time: "18:12" });
@@ -72,16 +72,16 @@
   <div style="position:absolute;left:50%;top:44%;width:230px;height:230px;margin:-115px 0 0 -115px;transform:perspective(500px) rotateY(18deg) rotateZ(-4deg);filter:blur(.3px) brightness(.92)">${qrSvg(230)}</div>
   <div class="frame" style="position:absolute;left:50%;top:44%;width:270px;height:270px;margin:-135px 0 0 -135px;border-radius:26px;box-shadow:0 0 0 3px #ffd60a;clip-path:polygon(0 0,22% 0,22% 3%,3% 3%,3% 22%,0 22%,0 78%,3% 78%,3% 97%,22% 97%,22% 100%,78% 100%,78% 97%,97% 97%,97% 78%,100% 78%,100% 22%,97% 22%,97% 3%,78% 3%,78% 0,100% 0,100% 100%,0 100%)"></div>
   <div class="scanline" style="position:absolute;left:50%;top:44%;width:260px;height:4px;margin-left:-130px;background:linear-gradient(90deg,transparent,#ffd60a,transparent);box-shadow:0 0 18px #ffd60a"></div>
-  <div class="linkpill" style="position:absolute;left:50%;top:70%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#ffd60a;color:#111;font-weight:600;font-size:15px;white-space:nowrap">${V.ic("qr", 18)}carlsson-sales.de öffnen</div>
+  <div class="linkpill" style="position:absolute;left:50%;top:70%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;background:#ffd60a;color:#111;font-weight:600;font-size:15px;white-space:nowrap">${V.ic("qr", 18)}carlssonsales.de öffnen</div>
   <div style="position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:center"><span style="width:70px;height:70px;border-radius:50%;border:5px solid #fff"></span></div>
 </div>
 <div class="page" style="position:absolute;inset:0;background:var(--bg)">
-  <div style="padding:58px 14px 8px;border-bottom:.5px solid var(--sep)"><div style="height:36px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px" class="ink2">${V.ic("shield", 13)}carlsson-sales.de</div></div>
+  <div style="padding:58px 14px 8px;border-bottom:.5px solid var(--sep)"><div style="height:36px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px" class="ink2">${V.ic("shield", 13)}carlssonsales.de</div></div>
   <div class="pad" style="text-align:center;padding-top:24px">
     <div class="pg">${V.avatar("JC", "purple", 104)}</div>
     <div class="pg a-large" style="font-size:28px;margin-top:12px">Jonas Carlsson</div>
     <div class="pg ink2">Beratung Strom &amp; Gas</div>
-    <div class="pg a-sub muted">Carlsson Sales</div>
+    <div class="pg a-sub muted">CarlssonSales</div>
     <div class="pg" style="margin-top:14px"><span class="badge live" style="padding:6px 14px;font-size:14px">${V.ic("check", 14)}Aktiv im Team</span></div>
     <div class="pg a-foot muted" style="margin-top:6px">Stand heute, 18:12 Uhr</div>
     <div class="pg list" style="margin-top:16px;text-align:left">

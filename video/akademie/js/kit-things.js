@@ -178,15 +178,21 @@
     var accent = opts.accent || C.green;
     E.svg("rect", { width: w, height: h, rx: 22, fill: "#ffffff", filter: "url(#soft)" }, c);
     E.svg("path", { d: "M0 22a22 22 0 0 1 22-22h296a22 22 0 0 1 22 22v34H0z", fill: accent }, c);
-    txt(c, 22, 37, opts.header || "Carlsson Sales", 18, 800, "#ffffff");
+    txt(c, 22, 37, opts.header || "CarlssonSales", 18, 800, "#ffffff");
     if (opts.logo !== false) {
       E.draw(c, '<g transform="translate(300 28) scale(0.32)" fill="#fff"><path d="M32 0A32 32 0 1 0 64 32h-12A20 20 0 1 1 32 12z"/><circle cx="50" cy="13" r="7"/></g>');
     }
-    // Foto
+    // Foto - Lena oder Tom
+    var tom = opts.who === "tom";
     E.svg("rect", { x: 22, y: 72, width: 96, height: 118, rx: 14, fill: "#e7f5ec" }, c);
-    E.draw(c, '<circle cx="70" cy="118" r="26" fill="#f2c6a6"/><path d="M40 120c0-30 14-44 30-44s30 14 30 44c-8-14-18-20-30-20s-22 6-30 20z" fill="#3a2621"/><path d="M34 190c4-26 18-38 36-38s32 12 36 38z" fill="#1aa75c"/>');
-    txt(c, 136, 98, opts.name || "Lena Schmidt", 22, 800, C.ink);
-    txt(c, 136, 122, opts.role || "Vertriebspartnerin", 14, 600, C.inkSoft);
+    E.draw(
+      c,
+      tom
+        ? '<circle cx="70" cy="118" r="26" fill="#d9a07a"/><path d="M43 114c0-24 12-35 27-35s27 11 27 35c-6-9-15-13-27-13s-21 4-27 13z" fill="#1e1e22"/><path d="M34 190c4-26 18-38 36-38s32 12 36 38z" fill="#2e9e8e"/>'
+        : '<circle cx="70" cy="118" r="26" fill="#f2c6a6"/><path d="M40 120c0-30 14-44 30-44s30 14 30 44c-8-14-18-20-30-20s-22 6-30 20z" fill="#3a2621"/><path d="M34 190c4-26 18-38 36-38s32 12 36 38z" fill="#1aa75c"/>',
+    );
+    txt(c, 136, 98, opts.name || (tom ? "Tom Becker" : "Lena Schmidt"), 22, 800, C.ink);
+    txt(c, 136, 122, opts.role || (tom ? "Vertriebspartner" : "Vertriebspartnerin"), 14, 600, C.inkSoft);
     txt(c, 136, 142, opts.role2 || "Strom & Gas", 14, 600, C.inkSoft);
     if (opts.qr !== false) {
       var qr = "";

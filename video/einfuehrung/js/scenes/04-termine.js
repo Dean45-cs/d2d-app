@@ -16,7 +16,7 @@
     "",
     "Viele Grüße",
     "Jonas Carlsson",
-    "Carlsson Sales",
+    "CarlssonSales",
   ].join("\n");
 
   const K = { chip: 1.5, name: 2.0, phone: 3.0, save: 4.3, confirm: 5.6, push: 9.3, exit: 12.1 };
@@ -109,7 +109,7 @@
               <div class="typed" style="white-space:pre-line;min-height:20px"></div>
               <div class="preview" style="margin-top:16px;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:rgb(0 0 0/.18)">
                 ${V.avatar("JC", "purple", 52)}
-                <div><div style="font:700 21px Inter">Jonas Carlsson</div><div style="font:500 17px Inter;opacity:.8">Beratung Strom &amp; Gas · Carlsson Sales</div></div>
+                <div><div style="font:700 21px Inter">Jonas Carlsson</div><div style="font:500 17px Inter;opacity:.8">Beratung Strom &amp; Gas · CarlssonSales</div></div>
               </div>
               <div style="text-align:right;font:500 16px Inter;opacity:.75;margin-top:8px">17:54 ✓✓</div>
             </div>

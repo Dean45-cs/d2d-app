@@ -98,6 +98,11 @@
     clockFast: '<circle cx="13" cy="12.5" r="7.75"/><path d="M13 8.5v4l2.5 1.6M2.5 8.5h3M1.5 12.5h3M2.5 16.5h3"/>',
     refresh: '<path d="M20 11.5a8 8 0 0 0-14.5-4.2L4 9"/><path d="M4 4.5V9h4.5M4 12.5a8 8 0 0 0 14.5 4.2L20 15"/><path d="M20 19.5V15h-4.5"/>',
     plug: '<path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4"/>',
+    board: '<rect x="3.5" y="4" width="17" height="11.5" rx="1.5"/><path d="M12 15.5v4.5M8 20h8M7 12l3-3 2.5 2.5L17 7"/>',
+    door: '<path d="M5.5 21V4.75A1.75 1.75 0 0 1 7.25 3h9.5a1.75 1.75 0 0 1 1.75 1.75V21"/><path d="M3.5 21h17"/><circle cx="15" cy="12.5" r="1.1" fill="currentColor" stroke="none"/>',
+    leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/>',
+    news: '<rect x="3.5" y="5" width="13.5" height="14.5" rx="1.5"/><path d="M17 8.5h2.25a1.25 1.25 0 0 1 1.25 1.25V17.5a2 2 0 0 1-4 0M6.5 8.5h7M6.5 12h7M6.5 15.5h4.5"/>',
+    lockData: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5"/>',
     bulb: '<path d="M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2V17h5v-.5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3.5z"/>',
   };
   K.ICONS = ICONS;

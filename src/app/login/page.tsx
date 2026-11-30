@@ -18,14 +18,14 @@ export default async function LoginPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <LogoMark size={80} className="brand-mark" />
           <h1 className="mt-6 text-title-1">
-            Carlsson <span className="font-normal text-ink-2">Sales</span>
+            Carlsson<span className="font-normal text-ink-2">Sales</span>
           </h1>
           <p className="mt-1 text-subhead text-muted">Melde dich mit deinem Team-Zugang an.</p>
         </div>
         <LoginForm />
         <p className="mt-6 text-center text-footnote text-muted">Zugang gibt’s bei deiner Geschäftsführung.</p>
       </section>
-      <p className="text-center text-caption text-muted">© {new Date().getFullYear()} Carlsson Sales</p>
+      <p className="text-center text-caption text-muted">© {new Date().getFullYear()} CarlssonSales</p>
     </main>
   );
 }

@@ -10,8 +10,13 @@
 
 /** Woerter, die die deutsche Stimme sonst falsch ausspricht. */
 const LEXICON: Array<[RegExp, string]> = [
-  [/Carlsson Sales([,.;:!?]?)/g, "[[kˈaɾlsɔn sˈeɪls$1]]"],
+  [/CarlssonSales([,.;:!?]?)/g, "[[kˈaɾlsɔn sˈeɪls$1]]"],
   [/WhatsApp([,.;:!?]?)/g, "[[vˈɔtsɛp$1]]"],
+  [/Social Proof([,.;:!?]?)/g, "[[sˈoːʃəl pɾˈuːf$1]]"],
+  [/\bMoin([,.;:!?]?)/g, "[[mˈɔɪn$1]]"],
+  [/\bman's\b/g, "[[mˈans]]"],
+  [/Reisegewerbekarte([,.;:!?]?)/g, "[[rˈaɪzəɡəvɛɾbəkˌaɾtə$1]]"],
+  [/Verbraucherzentrale/g, "Verbraucher-Zentrale"],
   [/\bApp\b/g, "Äpp"],
   [/\bFlyer\b/g, "Flaier"],
   [/\bTablet\b/g, "Täblet"],
@@ -29,10 +34,30 @@ const ABBREVIATIONS: Array<[RegExp, string]> = [
   [/\bca\./g, "circa"],
 ];
 
+const MONTHS = "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember";
+
+/** Ordnungszahlen fuer Daten: 27 -> "siebenundzwanzigste(n)". */
+const ORDINAL_STEMS = [
+  "", "erste", "zweite", "dritte", "vierte", "fünfte", "sechste", "siebte", "achte", "neunte", "zehnte",
+  "elfte", "zwölfte", "dreizehnte", "vierzehnte", "fünfzehnte", "sechzehnte", "siebzehnte", "achtzehnte", "neunzehnte",
+  "zwanzigste", "einundzwanzigste", "zweiundzwanzigste", "dreiundzwanzigste", "vierundzwanzigste", "fünfundzwanzigste",
+  "sechsundzwanzigste", "siebenundzwanzigste", "achtundzwanzigste", "neunundzwanzigste", "dreißigste", "einunddreißigste",
+];
+
 /** Was die Stimme sprechen soll - aus dem Text, wie er angezeigt wird. */
 export function speakable(text: string): string {
   let s = text;
   for (const [pattern, replacement] of ABBREVIATIONS) s = s.replace(pattern, replacement);
+  // Datum: "seit dem 27. September" -> "seit dem siebenundzwanzigsten September".
+  s = s.replace(new RegExp(`(\\b(?:dem|am|vom|zum|im)\\s+)?\\b(\\d{1,2})\\.\\s+(${MONTHS})\\b`, "g"), (match, before: string | undefined, day: string, month: string) => {
+    const stem = ORDINAL_STEMS[Number(day)];
+    if (!stem) return match;
+    return `${before ?? ""}${stem}${before ? "n" : ""} ${month}`;
+  });
+  // Postleitzahlen sagt man Ziffer fuer Ziffer.
+  s = s.replace(/\bPostleitzahl\s+(\d{5})\b/g, (match, code: string) => `Postleitzahl ${code.split("").join(" ")}`);
+  // Auslassung im Zitat: kurze Pause.
+  s = s.replace(/\s*…\s*/g, ", ");
   s = s.replace(/&/g, " und ");
   s = s.replace(/\bMo\s*[–-]\s*Sa\b/g, "Montag bis Samstag");
   s = s.replace(/(\d)\s*[–-]\s*(\d)/g, "$1 bis $2");
@@ -60,11 +85,11 @@ export function speakable(text: string): string {
  * es wieder, damit jeder Untertitel fuer sich stimmt.
  */
 export function sentences(text: string): string[] {
-  // Abkuerzungen schuetzen, damit "z. B." keinen Satz beendet.
+  // Abkuerzungen und Daten ("27. September") schuetzen, damit ihr Punkt keinen Satz beendet.
   const guarded = ABBREVIATIONS.reduce(
     (acc, [pattern]) => acc.replace(pattern, (match) => match.replace(/\./g, "\u0001")),
     text,
-  );
+  ).replace(new RegExp(`(\\d)\\.(?=\\s+(?:${MONTHS})\\b)`, "g"), "$1\u0001");
   const parts = guarded
     .split(/(?<=[.!?][“"]?)\s+(?=[„"A-ZÄÖÜ0-9])/u)
     .map((part) => part.replace(/\u0001/g, ".").trim())

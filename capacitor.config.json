@@ -6,7 +6,7 @@
     "Vor dem Bauen unter server.url die eigene HTTPS-Adresse eintragen."
   ],
   "appId": "de.carlssonsales.vertrieb",
-  "appName": "Carlsson Sales",
+  "appName": "CarlssonSales",
   "webDir": "public",
   "server": {
     "url": "https://d2d-app.fly.dev",

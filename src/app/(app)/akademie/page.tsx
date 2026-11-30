@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Akademie" };
 
 /**
- * Die Akademie: Verhaltensstandards an der Haustuer in sechs Modulen, je mit
+ * Die Akademie: Verhaltensstandards an der Haustuer und der Pitch in sieben Modulen, je mit
  * Erklaervideo und Quiz - vorneweg das Video zu den roten Linien, die immer
  * gelten. Wer die Teamauswertung sehen darf, sieht oben rechts den Stand des
  * Teams.

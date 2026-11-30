@@ -102,6 +102,55 @@ test("Inhalte: eindeutige Adressen, vollständige Regeln, gültige Lösungen", (
   assert.equal(nextModule(ACADEMY_MODULES.at(-1)!.id), undefined);
 });
 
+test("Pitch: Modul nach dem Leitfaden, Übung passt zu den Lektionen", () => {
+  const pitch = findModule("pitch");
+  assert.ok(pitch, "Modul pitch fehlt");
+  // Gleich nach dem Auftreten - erst der erste Eindruck, dann der Pitch.
+  assert.deepEqual(ACADEMY_MODULES.slice(0, 2).map((mod) => mod.id), ["auftreten", "pitch"]);
+  assert.deepEqual(pitch.lessons.map((lesson) => lesson.title), [
+    "Ziel und Haltung",
+    "Der Pitch in 5 Schritten",
+    "Die 8 Bausteine",
+    "Einwände",
+    "Rote Linien beim Pitch",
+  ]);
+  const steps = pitch.lessons[1].rules.filter((rule) => rule.text.startsWith("Schritt "));
+  assert.equal(steps.length, 5);
+  for (const step of steps) assert.ok(step.quote, step.text);
+  // Ergaenzt zum Leitfaden: Mitmachen bleibt freiwillig.
+  assert.ok(pitch.lessons[2].rules.some((rule) => rule.text.includes("Mitmachen ist freiwillig")));
+
+  for (const mod of ACADEMY_MODULES) {
+    if (!mod.practice) continue;
+    const { steps: order, blocks, snippets } = mod.practice;
+    assert.ok(order.length >= 3, mod.id);
+    assert.equal(new Set(order.map((step) => step.name)).size, order.length, mod.id);
+    for (const step of order) assert.ok(step.seconds > 0 && step.line.trim(), step.name);
+    for (const snippet of snippets) {
+      assert.ok(Number.isInteger(snippet.block) && snippet.block >= 0 && snippet.block < blocks.length, snippet.text);
+      assert.ok(snippet.why.trim().length > 10, snippet.text);
+    }
+    // Jeder Baustein kommt in der Uebung mindestens einmal dran.
+    assert.deepEqual(
+      [...new Set(snippets.map((snippet) => snippet.block))].sort((a, b) => a - b),
+      blocks.map((_, index) => index),
+      mod.id,
+    );
+  }
+  const practice = pitch.practice!;
+  assert.deepEqual(practice.steps.map((step) => step.name), ["Einstieg", "Thema", "Vorteil", "Vorwegnahme", "Handlungsaufforderung"]);
+  assert.equal(practice.steps.reduce((sum, step) => sum + step.seconds, 0), 56);
+  assert.equal(practice.blocks.length, 8);
+  // Die Bausteine der Uebung sind die der Lektion - Name und Bedeutung.
+  for (const block of practice.blocks) {
+    assert.ok(pitch.lessons[2].rules.some((rule) => rule.text.startsWith(`${block.name}:`)), block.name);
+  }
+  // Das neue Modul und die angeglichenen haben die passende Fassung.
+  assert.equal(pitch.version, 1);
+  assert.equal(findModule("auftreten")?.version, 2);
+  assert.equal(findModule("ehrlichkeit")?.version, 2);
+});
+
 test("Quiz: Lösungen und Erklärungen bleiben auf dem Server", () => {
   for (const mod of ACADEMY_MODULES) {
     const shown = publicQuiz(mod);
