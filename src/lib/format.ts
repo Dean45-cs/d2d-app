@@ -68,16 +68,6 @@ export function todayLong(now = new Date()): string {
   });
 }
 
-/** "Guten Morgen" / "Guten Tag" / "Guten Abend" nach Berliner Uhrzeit. */
-export function greeting(now = new Date()): string {
-  const hour = Number(
-    now.toLocaleString("de-DE", { timeZone: ZONE, hour: "2-digit", hour12: false }),
-  );
-  if (hour < 11) return "Guten Morgen";
-  if (hour < 18) return "Guten Tag";
-  return "Guten Abend";
-}
-
 /** Zeitstempel aus SQLite ("2026-09-27 17:52:10", UTC) als "27.09., 19:52". */
 export function sqlDateTime(value: string): string {
   return new Date(`${value.replace(" ", "T")}Z`).toLocaleString("de-DE", {
