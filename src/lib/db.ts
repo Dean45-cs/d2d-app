@@ -444,6 +444,32 @@ function migrate(db: Database.Database) {
   migrateTiers(db);
   migrateAcademy(db);
   migrateWork(db);
+  migrateTerritoryContracts(db);
+}
+
+/**
+ * Bis zu drei Vertraege je Gebiet (src/lib/territory-contracts.ts): Tarife mit
+ * den Preisen dieses Netzgebiets - im Tarifvergleich stehen sie gleich als
+ * neue Tarife da.
+ */
+function migrateTerritoryContracts(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS territory_contracts (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      territory_id INTEGER NOT NULL REFERENCES territories(id) ON DELETE CASCADE,
+      position     INTEGER NOT NULL,
+      sparte       TEXT NOT NULL CHECK (sparte IN ('STROM','GAS')),
+      provider     TEXT NOT NULL DEFAULT '',
+      name         TEXT NOT NULL DEFAULT '',
+      tariff_id    INTEGER,
+      base_year    REAL NOT NULL DEFAULT 0,
+      ct           REAL NOT NULL,
+      bonus        REAL NOT NULL DEFAULT 0,
+      updated_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_territory_contracts ON territory_contracts (territory_id, position);
+  `);
 }
 
 /**

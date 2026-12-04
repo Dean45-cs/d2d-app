@@ -1856,6 +1856,7 @@ export function TourClient({
             plz: territory?.postal_code ?? "",
             label: currentNumber ? place : territory?.name ?? "",
             place: territory ? comparePlace(territory.provider, territory.name) : null,
+            contracts: territory?.contracts,
           }}
           initialSparte={product === "GAS" ? "GAS" : "STROM"}
           onClose={() => setSheet(null)}
