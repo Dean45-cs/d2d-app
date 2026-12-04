@@ -21,6 +21,7 @@ import {
   IconQr,
   IconShield,
   IconSparkles,
+  IconTrash,
   IconTrophy,
   IconUserPlus,
   IconUsers,
@@ -54,4 +55,5 @@ export const NAV_ICONS: Record<IconName, { line: IconComponent; fill: IconCompon
   calculator: { line: IconCalculator, fill: IconCalculator },
   qr: { line: IconQr, fill: IconQr },
   academy: { line: IconGraduation, fill: IconGraduation },
+  trash: { line: IconTrash, fill: IconTrash },
 };

@@ -38,7 +38,8 @@ export type IconName =
   | "calculator"
   | "qr"
   | "academy"
-  | "play";
+  | "play"
+  | "trash";
 
 export interface NavItem {
   href: string;
@@ -137,6 +138,10 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
       : []),
     ...(rights["commissions.manage"]
       ? [{ href: "/einstellungen/provisionen", label: "Provisionsregeln", icon: "euro" as const }]
+      : []),
+    // Testdaten loeschen vor dem ersten echten Tag - nur die Geschaeftsfuehrung.
+    ...(role === "LEADER" && rights["team.roles"]
+      ? [{ href: "/einstellungen/neustart", label: "Startklar machen", icon: "trash" as const }]
       : []),
   ];
 

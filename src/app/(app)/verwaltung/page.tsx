@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Verwaltung" };
 
 /** Ton und kurze Erklaerung je Verwaltungseintrag - wie die iOS-Einstellungen. */
-const ADMIN: Partial<Record<IconName, { tone: SymbolTone; hint: string; group: "team" | "vertrieb" }>> = {
+const ADMIN: Partial<Record<IconName, { tone: SymbolTone; hint: string; group: "team" | "vertrieb" | "system" }>> = {
   users: { tone: "blue", hint: "Konten, Rollen, Struktur", group: "team" },
   qr: { tone: "teal", hint: "Links und QR-Codes des Teams", group: "team" },
   invite: { tone: "indigo", hint: "Neue Leute ins Team holen", group: "team" },
@@ -20,6 +20,7 @@ const ADMIN: Partial<Record<IconName, { tone: SymbolTone; hint: string; group: "
   list: { tone: "purple", hint: "Was an der Tür zur Wahl steht", group: "vertrieb" },
   cog: { tone: "teal", hint: "Grundversorger, Preise, Tarifrechner", group: "vertrieb" },
   euro: { tone: "brown", hint: "Sätze, Boni, Import", group: "vertrieb" },
+  trash: { tone: "magenta", hint: "Testdaten löschen vor dem ersten Tag", group: "system" },
 };
 
 /**
@@ -35,6 +36,7 @@ export default async function AdminHubPage() {
   const groups = [
     { title: "Team", items: admin.filter((item) => (ADMIN[item.icon]?.group ?? "team") === "team") },
     { title: "Vertrieb", items: admin.filter((item) => ADMIN[item.icon]?.group === "vertrieb") },
+    { title: "System", items: admin.filter((item) => ADMIN[item.icon]?.group === "system") },
   ].filter((group) => group.items.length > 0);
 
   return (
