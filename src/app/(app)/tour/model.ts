@@ -103,7 +103,8 @@ export type SheetName =
   | "block"
   | "day"
   | "card"
-  | "compare";
+  | "compare"
+  | "prices";
 
 export const EMPTY_VISITS: Map<string, LocalVisits> = new Map();
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconCalculator, IconCalendar, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
+import { IconCalculator, IconCalendar, IconTrendUp, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { ProgressRing } from "@/components/ui";
 import { ProviderLine } from "@/components/ProviderRating";
@@ -25,6 +25,7 @@ export function TourHeader({
   onDay,
   onCard,
   onCompare,
+  onPrices,
   inWork = false,
 }: {
   street: StreetWithStats | null;
@@ -39,6 +40,8 @@ export function TourHeader({
   onCard?: () => void;
   /** Tarifvergleich: was der Kunde ueber die Laufzeit spart. */
   onCompare?: () => void;
+  /** Preisentwicklung zum Vorzeigen - wie oft Strom und Gas teurer werden. */
+  onPrices?: () => void;
   /** Im Arbeitsmodus: nichts im Menue fuehrt aus ihm hinaus. */
   inWork?: boolean;
 }) {
@@ -67,7 +70,7 @@ export function TourHeader({
         </button>
         <span className="flex-1" />
         <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
-        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} inWork={inWork} />
+        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} onPrices={onPrices} inWork={inWork} />
       </div>
 
       <button
@@ -92,7 +95,7 @@ export function TourHeader({
 
 /**
  * Alles, was man an der Tuer nur ab und zu braucht, hinter einem Knopf:
- * Visitenkarte zeigen, Tarife vergleichen, Termine. So bleibt der Kopf
+ * Visitenkarte zeigen, Preisentwicklung, Tarife vergleichen, Termine. So bleibt der Kopf
  * ruhig - Strasse, Stand des Tages, fertig. Faellige Termine zeigt der
  * Knopf als Zahl, damit nichts untergeht.
  */
@@ -100,11 +103,13 @@ export function TourTools({
   dueCount,
   onCard,
   onCompare,
+  onPrices,
   inWork = false,
 }: {
   dueCount: number;
   onCard?: () => void;
   onCompare?: () => void;
+  onPrices?: () => void;
   /** Im Arbeitsmodus ohne "Termine" - die faelligen stehen dort ohnehin ueber der Liste. */
   inWork?: boolean;
 }) {
@@ -131,6 +136,11 @@ export function TourTools({
             Visitenkarte zeigen
           </MenuItem>
         </div>
+      )}
+      {onPrices && (
+        <MenuItem icon={<IconTrendUp className="h-5 w-5" />} onSelect={onPrices}>
+          Preisentwicklung zeigen
+        </MenuItem>
       )}
       {onCompare && (
         <MenuItem icon={<IconCalculator className="h-5 w-5" />} onSelect={onCompare}>

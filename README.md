@@ -333,6 +333,41 @@ Einstiege: Übersicht (Knopf oben rechts), Seitenleiste, Klinken › „…“ �
 oder als Startseite unter Einstellungen › Bereiche › Beim Öffnen. Code:
 `src/app/(arbeit)/`, `src/lib/work.ts`, `src/lib/work-model.ts`, API unter `/api/arbeit`.
 
+### Preisentwicklung zeigen
+
+Das stärkste Argument an der Tür: die Preise steigen – immer wieder. Über **⋯ ›
+Preisentwicklung zeigen** (an der Tür im Arbeitsmodus und beim Klinken) öffnet ein Bild, zu dem
+der Berater redet. Ohne Kundendaten, nur Bundesschnitt, jede Zahl mit Quelle – funktioniert
+auch ohne Netz. Oben Strom oder Gas (vorgewählt nach der gewählten Sparte), dann von oben nach
+unten wie ein Gespräch:
+
+1. **Anker:** „Strom für Haushalte seit 2000 – **2,7× so teuer**“, von 13,94 auf 37,30 ct/kWh, mit
+   dem Verlauf als Linie, Höchststand 2023 und dem roten, gestrichelten Schritt „Grundversorger:
+   +8 % angekündigt“. Gas: seit 2020 2,0×.
+2. **Häufigkeit:** jedes Kästchen ein Jahr, rot = teurer als im Vorjahr – „22 von 26 Jahren“,
+   im Schnitt +3,9 % pro Jahr. Zum Zeigen mit dem Finger.
+3. **Dringlichkeit:** „Gerade angekündigt: 329 Grundversorger erhöhen“ (Gas: 361, +14 %), mit
+   Zeitraum.
+4. **Verlustangst:** „Ein Haushalt wie Ihrer“ – per Tipp 1 bis 4+ Personen (Gas: Wohnung,
+   Reihenhaus, Haus). „Wechsel spart rund 370 € im Jahr“ und „Abwarten kostet: die Erhöhung
+   allein macht +113 € im Jahr“, darunter drei Balken: Grundversorgung nach der Erhöhung (rot),
+   heute (grau), neuer Tarif mit Preisgarantie (grün).
+5. **Sozialer Beweis:** zehn Häuser, acht grün – „8 von 10 Haushalten zahlen nicht mehr den
+   Grundversorgungstarif“, „Jeden Tag wechseln rund 19.000 Haushalte ihren Stromanbieter“.
+6. **Vertrauen:** unten alle Quellen mit Stand (BDEW, Verivox, Bundesnetzagentur) und der ehrliche
+   Satz, dass der Preis vor Ort abweichen kann.
+
+Auf dem iPad steht alles nebeneinander auf einen Blick, am Handy untereinander zum Rollen.
+Gerechnet wird mit Durchschnittspreisen inkl. anteiligem Grundpreis: Ersparnis = (Grundversorgung
+× (1 + angekündigte Erhöhung) − Neukundentarif) × Verbrauch, auf 10 € gerundet; der Anteil der
+Haushalte wird abgerundet – versprochen wird nie mehr, als die Quelle hergibt.
+
+**Pflege:** Alle Zahlen stehen mit Quelle in `src/lib/price-story.ts` – einmal im Quartal die
+BDEW-Reihen ergänzen (Strom- und Gaspreisanalyse erscheinen im Januar, April, August und
+Oktober), bei neuen Verivox-Meldungen die angekündigten Erhöhungen, und `STAND` anpassen.
+Oberfläche: `src/components/PriceStory.tsx`, Tests mit den Kontrollwerten in
+`scripts/tests/price-story.test.ts`.
+
 ## Termine
 
 Unter **Termine** (Geschäftsführung: alle, Außendienst: die eigenen) steht, was an der Tür
