@@ -1520,6 +1520,12 @@ npm run energy:check    # Preistabelle der Tagesquelle prüfen
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 - Die Datenbank liegt unter `data/d2d.db` (`DATABASE_PATH`). Für Backups reicht es, diese
   Datei zu sichern – am besten über `sqlite3 data/d2d.db ".backup backup.db"`.
+- **Startklar machen** (Verwaltung › System, nur Geschäftsführung): löscht nach der Testphase
+  Gebiete, Türbesuche, Termine, Abschlüsse, Kundenliste, offene Aufträge, Feed und
+  Arbeitsmodus des Teams. Konten, Provisionen, Ränge, Ablehnungsgründe, Preise und
+  Einstellungen bleiben. Vorher legt der Server eine Sicherung neben die Datenbank
+  (`/data/d2d-vor-start-<Datum>.db`); zurück geht es, indem man diese Datei bei
+  gestopptem Server an die Stelle von `d2d.db` kopiert (und `d2d.db-wal` / `d2d.db-shm` löscht).
 - HTTPS verwenden: das Session-Cookie wird in Produktion nur über HTTPS gesetzt.
 - Anmelden ist gegen Durchprobieren gebremst: nach 8 Fehlversuchen für dieselbe E-Mail vom
   selben Absender (bzw. 40 von einem Absender insgesamt) wartet die App 15 Minuten. Der
