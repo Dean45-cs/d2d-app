@@ -52,38 +52,38 @@
     "src": "/akademie/pitch.mp4",
     "poster": "/akademie/pitch.jpg",
     "captions": "/akademie/pitch.vtt",
-    "duration": 627.3,
+    "duration": 323.5,
     "chapters": [
       {
         "t": 0,
         "title": "Einstieg"
       },
       {
-        "t": 10.5,
+        "t": 6.8,
         "title": "Ziel und Haltung"
       },
       {
-        "t": 69,
+        "t": 31.1,
         "title": "Der Pitch in 5 Schritten"
       },
       {
-        "t": 245.6,
+        "t": 136.9,
         "title": "Die 8 Bausteine"
       },
       {
-        "t": 363,
+        "t": 192.4,
         "title": "Einwände"
       },
       {
-        "t": 469.3,
+        "t": 254.5,
         "title": "Rote Linien beim Pitch"
       },
       {
-        "t": 593.2,
+        "t": 304.5,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "42ce9d62ad501721"
+    "script": "807a9990d10dbd5e"
   },
   "ehrlichkeit": {
     "title": "Ehrlich verkaufen",
