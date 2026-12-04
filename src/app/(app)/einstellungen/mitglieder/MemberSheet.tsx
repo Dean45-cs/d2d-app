@@ -90,6 +90,12 @@ export function MemberSheet({
     if (!ok) setRole(null);
   }
 
+  async function saveName(value: string) {
+    const next = value.trim().replace(/\s+/g, " ");
+    if (!next || next === m.name) return;
+    await onPatch(m.id, { name: next }, "Name gespeichert", { name: m.name });
+  }
+
   async function saveBadge(value: string) {
     const next = value.trim();
     const previous = m.badge_number ?? "";
@@ -152,6 +158,34 @@ export function MemberSheet({
           </div>
         )}
       </div>
+
+      {canManage && (
+        <ul className="list mt-4">
+          <li>
+            <label className="cell">
+              <span className="shrink-0 text-body">Name</span>
+              <input
+                // Nach "Rückgängig" kommt der alte Name vom Server - das Feld zeigt ihn dann wieder.
+                key={m.name}
+                className="field field-bare min-w-0 flex-1 text-right"
+                defaultValue={m.name}
+                placeholder="Vor- und Nachname"
+                maxLength={120}
+                autoComplete="off"
+                spellCheck={false}
+                onBlur={(e) => {
+                  // Leer lassen geht nicht - dann steht wieder der bisherige Name da.
+                  if (!e.currentTarget.value.trim()) e.currentTarget.value = m.name;
+                  void saveName(e.currentTarget.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                }}
+              />
+            </label>
+          </li>
+        </ul>
+      )}
 
       {rights["reports.team"] && m.active ? (
         <div className="mt-4">
