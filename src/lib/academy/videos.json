@@ -52,7 +52,7 @@
     "src": "/akademie/pitch.mp4",
     "poster": "/akademie/pitch.jpg",
     "captions": "/akademie/pitch.vtt",
-    "duration": 377.2,
+    "duration": 373.3,
     "chapters": [
       {
         "t": 0,
@@ -83,7 +83,7 @@
         "title": "Das Wichtigste"
       }
     ],
-    "script": "32646becf966c4e1"
+    "script": "a79381c024af58d0"
   },
   "ehrlichkeit": {
     "title": "Ehrlich verkaufen",

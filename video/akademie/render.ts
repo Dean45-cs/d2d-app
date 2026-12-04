@@ -55,8 +55,8 @@ const LAST_TAIL = 2.4; // nach dem letzten Wort des Videos
  * hektisch wird und jede Animation zu Ende spielt.
  */
 const BRISK = { sceneLead: 0.4, beatGap: 0.4, sentenceGap: 0.2, sceneTail: 0.85, minScene: 5 };
-/** Abspann mit Logo: Erst waechst das Logo, dann spricht die Stimme; am Ende Abblende. */
-const LOGO = { lead: 2.3, beatGap: 0.7, tail: 3.2 };
+/** Abspann nur mit Logo (ohne Stimme): aufspringen, Schriftzug, kurz stehen, Abblende. */
+const LOGO = { lead: 2.6, beatGap: 0, tail: 2.6 };
 /** Die Kurzfassung davor: Schlag auf Schlag. */
 const POINTS_GAP = 0.22;
 const LOGO_SVG = join(ROOT, "public", "logo.svg");

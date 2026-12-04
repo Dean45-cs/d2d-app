@@ -430,7 +430,7 @@ body {
 .logo-glow {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 50%;
   width: 1500px;
   height: 1500px;
   border-radius: 50%;
@@ -440,7 +440,7 @@ body {
 .logo-pulse {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 50%;
   width: 260px;
   height: 260px;
   border-radius: 50%;
@@ -451,7 +451,7 @@ body {
 .logo-lock {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 50%;
   display: flex;
   align-items: center;
   gap: 46px;
@@ -478,51 +478,6 @@ body {
 }
 .logo-word .ink-2 {
   fill: rgb(210 235 220 / 0.82);
-}
-.logo-title {
-  position: absolute;
-  left: 0;
-  width: 1920px;
-  top: 650px;
-  text-align: center;
-  font: 800 76px/1.05 var(--display);
-  letter-spacing: -0.02em;
-}
-.logo-w {
-  display: inline-block;
-  opacity: 0;
-}
-.logo-text {
-  position: absolute;
-  left: 50%;
-  top: 760px;
-  white-space: nowrap;
-  font: 500 38px/1.2 var(--font);
-  color: var(--muted);
-  opacity: 0;
-}
-.logo-chip {
-  position: absolute;
-  left: 50%;
-  top: 860px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  white-space: nowrap;
-  padding: 14px 28px 14px 22px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.07);
-  border: 1px solid var(--line);
-  font: 600 26px/1 var(--font);
-  color: var(--ink);
-  opacity: 0;
-}
-.logo-chip i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--g);
-  box-shadow: 0 0 14px var(--g);
 }
 .logo-black {
   position: absolute;

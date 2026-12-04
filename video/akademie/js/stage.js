@@ -142,20 +142,11 @@
         "</div></div>"
       );
     },
-    logo: function (v) {
-      var words = v.title
-        .split(" ")
-        .map(function (w) {
-          return '<span class="logo-w">' + esc(w) + "</span>";
-        })
-        .join(" ");
+    logo: function () {
       return (
         '<div class="scene logo-scene">' +
         '<div class="logo-glow"></div><div class="logo-pulse"></div><div class="logo-pulse"></div>' +
         '<div class="logo-lock"><div class="logo-mark"></div><div class="logo-word"></div></div>' +
-        '<div class="logo-title">' + words + "</div>" +
-        '<div class="logo-text">' + esc(v.text) + "</div>" +
-        '<div class="logo-chip"><i></i>' + esc(v.chip) + "</div>" +
         '<div class="logo-black"></div>' +
         "</div>"
       );
@@ -289,8 +280,6 @@
     }
     var mark = q(".logo-mark");
     var lock = q(".logo-lock");
-    var b0 = info.beats[0];
-    var b1 = info.beats[1];
     return {
       start: info.start,
       end: info.end,
@@ -301,12 +290,7 @@
       word: q(".logo-word"),
       // Endstellung: Zeichen und Schriftzug zusammen mittig. Am Anfang steht das Zeichen allein in der Mitte.
       shift: (lock.offsetWidth - mark.offsetWidth) / 2,
-      words: root.querySelectorAll(".logo-w"),
-      text: q(".logo-text"),
-      chip: q(".logo-chip"),
       black: q(".logo-black"),
-      titleAt: b0 ? b0.start - 0.15 : info.start + 2.2,
-      textAt: b1 ? b1.start - 0.15 : info.start + 3.6,
     };
   }
 
@@ -323,11 +307,10 @@
       ring.style.opacity = (p > 0 && p < 1 ? 0.55 * (1 - p) : 0).toFixed(4);
       ring.style.transform = "translate(-50%,-50%) scale(" + (0.55 + easeOut(p) * 1.9).toFixed(4) + ")";
     });
-    // Zeichen springt auf (mit Dreh), gleitet dann nach links; alles hebt sich, wenn der Satz kommt
+    // Zeichen springt auf (mit Dreh), gleitet dann nach links; danach waechst alles ganz leicht weiter
     var k = E.p(lt, 0.2, 0.85);
     var slide = easeInOut(E.p(lt, 1.25, 1.0));
-    var up = easeInOut(E.p(t, L.titleAt - 0.5, 0.9));
-    L.lock.style.transform = "translate(-50%,-50%) translateY(" + (-70 * up).toFixed(2) + "px) scale(" + (1 + 0.035 * E.p(lt, 1, 8)).toFixed(4) + ")";
+    L.lock.style.transform = "translate(-50%,-50%) scale(" + (1 + 0.045 * easeOut(E.p(lt, 1, 5))).toFixed(4) + ")";
     L.mark.style.opacity = clamp(k * 4).toFixed(4);
     L.mark.style.transform =
       "translateX(" + (L.shift * (1 - slide)).toFixed(2) + "px) scale(" + (0.2 + 0.8 * backOut(k)).toFixed(4) + ") rotate(" + (-28 * (1 - easeOut(k))).toFixed(2) + "deg)";
@@ -336,19 +319,6 @@
     L.word.style.opacity = clamp(w * 3).toFixed(4);
     L.word.style.clipPath = "inset(-10% " + (100 * (1 - w)).toFixed(2) + "% -10% 0)";
     L.word.style.transform = "translateX(" + (L.shift * (1 - slide) - 30 * (1 - w)).toFixed(2) + "px)";
-    // Satz Wort fuer Wort, unscharf -> scharf
-    Array.prototype.forEach.call(L.words, function (el, i) {
-      var p = easeOut(E.p(t, L.titleAt + i * 0.09, 0.7));
-      el.style.opacity = p.toFixed(4);
-      el.style.transform = "translateY(" + (36 * (1 - p)).toFixed(2) + "px)";
-      el.style.filter = p < 1 ? "blur(" + (10 * (1 - p)).toFixed(2) + "px)" : "";
-    });
-    var tp = easeOut(E.p(t, L.textAt, 0.8));
-    L.text.style.opacity = tp.toFixed(4);
-    L.text.style.transform = "translateX(-50%) translateY(" + (26 * (1 - tp)).toFixed(2) + "px)";
-    var cp = E.p(t, L.textAt + 0.7, 0.6);
-    L.chip.style.opacity = easeOut(cp).toFixed(4);
-    L.chip.style.transform = "translateX(-50%) scale(" + (0.9 + 0.1 * backOut(cp)).toFixed(4) + ")";
     // Abblende
     L.black.style.opacity = easeIn(E.p(t, L.end - 1.1, 1.0)).toFixed(4);
   }
