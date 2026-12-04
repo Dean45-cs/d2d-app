@@ -5,8 +5,8 @@ jede Änderung an der Web-App ist also sofort auch dort, ohne neues Update.
 
 | | Home-Bildschirm (PWA) | Native iPad-App |
 |---|---|---|
-| Dauer bis einsatzbereit | **heute** | Tage bis Wochen, je nach Verteilweg |
-| Apple-Entwicklerkonto nötig | nein | ja, 99 $/Jahr |
+| Dauer bis einsatzbereit | **heute** | heute zum Ausprobieren, sonst Tage bis Wochen |
+| Apple-Entwicklerkonto nötig | nein | für den Dauerbetrieb ja, 99 $/Jahr – zum Ausprobieren reicht die eigene Apple-ID ([kostenlos, 7 Tage](#kostenlos-aufs-eigene-ipad--mit-der-eigenen-apple-id)) |
 | Mac nötig | nein | nein – baut GitHub (`.github/workflows/ios.yml`) |
 | Eigenes Symbol, Vollbild | ja | ja |
 | Offline-Erfassung und Start im Funkloch | ja | ja |
@@ -136,14 +136,18 @@ Sie ist eine echte iOS-App mit eigenem Symbol und Startbildschirm, die die Live-
 GitHub baut die App auf einem Mac in der Cloud (`.github/workflows/ios.yml`):
 
 - **Bei jedem Pull Request**, der `ios/`, `native/` oder `capacitor.config.json` ändert,
-  prüft GitHub, ob die App baut (ohne Signatur, kein Apple-Konto nötig).
+  baut GitHub eine **unsignierte `.ipa`** (kein Apple-Konto nötig) – zum kostenlosen
+  Selbst-Signieren, siehe nächster Abschnitt. Von Hand: *Run workflow* mit `unsigniert`.
 - **Von Hand** unter *Actions → „iPad-App bauen“ → Run workflow* entsteht die signierte App:
   - `release-testing` – eine `.ipa` für registrierte Geräte (liegt danach 30 Tage unter
     dem Lauf zum Herunterladen),
   - `app-store-connect` – lädt die App zu App Store Connect hoch; von dort geht es weiter
     zum EU-Web-Download, zu TestFlight oder als Custom App.
 
-Dafür einmal im Apple-Entwicklerkonto einen **API-Schlüssel** anlegen
+Bei öffentlichen Repositories sind die Mac-Minuten kostenlos, bei privaten zählen sie
+zehnfach – deshalb baut GitHub nicht bei jedem Push.
+
+Für die signierten Varianten einmal im Apple-Entwicklerkonto einen **API-Schlüssel** anlegen
 (App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API,
 Rolle **Admin**, damit Xcode Zertifikate und Profile selbst anlegen darf) und im
 GitHub-Repository unter *Settings → Secrets and variables → Actions* hinterlegen:
@@ -157,13 +161,44 @@ GitHub-Repository unter *Settings → Secrets and variables → Actions* hinterl
 
 Außerdem einmal im Entwicklerkonto die App-ID `de.carlssonsales.vertrieb` anlegen
 (Certificates, IDs & Profiles → Identifiers) und in App Store Connect eine App mit
-dieser ID. Mac-Minuten zählen bei privaten Repositories zehnfach – deshalb baut GitHub
-nicht bei jedem Push.
+dieser ID.
 
 Wer doch einen Mac hat: `npm ci`, `npx cap sync ios`, `npx cap open ios`, in Xcode das Team
 wählen und **Product → Archive**.
 
 Neue Symbole oder Startbildschirm: `npm run icons` schreibt sie auch nach `ios/`.
+
+### Kostenlos aufs eigene iPad – mit der eigenen Apple-ID
+
+Ohne Entwicklerkonto lässt sich die App mit einer ganz normalen Apple-ID selbst
+signieren und installieren. Gedacht ist das von Apple zum Ausprobieren auf eigenen Geräten.
+
+1. **App holen:** auf GitHub unter *Actions → „iPad-App bauen“* den letzten grünen Lauf
+   öffnen, unten unter *Artifacts* `CarlssonSales-unsigniert` herunterladen und
+   entpacken – darin liegt `CarlssonSales-unsigniert.ipa`.
+2. **Installieren:** auf einem Windows-PC oder Mac [Sideloadly](https://sideloadly.io)
+   installieren, das iPad per Kabel anschließen, die `.ipa` hineinziehen, eine Apple-ID
+   eintragen, *Start*. Am besten eine eigene Apple-ID nur dafür – das Programm bekommt
+   ihr Passwort.
+3. **Entwicklermodus:** auf dem iPad *Einstellungen → Datenschutz & Sicherheit →
+   Entwicklermodus* einschalten (der Eintrag erscheint erst nach der ersten
+   Installation), das iPad startet neu, danach bestätigen.
+4. **Vertrauen:** *Einstellungen → Allgemein → VPN und Geräteverwaltung* → die Apple-ID →
+   *Vertrauen*. Jetzt startet die App.
+
+Die Grenzen:
+
+- Die Signatur hält **7 Tage**. Danach startet die App nicht mehr, bis sie erneut über
+  Sideloadly installiert wird – die Daten auf dem Gerät bleiben dabei erhalten.
+  Sideloadly kann das selbst erneuern, solange der Rechner läuft und das iPad im selben
+  WLAN ist.
+- Höchstens **3** so installierte Apps je Gerät und 10 neue App-IDs pro Woche je Apple-ID.
+- Meldet Sideloadly, die App-ID sei vergeben (passiert, wenn mehrere Apple-IDs sie
+  nutzen): in den erweiterten Optionen eine eigene Bundle-ID eintragen, z. B.
+  `de.carlssonsales.vertrieb.anna`.
+- Fürs ganze Team ist das zu wackelig – dafür sind die Verteilwege unten da.
+  **Kostenlos und dauerhaft** gibt es dieselbe App schon heute vom Home-Bildschirm
+  (Weg 1), dort sogar mit Push.
 
 ### Verteilwege der nativen App
 

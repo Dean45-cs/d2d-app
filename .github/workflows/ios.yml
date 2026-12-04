@@ -1,15 +1,17 @@
 # Baut die native iPad-/iPhone-App (ios/, Capacitor) auf einem Mac von GitHub.
 # Anleitung und benoetigte Geheimnisse: docs/IPHONE-IPAD.md, "Weg 2".
 #
-# - Bei Pull Requests, die die App-Huelle aendern: nur pruefen, ob sie baut
-#   (Simulator, ohne Signatur - braucht kein Apple-Konto).
+# - Bei Pull Requests, die die App-Huelle aendern, und von Hand mit
+#   "unsigniert": eine .ipa ohne Signatur (braucht kein Apple-Konto). Die
+#   signiert man kostenlos selbst mit der eigenen Apple-ID, z. B. mit
+#   Sideloadly - laeuft dann 7 Tage (docs/IPHONE-IPAD.md, "Kostenlos").
 # - Von Hand (Actions -> "iPad-App bauen" -> Run workflow): signiert bauen,
 #   entweder als .ipa fuer registrierte Geraete (release-testing) oder mit
 #   Upload zu App Store Connect (dort weiter mit Beglaubigung fuer den
 #   EU-Web-Download, TestFlight oder Custom App).
 #
-# Mac-Minuten zaehlen bei privaten Repositories zehnfach - deshalb laeuft das
-# nicht bei jedem Push.
+# Bei oeffentlichen Repositories sind die Mac-Minuten kostenlos, bei privaten
+# zaehlen sie zehnfach - deshalb laeuft das nicht bei jedem Push.
 
 name: iPad-App bauen
 
@@ -25,9 +27,9 @@ on:
       verteilung:
         description: "Was soll entstehen?"
         type: choice
-        default: nur-pruefen
+        default: unsigniert
         options:
-          - nur-pruefen
+          - unsigniert
           - release-testing
           - app-store-connect
       version:
@@ -44,7 +46,8 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     env:
-      VERTEILUNG: ${{ inputs.verteilung || 'nur-pruefen' }}
+      VERTEILUNG: ${{ inputs.verteilung || 'unsigniert' }}
+      VERSION: ${{ inputs.version || '1.0.0' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -61,17 +64,36 @@ jobs:
       - name: Xcode
         run: xcodebuild -version
 
-      - name: Bauen ohne Signatur (Simulator)
-        if: env.VERTEILUNG == 'nur-pruefen'
+      - name: Bauen ohne Signatur
+        if: env.VERTEILUNG == 'unsigniert'
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -configuration Release \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/build" \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             build
+          # Eine .ipa ist ein Zip mit der App im Ordner Payload.
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/build/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry CarlssonSales-unsigniert.ipa Payload)
+          ls -l "$RUNNER_TEMP/ipa"
+
+      - name: Unsignierte App zum Herunterladen ablegen
+        if: env.VERTEILUNG == 'unsigniert'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarlssonSales-unsigniert
+          path: ${{ runner.temp }}/ipa/CarlssonSales-unsigniert.ipa
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Schluessel fuer App Store Connect ablegen
-        if: env.VERTEILUNG != 'nur-pruefen'
+        if: env.VERTEILUNG != 'unsigniert'
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -89,12 +111,11 @@ jobs:
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
       - name: Archiv bauen und signieren
-        if: env.VERTEILUNG != 'nur-pruefen'
+        if: env.VERTEILUNG != 'unsigniert'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VERSION: ${{ inputs.version || '1.0.0' }}
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -configuration Release \
@@ -111,7 +132,7 @@ jobs:
             archive
 
       - name: Exportieren
-        if: env.VERTEILUNG != 'nur-pruefen'
+        if: env.VERTEILUNG != 'unsigniert'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

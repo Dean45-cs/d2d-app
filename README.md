@@ -1349,7 +1349,8 @@ sonst auf dem Server bestehen.
 **Native iPad-App:** `ios/` ist eine App-Hülle (Capacitor), die dieselbe Live-Adresse lädt –
 mit eigenem Symbol, Ortung und Offline-Start wie oben, aber ohne „Zum Home-Bildschirm“.
 Push gibt es dort noch nicht. Gebaut wird sie von GitHub (`.github/workflows/ios.yml`),
-ein Mac ist nicht nötig.
+ein Mac ist nicht nötig. Zum Ausprobieren lässt sie sich kostenlos mit der eigenen
+Apple-ID installieren (hält 7 Tage), für den Dauerbetrieb braucht es ein Entwicklerkonto.
 
 Alles Weitere – Livegang in 15 Minuten, native App und ihre Verteilwege, Stolpersteine –
 steht in [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md).
