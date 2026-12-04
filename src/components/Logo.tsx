@@ -19,7 +19,7 @@ export const MARK_DOT = { cx: 71.2, cy: 28.8, r: 6.75 };
 /**
  * Bildmarke im App-Symbol-Format: gerundetes Quadrat in Energie-Gruen mit
  * Licht von oben links, feiner Lichtkante und einer hellen Marke, die einen
- * weichen Schatten wirft. Der Punkt leuchtet leicht. Die Farben kommen aus
+ * weichen Schatten wirft. Die Farben kommen aus
  * den --logo-Tokens (brand.css) - in jeder Akzentfarbe ihr eigenes Symbol.
  */
 export function LogoMark({ size = 32, className = "" }: { size?: number; className?: string }) {
@@ -58,11 +58,6 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
           <stop offset="0" stopColor="#fff" />
           <stop offset="1" style={{ stopColor: "var(--logo-dot, #d4f9e1)" }} />
         </radialGradient>
-        <radialGradient id={`${id}-halo`}>
-          <stop offset="0" stopOpacity=".8" style={{ stopColor: "var(--logo-halo, #f0fff5)" }} />
-          <stop offset=".42" stopOpacity=".3" style={{ stopColor: "var(--logo-halo-2, #bdffd6)" }} />
-          <stop offset="1" stopOpacity="0" style={{ stopColor: "var(--logo-halo-2, #bdffd6)" }} />
-        </radialGradient>
         <filter id={`${id}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1.6" />
         </filter>
@@ -74,7 +69,6 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
         <path d={MARK_RING} />
         <circle {...MARK_DOT} />
       </g>
-      <circle cx={MARK_DOT.cx} cy={MARK_DOT.cy} r="16" fill={ref("halo")} />
       <path d={MARK_RING} fill={ref("ring")} />
       <circle {...MARK_DOT} fill={ref("dot")} />
     </svg>
@@ -96,7 +90,7 @@ export function Logo({ size = 32, className = "" }: { size?: number; className?:
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark size={size} />
-      <span className="whitespace-nowrap text-headline tracking-[-0.02em]">
+      <span className="whitespace-nowrap text-headline">
         Carlsson<span className="font-normal text-ink-2">Sales</span>
       </span>
     </span>

@@ -106,7 +106,7 @@ export function FollowButton({
       ) : (
         <button
           type="button"
-          className={`btn btn-primary ${sizing}`}
+          className={`btn ${size === "sm" ? "btn-secondary" : "btn-primary"} ${sizing}`}
           onClick={() => void subscribe()}
           disabled={busy}
           aria-pressed="false"
