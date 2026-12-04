@@ -209,6 +209,14 @@ export function IconPlay(props: IconProps) {
     </Line>
   );
 }
+export function IconPause(props: IconProps) {
+  return (
+    <Line {...props}>
+      <circle cx="12" cy="12" r="8.75" />
+      <path d="M10 9v6M14 9v6" />
+    </Line>
+  );
+}
 export function IconPlus(props: IconProps) {
   return (
     <Line {...props}>

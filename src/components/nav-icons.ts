@@ -16,6 +16,7 @@ import {
   IconMap,
   IconMapFill,
   IconPersonCircle,
+  IconPlay,
   IconPyramid,
   IconQr,
   IconShield,
@@ -33,6 +34,7 @@ type IconComponent = (props: { className?: string }) => ReactElement;
 export const NAV_ICONS: Record<IconName, { line: IconComponent; fill: IconComponent }> = {
   chart: { line: IconChart, fill: IconChartFill },
   door: { line: IconDoor, fill: IconDoorFill },
+  play: { line: IconPlay, fill: IconPlay },
   map: { line: IconMap, fill: IconMapFill },
   team: { line: IconUsers, fill: IconUsersFill },
   profile: { line: IconPersonCircle, fill: IconPersonCircle },

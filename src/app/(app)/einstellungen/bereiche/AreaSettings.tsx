@@ -104,6 +104,7 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
           choices={[
             { value: "auto", label: "Automatisch", subtitle: rights.reports ? "Übersicht" : "Klinken" },
             { value: "tour", label: "Klinken" },
+            { value: "arbeit", label: "Arbeitsmodus" },
             { value: "start", label: startLabel },
             { value: "termine", label: "Termine" },
             { value: "gebiete", label: "Karte" },

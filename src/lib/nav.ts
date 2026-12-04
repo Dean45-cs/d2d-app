@@ -37,7 +37,8 @@ export type IconName =
   | "euro"
   | "calculator"
   | "qr"
-  | "academy";
+  | "academy"
+  | "play";
 
 export interface NavItem {
   href: string;
@@ -82,6 +83,8 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
     area: reports ? "start" : undefined,
   };
   const tour: NavItem = { href: "/tour", label: "Klinken", icon: "door", match: reports ? [] : ["/termine"] };
+  // Arbeitsmodus: die Schicht im Vollbild - Tuer, eigener Stand und Team, sonst nichts.
+  const arbeit: NavItem = { href: "/arbeit", label: "Arbeitsmodus", icon: "play" };
   const termine: NavItem = {
     href: "/termine",
     label: rights["appointments.team"] ? "Termine" : "Meine Termine",
@@ -160,7 +163,7 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
   // Oben, was man jeden Tag braucht; darunter in Gruppen, was man nachschlaegt.
   // Die Verwaltung steht als ein Eintrag ganz unten - nicht acht.
   const sidebar: NavSection[] = [
-    { items: [start, tour, termine, ...kunden] },
+    { items: [start, arbeit, tour, termine, ...kunden] },
     { title: "Karte", items: [gebiete, preise], area: "map" },
     { title: "Team", items: [feed, rangliste, erfolge, stufen], area: "team" },
     { title: "Werkzeuge", items: [vergleich, ...provisionen, akademie, ...verwaltung] },
@@ -170,7 +173,7 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
     tabs,
     sidebar,
     admin,
-    items: [start, tour, termine, vergleich, ...kunden, ...provisionen, akademie, gebiete, preise, feed, rangliste, erfolge, stufen, ...admin],
+    items: [start, arbeit, tour, termine, vergleich, ...kunden, ...provisionen, akademie, gebiete, preise, feed, rangliste, erfolge, stufen, ...admin],
   };
 }
 

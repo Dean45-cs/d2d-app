@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { IconBell, IconCalendar, IconCheckCircle, IconComment, IconHistory, IconPyramid, IconUserPlus, IconVibrate } from "@/components/icons";
+import { IconBell, IconCalendar, IconChat, IconCheckCircle, IconComment, IconHistory, IconPyramid, IconUserPlus, IconVibrate } from "@/components/icons";
 import { PUSH_BANNER_KEY, PushRows } from "@/components/community/PushToggle";
 import { useToast } from "@/components/Toast";
 import { ListLabel, PageHeader } from "@/components/ui";
@@ -39,6 +39,12 @@ const KIND_ROWS: Array<{ kind: PushKind; title: string; subtitle: string; icon: 
     title: "Bereit für den nächsten Rang",
     subtitle: "Wenn jemand aus deinem Team alle Ziele für den Aufstieg erreicht",
     icon: <SettingIcon tone="teal"><IconPyramid /></SettingIcon>,
+  },
+  {
+    kind: "funk",
+    title: "Funk im Arbeitsmodus",
+    subtitle: "Nachrichten des Teams während deiner Schicht und wenn dich jemand anfeuert",
+    icon: <SettingIcon tone="magenta"><IconChat /></SettingIcon>,
   },
 ];
 

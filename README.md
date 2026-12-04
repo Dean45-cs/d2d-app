@@ -301,6 +301,38 @@ Gründe aus älteren Versionen bekommen beim ersten Start das passende Zeichen.
 
 ---
 
+## Arbeitsmodus
+
+Für die Schicht draußen gibt es unter **`/arbeit`** einen eigenen Vollbild-Modus –
+ohne Reiter- und Seitenleiste, nur mit dem, was man an der Tür braucht.
+
+- **Start:** Tagesziele, wer schon draußen ist, ein Knopf „Schicht starten“. Ohne Netz
+  läuft die Schicht trotzdem los und wird bei Empfang gemeldet.
+- **Während der Schicht:** oben die Schichtleiste aus Glas – Uhr (ohne Pausen), Abschlüsse
+  heute mit Ring zum Tagesziel und Platz im Team, rechts die Kollegen im Einsatz und das
+  Menü (Mein Stand, Pause, Schicht beenden). Darunter die Tür genau wie beim Klinken.
+- **iPad (ab 744 px):** Hauptfläche ist eine interaktive Karte des Gebiets – jede Tür in
+  ihrem Stand (offen hohl, Nochmal grau, Termin dunkel, Abschluss grün, auch eigene Einträge
+  ohne Netz), der eigene Standort, die gewählte Tür mit Ring. Antippen wählt die Tür, die
+  Spalte rechts (Kopf, Hausliste, Ergebnisleiste) steht sofort darauf; beim Wechsel der
+  Straße holt die Karte deren Häuser ins Bild. Code: `src/app/(app)/tour/TourMap.tsx`.
+- **Mein Stand:** Türen, Gespräche, Termine, Abschlüsse; Tempo der Schicht (Türen/Std.),
+  Quoten, Tagesziele, Platz bei den Abschlüssen mit „Noch 1 Abschluss und du überholst …“
+  und der Vergleich mit dem eigenen Durchschnittstag.
+- **Team:** „Live“ zeigt, wer draußen ist (oder Pause macht), mit Zahlen und Platz, einen
+  Knopf zum Anfeuern und alle Abschlüsse und Termine des Tages mit „Glückwunsch“ (dasselbe
+  Herz wie im Feed). „Funk“ sind kurze Nachrichten an alle – mit Sätzen zum Antippen
+  („Straße fertig“, „Brauche Unterstützung“ …). Neues erscheint kurz unter der Leiste.
+- **Ende:** Bilanz der Schicht – Dauer, Zahlen, Tempo, Quoten, Platz und ein ehrlicher Satz.
+- Läuft eine Schicht, öffnet die App direkt im Arbeitsmodus. Eine vergessene Schicht
+  endet nach drei Stunden ohne Lebenszeichen beim letzten Abgleich bzw. der letzten Tür.
+- Push „Funk im Arbeitsmodus“ (Einstellungen › Mitteilungen): Nachrichten an alle, die
+  gerade eine Schicht haben, und das Anfeuern an die Person.
+
+Einstiege: Übersicht (Knopf oben rechts), Seitenleiste, Klinken › „…“ › Arbeitsmodus,
+oder als Startseite unter Einstellungen › Bereiche › Beim Öffnen. Code:
+`src/app/(arbeit)/`, `src/lib/work.ts`, `src/lib/work-model.ts`, API unter `/api/arbeit`.
+
 ## Termine
 
 Unter **Termine** (Geschäftsführung: alle, Außendienst: die eigenen) steht, was an der Tür
