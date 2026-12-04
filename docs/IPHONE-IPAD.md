@@ -120,8 +120,25 @@ Sie ist eine echte iOS-App mit eigenem Symbol und Startbildschirm, die die Live-
   (`ios/App/App/Info.plist`, `WKAppBoundDomains`) – nur dann lässt iOS den Service Worker in
   einer App laufen. Ist beim allerersten Start kein Netz da, zeigt die App
   `native/www/offline.html` und macht bei Empfang selbst weiter.
-- **Ortung:** iOS fragt einmal mit dem Text aus `NSLocationWhenInUseUsageDescription`.
+- **Ortung direkt über iOS** (`Native/AppLocationPlugin.swift`, Web-Seite: `src/lib/geolocation.ts`):
+  iOS fragt einmal mit dem Text aus `NSLocationWhenInUseUsageDescription` – nicht wie die
+  Web-Ansicht bei jedem Start erneut. Neue Standorte kommen erst nach 3 m Bewegung und
+  mit dem Profil „zu Fuß“; an der Tür steht die Seite also still statt jede Sekunde zu rechnen.
 - **Fremde Adressen** (Tarifrechner, Wegbeschreibung) öffnen in Safari, die App bleibt im Hintergrund.
+- **Echte Apple-Karte** (`Native/AppMapPlugin.swift`, Web-Seite: `src/components/map/native-engine.ts`):
+  MapKit liegt unter der Seite, die dort durchsichtig wird; Knöpfe und Blätter der Seite
+  bleiben darüber bedienbar. Im Arbeitsmodus gekippt mit 3D-Gelände und -Gebäuden, flach
+  im Energiesparmodus. Marker zeichnet die App selbst (Beschreibung aus `markers.ts`),
+  sich deckende Schilder blendet MapKit beim Zoomen aus. Nur die Gebietsauswahl
+  (`AreaPicker`, in verschiebbaren Blättern) bleibt bei der Web-Karte.
+- **Energiesparmodus von selbst** (`Native/AppPowerPlugin.swift`, `src/lib/native-power.ts`):
+  an bei Stromsparmodus von iOS, Akku unter 20 % ohne Ladekabel und wenn das Gerät heiß
+  wird. Wer ihn dann ausschaltet, hat Ruhe, bis der Anlass vorbei ist.
+- **Nachsenden im Hintergrund** (`Native/Outbox.swift`, `src/lib/native-outbox.ts`): Die
+  Seite spiegelt ihre Warteschlange an die App. Wechselt man die App, sendet iOS noch
+  weiter; was liegen bleibt, schickt ein Hintergrund-Auftrag, sobald wieder Netz da ist
+  (iOS entscheidet, wann – meist innerhalb von Minuten bis Stunden). Regeln wie
+  `flush()` in `src/lib/offline-queue.ts`; doppelte Zustellung schadet nicht.
 - **Push:** Web-Push gibt es in Apps nicht. Das Profil sagt das ehrlich; wer Push braucht,
   nutzt bis zum nächsten Schritt zusätzlich die PWA. Nächster Schritt dafür:
   `@capacitor/push-notifications` plus Versand über Apple-Push (APNs) in `src/lib/push.ts`.
