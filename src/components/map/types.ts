@@ -8,7 +8,8 @@
  */
 
 export type LatLng = [number, number];
-export type MapProvider = "apple" | "openfreemap" | "osm";
+/** "apple-native": die echte Apple-Karte (MapKit) in der iPad-/iPhone-App. */
+export type MapProvider = "apple" | "apple-native" | "openfreemap" | "osm";
 
 /** "standard" = Karte, "hybrid" = Satellit mit Strassennamen */
 export type MapType = "standard" | "hybrid";
@@ -66,9 +67,41 @@ export interface DotOptions {
   onClick?: () => void;
 }
 
+/**
+ * Wie ein Marker aussieht - fuer die native Apple-Karte, die keine
+ * HTML-Elemente zeichnen kann. Jeder Baustein aus markers.ts liefert das
+ * neben seinem Element mit; Farben duerfen CSS sein (auch var(--accent)).
+ */
+export interface NativeMarkerSpec {
+  /** Kreis oder Pille (Schriftzug) */
+  shape: "circle" | "pill";
+  /** Sichtbare Groesse in Punkten [Breite, Hoehe] */
+  size: [number, number];
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dashed?: boolean;
+  /** Ring mit Abstand aussen herum (zuletzt besucht, ausgewaehlt) */
+  ring?: string;
+  ringWidth?: number;
+  ringGap?: number;
+  /** Weicher Hof hinter dem Punkt (eigener Standort, Griffe) */
+  halo?: string;
+  haloSize?: number;
+  text?: string;
+  textColor?: string;
+  fontSize?: number;
+  weight?: "bold" | "semibold";
+  /** Adresse eines Bilds im Kreis (Profilbild) */
+  image?: string;
+  shadow?: boolean;
+}
+
 export interface MarkerOptions {
   /** Baut das Element des Markers. Wird je Karte einmal aufgerufen. */
   element: () => HTMLElement;
+  /** Aussehen auf der nativen Apple-Karte (ohne: ein schlichter Punkt). */
+  native?: NativeMarkerSpec;
   /** Groesse in Pixeln; der Marker sitzt mittig auf dem Punkt. */
   size: [number, number];
   title?: string;
@@ -83,6 +116,11 @@ export interface MarkerOptions {
 export interface MarkerHandle {
   /** Ein- und ausblenden, ohne den Marker neu zu bauen (z. B. wenn Schilder sich decken). */
   setVisible(visible: boolean): void;
+  /**
+   * Nur native Apple-Karte: das Ausblenden bei Ueberdeckung macht die Karte
+   * selbst (wie bei ihren Beschriftungen) - hoeherer Rang bleibt stehen.
+   */
+  declutter?(rank: number): void;
 }
 
 export interface MapLayer {
@@ -102,6 +140,8 @@ export interface FitOptions {
 
 export interface MapEngine {
   readonly provider: MapProvider;
+  /** Blendet sich deckende Marker selbst aus (native Apple-Karte) - declutter.ts gibt dann ab. */
+  readonly declutters?: boolean;
   /** Laesst sich zwischen Karte und Satellit umschalten? */
   readonly canSwitchType: boolean;
   /** Eine neue, leere Ebene. Spaeter angelegte Ebenen liegen oben. */
@@ -123,7 +163,7 @@ export interface MapEngine {
   setMapType(type: MapType): void;
   /**
    * Kippt die Karte (Grad, 0 = von oben) und stellt die Gebaeude in 3D auf.
-   * Nur OpenFreeMap kann das - die anderen Karten bleiben flach.
+   * OpenFreeMap und die native Apple-Karte koennen das - die anderen bleiben flach.
    */
   setTilt?(degrees: number): void;
   setDark(dark: boolean): void;

@@ -14,8 +14,8 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
-# Von Capacitor erzeugte Projekte (nur auf dem Mac gebraucht, siehe docs/IPHONE-IPAD.md)
-ios/
+# Android-Huelle von Capacitor (nicht in Gebrauch). Das iOS-Projekt unter ios/
+# wird eingecheckt; was Capacitor dort erzeugt, regelt ios/.gitignore.
 android/
 
 # Von "next dev" erzeugte Agent-Hinweise (werden bei jedem Lauf neu geschrieben)

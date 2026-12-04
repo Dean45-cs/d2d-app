@@ -59,3 +59,30 @@ test("queued doors carry the moment they were recorded; house descriptions do no
   assert.equal(bodies[0].recordedAt, visit.createdAt);
   assert.equal("recordedAt" in bodies[1], false);
 });
+
+/* ------------- Nachsenden im Hintergrund (iPad-/iPhone-App) ------------- */
+
+test("what the app sent in the background leaves the queue; rejected ones are announced, held ones keep their reason", async () => {
+  const { settle, onDropped } = await import("../../src/lib/offline-queue");
+  const sent = enqueue("Tür 1", { outcome: "NOT_HOME", streetId: 1, houseNumber: "1" }, { ownerUserId: userId });
+  const dropped = enqueue("Tür 2", { outcome: "NOT_HOME", streetId: 1, houseNumber: "2" }, { ownerUserId: userId });
+  const held = enqueue("Tür 3", { outcome: "NOT_HOME", streetId: 1, houseNumber: "3" }, { ownerUserId: userId });
+  const waiting = enqueue("Tür 4", { outcome: "NOT_HOME", streetId: 1, houseNumber: "4" }, { ownerUserId: userId });
+  const announced: string[] = [];
+  const stop = onDropped((entries) => announced.push(...entries.map((entry) => entry.localId)));
+
+  const result = settle({
+    sent: [sent.localId, "schon-weg"],
+    dropped: [dropped.localId],
+    held: { [held.localId]: "Keine Berechtigung" },
+  });
+  stop();
+
+  assert.deepEqual(result, { sent: 1, rejected: 1, held: 1, remaining: 2 });
+  assert.deepEqual(announced, [dropped.localId]);
+  const queue = getQueue(userId);
+  assert.deepEqual(queue.map((entry) => entry.localId), [held.localId, waiting.localId]);
+  assert.equal(queue[0].error, "Keine Berechtigung");
+  // Nichts Neues: auch nichts zu melden.
+  assert.deepEqual(settle({ sent: [], dropped: [], held: { [held.localId]: "Keine Berechtigung" } }).held, 0);
+});

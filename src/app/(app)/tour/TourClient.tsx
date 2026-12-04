@@ -10,6 +10,7 @@ import { usePrefs } from "@/components/PrefsSync";
 import { EmptyState, OutcomeGlyph } from "@/components/ui";
 import { IconBan, IconBell, IconBuilding, IconHome, IconMap, IconPlus } from "@/components/icons";
 import { beginSaleDraft } from "@/lib/sale-drafts-client";
+import { isNativeApp } from "@/lib/native-app";
 import { TariffComparison } from "@/components/tariff/TariffComparison";
 import { PriceStory } from "@/components/PriceStory";
 import { comparePlace, type CompareTariffOption } from "@/lib/tariff-compare";
@@ -1096,7 +1097,9 @@ export function TourClient({
     void flush(userId).then((result) => {
       if (result.sent > 0 && navigator.onLine) router.refresh();
     });
-    if (!win) window.location.href = tarifrechnerUrl;
+    // Die native iPad-App reicht neue Fenster an Safari weiter und meldet
+    // kein Fenster zurueck - ein zweiter Versuch oeffnete Safari doppelt.
+    if (!win && !isNativeApp()) window.location.href = tarifrechnerUrl;
   }
 
   /* ------------------------------- Karte -------------------------------- */

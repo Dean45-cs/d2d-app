@@ -1,22 +1,18 @@
 # Die App auf iPhone und iPad
 
-Es gibt zwei Wege. Der erste ist heute machbar, der zweite dauert Wochen.
+Es gibt zwei Wege. Beide zeigen dieselbe App – die native App lädt die Live-Adresse,
+jede Änderung an der Web-App ist also sofort auch dort, ohne neues Update.
 
-| | Home-Bildschirm (PWA) | App Store |
+| | Home-Bildschirm (PWA) | Native iPad-App |
 |---|---|---|
-| Dauer bis einsatzbereit | **heute** | 2–4 Wochen |
-| Apple-Entwicklerkonto nötig | nein | ja, 99 $/Jahr |
-| Mac mit Xcode nötig | nein | ja |
-| Eigenes Symbol auf dem Bildschirm | ja | ja |
-| Vollbild ohne Browserleiste | ja | ja |
-| Offline-Erfassung | ja | ja |
-| Push-Benachrichtigungen | eingeschränkt (ab iOS 16.4, nur installiert) | voll |
-| Verteilung | Link verschicken | über den Store |
-| Risiko einer Ablehnung | keins | real, siehe unten |
-
-**Empfehlung für ein internes Vertriebsteam: Weg 1.** Der App Store ist für
-Apps gedacht, die die Allgemeinheit herunterlädt – nicht für ein Werkzeug, das
-nur die eigenen zehn oder zwanzig Leute benutzen.
+| Dauer bis einsatzbereit | **heute** | heute zum Ausprobieren, sonst Tage bis Wochen |
+| Apple-Entwicklerkonto nötig | nein | für den Dauerbetrieb ja, 99 $/Jahr – zum Ausprobieren reicht die eigene Apple-ID ([kostenlos, 7 Tage](#kostenlos-aufs-eigene-ipad--mit-der-eigenen-apple-id)) |
+| Mac nötig | nein | nein – baut GitHub (`.github/workflows/ios.yml`) |
+| Eigenes Symbol, Vollbild | ja | ja |
+| Offline-Erfassung und Start im Funkloch | ja | ja |
+| Push-Benachrichtigungen | ja (ab iOS 16.4, nur installiert) | **noch nicht** (braucht Apple-Push, eigener Schritt) |
+| Steht im App-Menü / in „Einstellungen“ als App | nein | ja |
+| Verteilung | Link verschicken | siehe [Verteilwege](#verteilwege-der-nativen-app) |
 
 ---
 
@@ -112,66 +108,177 @@ Team also nicht erklären – nur den Link schicken.
 
 ---
 
-## Weg 2 – Später: in den App Store
+## Weg 2 – Die native iPad-App
 
-### Was du brauchst
+Die App-Hülle liegt fertig im Projekt (`ios/`, gebaut mit [Capacitor](https://capacitorjs.com)).
+Sie ist eine echte iOS-App mit eigenem Symbol und Startbildschirm, die die Live-Adresse aus
+`capacitor.config.json` lädt (`server.url`). Was sie anders macht als Safari:
 
-1. **Apple Developer Program**, 99 $ pro Jahr.
-   Freischaltung dauert in der Regel 24–48 Stunden, bei Firmenkonten mit
-   D-U-N-S-Nummer auch mal ein bis zwei Wochen.
-2. **Einen Mac** mit Xcode. Ohne Mac lässt sich keine iOS-App bauen und
-   hochladen – das ist eine harte Vorgabe von Apple.
-3. **App-Review**: nach dem Hochladen prüft Apple die App, meist 1–3 Tage,
-   bei Rückfragen länger.
+- **Kein Hinweis „Zum Home-Bildschirm“** – die App erkennt sich an der Kennung
+  `CarlssonSalesApp` (`src/lib/native-app.ts`).
+- **Offline wie die PWA:** Die Live-Adresse ist als *App-Bound Domain* eingetragen
+  (`ios/App/App/Info.plist`, `WKAppBoundDomains`) – nur dann lässt iOS den Service Worker in
+  einer App laufen. Ist beim allerersten Start kein Netz da, zeigt die App
+  `native/www/offline.html` und macht bei Empfang selbst weiter.
+- **Ortung direkt über iOS** (`Native/AppLocationPlugin.swift`, Web-Seite: `src/lib/geolocation.ts`):
+  iOS fragt einmal mit dem Text aus `NSLocationWhenInUseUsageDescription` – nicht wie die
+  Web-Ansicht bei jedem Start erneut. Neue Standorte kommen erst nach 3 m Bewegung und
+  mit dem Profil „zu Fuß“; an der Tür steht die Seite also still statt jede Sekunde zu rechnen.
+- **Fremde Adressen** (Tarifrechner, Wegbeschreibung) öffnen in Safari, die App bleibt im Hintergrund.
+- **Echte Apple-Karte** (`Native/AppMapPlugin.swift`, Web-Seite: `src/components/map/native-engine.ts`):
+  MapKit liegt unter der Seite, die dort durchsichtig wird; Knöpfe und Blätter der Seite
+  bleiben darüber bedienbar. Im Arbeitsmodus gekippt mit 3D-Gelände und -Gebäuden, flach
+  im Energiesparmodus. Marker zeichnet die App selbst (Beschreibung aus `markers.ts`),
+  sich deckende Schilder blendet MapKit beim Zoomen aus. Nur die Gebietsauswahl
+  (`AreaPicker`, in verschiebbaren Blättern) bleibt bei der Web-Karte.
+- **Energiesparmodus von selbst** (`Native/AppPowerPlugin.swift`, `src/lib/native-power.ts`):
+  an bei Stromsparmodus von iOS, Akku unter 20 % ohne Ladekabel und wenn das Gerät heiß
+  wird. Wer ihn dann ausschaltet, hat Ruhe, bis der Anlass vorbei ist.
+- **Nachsenden im Hintergrund** (`Native/Outbox.swift`, `src/lib/native-outbox.ts`): Die
+  Seite spiegelt ihre Warteschlange an die App. Wechselt man die App, sendet iOS noch
+  weiter; was liegen bleibt, schickt ein Hintergrund-Auftrag, sobald wieder Netz da ist
+  (iOS entscheidet, wann – meist innerhalb von Minuten bis Stunden). Regeln wie
+  `flush()` in `src/lib/offline-queue.ts`; doppelte Zustellung schadet nicht.
+- **Push:** Web-Push gibt es in Apps nicht. Das Profil sagt das ehrlich; wer Push braucht,
+  nutzt bis zum nächsten Schritt zusätzlich die PWA. Nächster Schritt dafür:
+  `@capacitor/push-notifications` plus Versand über Apple-Push (APNs) in `src/lib/push.ts`.
 
-Realistisch: **2 bis 4 Wochen**, nicht heute.
+> **Adresse ändern:** Wer `server.url` ändert, trägt dieselbe Adresse auch in
+> `native/www/offline.html` (`data-server`) und in `ios/App/App/Info.plist`
+> (`WKAppBoundDomains`, nur der Hostname) ein. `npm test` prüft, dass alle drei
+> zusammenpassen.
 
-### Die ehrliche Warnung
+### Bauen – ohne eigenen Mac
 
-Apple lehnt Apps ab, die im Kern nur eine Webseite in einer Hülle sind
-(Richtlinie **4.2 – Minimum Functionality**). Genau das wäre diese App, weil sie
-serverseitig rendert. Möglichkeiten:
+GitHub baut die App auf einem Mac in der Cloud (`.github/workflows/ios.yml`):
 
-- **Apple Business Manager / Custom Apps**: der richtige Weg für ein internes
-  Firmenwerkzeug. Die App wird nicht öffentlich gelistet, sondern nur an die
-  eigene Organisation ausgeliefert. Die 4.2-Regel wird hier deutlich lockerer
-  gehandhabt.
-- **Apple Developer Enterprise Program**: Verteilung komplett an Apple vorbei,
-  kostet 299 $ im Jahr und setzt ein Unternehmen mit mindestens 100
-  Mitarbeitenden voraus.
-- **Öffentlicher App Store**: nur sinnvoll, wenn echte Gerätefunktionen
-  dazukommen, die der Browser nicht kann – Hintergrund-Standort, Push,
-  Kamera-Scan der Zählernummer, Offline-Karten.
+- **Bei jedem Pull Request**, der `ios/`, `native/` oder `capacitor.config.json` ändert,
+  baut GitHub eine **unsignierte `.ipa`** (kein Apple-Konto nötig) – zum kostenlosen
+  Selbst-Signieren, siehe nächster Abschnitt. Von Hand: *Run workflow* mit `unsigniert`.
+- **Von Hand** unter *Actions → „iPad-App bauen“ → Run workflow* entsteht die signierte App:
+  - `release-testing` – eine `.ipa` für registrierte Geräte (liegt danach 30 Tage unter
+    dem Lauf zum Herunterladen),
+  - `app-store-connect` – lädt die App zu App Store Connect hoch; von dort geht es weiter
+    zum EU-Web-Download, zu TestFlight oder als Custom App.
 
-### Wenn es trotzdem der Store sein soll
+Bei öffentlichen Repositories sind die Mac-Minuten kostenlos, bei privaten zählen sie
+zehnfach – deshalb baut GitHub nicht bei jedem Push.
 
-Die Konfiguration liegt schon im Projekt (`capacitor.config.json`) – dort zuerst unter
-`server.url` die eigene Adresse eintragen. Dann auf einem Mac:
+Für die signierten Varianten einmal im Apple-Entwicklerkonto einen **API-Schlüssel** anlegen
+(App Store Connect → Benutzer und Zugriff → Integrationen → App Store Connect API,
+Rolle **Admin**, damit Xcode Zertifikate und Profile selbst anlegen darf) und im
+GitHub-Repository unter *Settings → Secrets and variables → Actions* hinterlegen:
 
-```bash
-npm install -D @capacitor/cli
-npm install @capacitor/core @capacitor/ios
+| Geheimnis | Inhalt |
+|---|---|
+| `ASC_KEY_P8` | Inhalt der heruntergeladenen Datei `AuthKey_XXXX.p8` |
+| `ASC_KEY_ID` | Schlüssel-ID (steht neben dem Schlüssel) |
+| `ASC_ISSUER_ID` | Issuer-ID (steht über der Liste der Schlüssel) |
+| `APPLE_TEAM_ID` | Team-ID (developer.apple.com → Account → Membership) |
 
-# Die iOS-Hülle erzeugen
-npx cap add ios
+Außerdem einmal im Entwicklerkonto die App-ID `de.carlssonsales.vertrieb` anlegen
+(Certificates, IDs & Profiles → Identifiers) und in App Store Connect eine App mit
+dieser ID.
 
-# Konfiguration in die iOS-Huelle uebernehmen
-npx cap sync ios
+Wer doch einen Mac hat: `npm ci`, `npx cap sync ios`, `npx cap open ios`, in Xcode das Team
+wählen und **Product → Archive**.
 
-# In Xcode öffnen, signieren, hochladen
-npx cap open ios
-```
+Neue Symbole oder Startbildschirm: `npm run icons` schreibt sie auch nach `ios/`.
 
-In Xcode dann: Team auswählen, Bundle Identifier setzen
-(`de.carlssonsales.vertrieb` ist ein Vorschlag, muss eindeutig sein),
-Version setzen, **Product → Archive**, hochladen zu App Store Connect.
+### Kostenlos aufs eigene iPad – mit der eigenen Apple-ID
 
-Zusätzlich verlangt Apple:
-- App-Symbol in allen Größen (liegt als `public/icon.svg` bereit)
-- Screenshots für iPhone 6,7″ und iPad 12,9″
+Ohne Entwicklerkonto lässt sich die App mit einer ganz normalen Apple-ID selbst
+signieren und installieren. Gedacht ist das von Apple zum Ausprobieren auf eigenen Geräten.
+
+1. **App holen:** auf GitHub unter *Actions → „iPad-App bauen“* den letzten grünen Lauf
+   öffnen, unten unter *Artifacts* `CarlssonSales-unsigniert` herunterladen und
+   entpacken – darin liegt `CarlssonSales-unsigniert.ipa`.
+2. **Installieren:** auf einem Windows-PC oder Mac [Sideloadly](https://sideloadly.io)
+   installieren, das iPad per Kabel anschließen, die `.ipa` hineinziehen, eine Apple-ID
+   eintragen, *Start*. Am besten eine eigene Apple-ID nur dafür – das Programm bekommt
+   ihr Passwort.
+3. **Entwicklermodus:** auf dem iPad *Einstellungen → Datenschutz & Sicherheit →
+   Entwicklermodus* einschalten (der Eintrag erscheint erst nach der ersten
+   Installation), das iPad startet neu, danach bestätigen.
+4. **Vertrauen:** *Einstellungen → Allgemein → VPN und Geräteverwaltung* → die Apple-ID →
+   *Vertrauen*. Jetzt startet die App.
+
+Die Grenzen:
+
+- Die Signatur hält **7 Tage**. Danach startet die App nicht mehr, bis sie erneut über
+  Sideloadly installiert wird – die Daten auf dem Gerät bleiben dabei erhalten.
+  Sideloadly kann das selbst erneuern, solange der Rechner läuft und das iPad im selben
+  WLAN ist.
+- Höchstens **3** so installierte Apps je Gerät und 10 neue App-IDs pro Woche je Apple-ID.
+- Meldet Sideloadly, die App-ID sei vergeben (passiert, wenn mehrere Apple-IDs sie
+  nutzen): in den erweiterten Optionen eine eigene Bundle-ID eintragen, z. B.
+  `de.carlssonsales.vertrieb.anna`.
+- Fürs ganze Team ist das zu wackelig – dafür sind die Verteilwege unten da.
+  **Kostenlos und dauerhaft** gibt es dieselbe App schon heute vom Home-Bildschirm
+  (Weg 1), dort sogar mit Push.
+
+### Verteilwege der nativen App
+
+Seit iPadOS 18 lassen sich Apps in der EU auch **an Apple vorbei über die eigene Webseite**
+installieren („Web Distribution“, Folge des Digital Markets Act). Das ist der Weg
+„herunterladen über einen Link“. Ehrlich dazu:
+
+**1. EU-Web-Download (Web Distribution)** – App von der eigenen Seite installieren
+
+- Apple gibt den Weg **nur auf Antrag** frei
+  ([Bedingungen](https://developer.apple.com/support/web-distribution-eu/)). Neben einem
+  Entwicklerkonto muss das Unternehmen **eines** davon erfüllen: D&B-Risikobewertung
+  „Low Risk“ oder „Below Average Risk“, ein uneingeschränktes Prüfungstestat
+  (Jahresabschlussprüfung) aus den letzten drei Jahren, Börsennotierung, Wagniskapital
+  von einem gelisteten Geldgeber, eine Bankbürgschaft (Stand-by Letter of Credit) über
+  1 Mio. US-$, oder eine App mit über einer Million Erstinstallationen im Vorjahr.
+  **Für eine kleine Firma sind realistisch: die D&B-Bewertung oder das Prüfungstestat.**
+- Dazu: eine eigene Domain, in App Store Connect als Verteil-Domain eingetragen; Daten­schutz­erklärung;
+  Support für die Nutzer.
+- Jede Version geht zur **Beglaubigung (Notarization)** an Apple – eine Prüfung auf
+  Sicherheit und Funktion, nicht die volle App-Store-Prüfung. Danach stellt App Store
+  Connect ein signiertes Paket bereit, das auf der eigenen Seite liegt.
+- Installieren: iPad ab **iPadOS 18**, Apple-Konto in der EU. Beim ersten Mal muss man
+  den Anbieter in den Einstellungen des iPads einmal erlauben, danach zeigt iOS ein
+  Installationsfenster mit Name, Beschreibung und Screenshots.
+- Kosten: Für Verkäufe in der App fallen 5 % Provision an; eine kostenlose Firmen-App ohne
+  Käufe sollte nichts kosten – das in den aktuellen Bedingungen (Anhang 14 der
+  Entwickler-Lizenz, gültig seit 1. Oktober 2026) bitte vor dem Antrag nachlesen.
+- **Noch offen im Projekt:** die Download-Seite, die die Installation über Apples
+  MarketplaceKit anstößt. Die bauen wir, sobald Apple den Antrag freigegeben hat –
+  vorher lässt sie sich nicht testen.
+
+**2. Registrierte Geräte (release-testing, früher „Ad Hoc“)** – sofort, ohne Antrag
+
+- Jedes iPad wird mit seiner Geräte-ID im Entwicklerkonto eingetragen (bis zu 100 iPads
+  je Mitgliedsjahr), danach baut GitHub die `.ipa` mit `release-testing`.
+- Installieren per Kabel mit dem Finder bzw. Apple Configurator oder über einen
+  Installationslink auf der eigenen Seite.
+- Für ein festes Team mit eigenen Geräten der schnellste Weg. Ein neues Gerät braucht
+  einen neuen Build; das Profil läuft nach einem Jahr ab.
+
+**3. Custom App über Apple Business Manager** – der offizielle Firmenweg
+
+- Kostenlos, braucht eine D-U-N-S-Nummer. Die App wird nicht öffentlich gelistet, nur
+  die eigene Firma bekommt sie (über den App Store oder eine Geräteverwaltung).
+- Durchläuft die App-Prüfung. Apple lehnt reine „Webseiten in einer Hülle“
+  (Richtlinie 4.2) ab; bei Firmen-Apps wird das lockerer gehandhabt, ein Risiko bleibt.
+
+**4. TestFlight** – zum Ausprobieren
+
+- Bis zu 10.000 Tester per Einladungslink, jeder Build läuft 90 Tage. Externe Tester
+  brauchen eine kurze Beta-Prüfung. Gut für den ersten Test im Team, nicht als Dauerlösung.
+
+**Empfehlung:** Jetzt Weg 2 (registrierte Geräte) für die Team-iPads, parallel den
+Antrag für den EU-Web-Download stellen. Wird er freigegeben, wechseln alle auf die
+Download-Seite.
+
+### Was Apple für jeden Weg außer 2 zusätzlich verlangt
+
 - Datenschutzerklärung unter einer öffentlich erreichbaren Adresse
-- Ausgefülltes Formular „App Privacy“ – die App erhebt Standortdaten der
-  Mitarbeitenden, das muss dort angegeben werden
+- Angaben zum Datenschutz („App Privacy“) – die App erhebt Standortdaten der
+  Mitarbeitenden, das muss dort stehen
+- Beschreibung, Screenshots und Altersfreigabe (werden auch beim Web-Download angezeigt)
 - Einen Testzugang für die Prüfer, sonst kommen sie nicht an der Anmeldung vorbei
 
 ---

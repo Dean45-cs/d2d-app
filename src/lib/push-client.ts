@@ -5,9 +5,13 @@
  * (public/sw.js) nimmt die Nachrichten entgegen und zeigt sie an.
  */
 
+import { isNativeApp } from "./native-app";
+
 export type PushState =
   /** Browser kann kein Web Push. */
   | "unsupported"
+  /** Native iPad-/iPhone-App: deren Ansicht kennt kein Web Push. */
+  | "native"
   /** iPhone/iPad im Safari-Tab: Push gibt es erst nach "Zum Home-Bildschirm". */
   | "ios-install"
   /** In der Entwicklung laeuft kein Service Worker. */
@@ -44,6 +48,7 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
 }
 
 export async function pushState(): Promise<PushState> {
+  if (isNativeApp()) return "native";
   if (!supported()) return isIos() && !isStandalone() ? "ios-install" : "unsupported";
   if (Notification.permission === "denied") return "denied";
   const reg = await registration();
@@ -57,6 +62,7 @@ export async function pushState(): Promise<PushState> {
  * Safari fragt nur dann nach der Erlaubnis - deshalb steht die Frage ganz vorn.
  */
 export async function enablePush(): Promise<PushState> {
+  if (isNativeApp()) return "native";
   if (!supported()) return isIos() && !isStandalone() ? "ios-install" : "unsupported";
   const permission = await Notification.requestPermission();
   if (permission === "denied") return "denied";
@@ -168,6 +174,8 @@ function sameKey(current: ArrayBuffer | null, expected: Uint8Array): boolean {
 /** Erklaerung zum Zustand - kurz, in der Sprache des Aussendiensts. */
 export const PUSH_HINT: Record<PushState, string> = {
   unsupported: "Dieser Browser kann keine Push-Nachrichten empfangen.",
+  native:
+    "In der iPad-App kommen Push-Nachrichten noch nicht an. Wer sie braucht, nutzt dafür die App vom Home-Bildschirm.",
   "ios-install":
     "Auf dem iPhone kommen Push-Nachrichten nur in der installierten App an: Teilen → „Zum Home-Bildschirm“, dann hier einschalten.",
   dev: "Push läuft nur im Produktionsbetrieb (npm run build && npm start).",

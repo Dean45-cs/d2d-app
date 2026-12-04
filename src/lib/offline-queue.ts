@@ -1,4 +1,5 @@
 import { bellKey } from "./doorbells";
+import { nativeOutbox, type OutboxEntry, type OutboxOutcome } from "./native-outbox";
 
 /**
  * Warteschlange für Schreibvorgänge ohne Netz.
@@ -197,6 +198,59 @@ export interface FlushResult {
 
 let flushing = false;
 
+/** Was beim Nachsenden an den Server geht - im Browser wie in der App (native-outbox.ts). */
+function requestBody(entry: QueuedWrite): string {
+  const legacy =
+    (entry.url ?? DEFAULT_URL) === DEFAULT_URL && !entry.payload.clientRequestId
+      ? { clientRequestId: `legacy-${entry.localId}` }
+      : {};
+  // Besuche und Auftraege zaehlen fuer den Moment an der Tuer, nicht fuers Nachsenden.
+  const payload = { ...entry.payload, ...legacy };
+  return JSON.stringify(entry.kind === "house" ? payload : { recordedAt: entry.createdAt, ...payload });
+}
+
+const draftKeyOf = (entry: QueuedWrite) =>
+  entry.url === "/api/sale-drafts" && typeof entry.payload.draftKey === "string" ? entry.payload.draftKey : null;
+
+/** Ein wartender Eintrag so, wie ihn die App im Hintergrund nachsendet. */
+function outgoing(entry: QueuedWrite): OutboxEntry {
+  const draftKey = draftKeyOf(entry);
+  return {
+    localId: entry.localId,
+    url: new URL(entry.url ?? DEFAULT_URL, window.location.origin).href,
+    body: requestBody(entry),
+    ...(draftKey ? { draftKey, open: entry.payload.action === "OPEN" } : {}),
+  };
+}
+
+/**
+ * Was die App im Hintergrund erledigt hat, in die Warteschlange uebernehmen:
+ * Angekommenes raus, Abgelehntes raus (und melden), Zurueckgehaltenes mit Grund.
+ */
+export function settle(outcome: OutboxOutcome): FlushResult {
+  const sent = new Set(outcome.sent);
+  const dropped = new Set(outcome.dropped);
+  const queue = read();
+  const gone = queue.filter((entry) => dropped.has(entry.localId));
+  let held = 0;
+  const next = queue
+    .filter((entry) => !sent.has(entry.localId) && !dropped.has(entry.localId))
+    .map((entry) => {
+      const error = outcome.held[entry.localId];
+      if (!error || entry.error === error) return entry;
+      held += 1;
+      return { ...entry, error };
+    });
+  if (next.length !== queue.length || held > 0) write(next);
+  announceDropped(gone);
+  return {
+    sent: queue.filter((entry) => sent.has(entry.localId)).length,
+    rejected: gone.length,
+    held,
+    remaining: next.length,
+  };
+}
+
 /**
  * Sendet alle wartenden Einträge nach.
  *
@@ -225,8 +279,6 @@ export async function flush(userId?: number): Promise<FlushResult> {
    * Auftrag sonst nicht und lehnt ab - und ein bestaetigter Abschluss waere weg.
    */
   const waitingDrafts = new Set<string>();
-  const draftKeyOf = (entry: QueuedWrite) =>
-    entry.url === "/api/sale-drafts" && typeof entry.payload.draftKey === "string" ? entry.payload.draftKey : null;
 
   try {
     for (const entry of getQueue(userId)) {
@@ -246,12 +298,10 @@ export async function flush(userId?: number): Promise<FlushResult> {
           entry.payload = { ...entry.payload, clientRequestId: `legacy-${entry.localId}` };
           if (!write(read().map((item) => item.localId === entry.localId ? entry : item))) break;
         }
-        // Besuche und Auftraege zaehlen fuer den Moment an der Tuer, nicht fuers Nachsenden.
-        const body = entry.kind === "house" ? entry.payload : { recordedAt: entry.createdAt, ...entry.payload };
         const response = await fetchWithTimeout(entry.url ?? DEFAULT_URL, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: requestBody(entry),
         });
         if (response.ok) {
           // Die Bestaetigung vor dem Entfernen lesen: bei Verbindungsabbruch
@@ -298,7 +348,23 @@ export const QUEUE_FLUSHED_EVENT = "d2d-queue-flushed";
 export function startAutoFlush(onFlushed: (result: FlushResult) => void, userId?: number): () => void {
   if (typeof window === "undefined") return () => {};
 
+  /*
+   * In der iPad-/iPhone-App sendet iOS weiter, wenn die App im Hintergrund
+   * ist (native-outbox.ts): die App kennt immer den aktuellen Stand der
+   * Schlange und meldet zurueck, was sie erledigt hat.
+   */
+  const native = nativeOutbox();
+  const mirror = () => native?.mirror(getQueue(userId).map(outgoing));
+  const absorb = async () => {
+    const outcome = await native?.take();
+    if (!outcome || outcome.sent.length + outcome.dropped.length + Object.keys(outcome.held).length === 0) return;
+    const result = settle(outcome);
+    if (result.sent > 0 || result.rejected > 0 || result.held > 0) onFlushed(result);
+  };
+  const stopMirror = native ? subscribe(mirror, userId) : () => {};
+
   const run = async () => {
+    await absorb();
     if (!navigator.onLine) return;
     if (getQueue(userId).length === 0) return;
     const result = await flush(userId);
@@ -307,14 +373,17 @@ export function startAutoFlush(onFlushed: (result: FlushResult) => void, userId?
 
   const onVisible = () => {
     if (document.visibilityState === "visible") void run();
+    else mirror();
   };
 
   window.addEventListener("online", run);
   document.addEventListener("visibilitychange", onVisible);
   const timer = window.setInterval(run, 30_000);
+  mirror();
   void run();
 
   return () => {
+    stopMirror();
     window.removeEventListener("online", run);
     document.removeEventListener("visibilitychange", onVisible);
     window.clearInterval(timer);

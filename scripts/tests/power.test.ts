@@ -2,15 +2,19 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import {
   IDLE_MS,
+  POWER_AUTO_KEY,
   POWER_KEY,
   POWER_SCRIPT,
   applyPowerSaving,
+  autoPowerReason,
   onPowerChange,
   powerSaving,
+  setAutoPowerReason,
   setPowerSaving,
   storedPowerSaving,
   whileActive,
 } from "../../src/lib/power";
+import { powerReason, type DeviceState } from "../../src/lib/native-power";
 import { SAVE_WARM_INTERVAL_MS, WARM_INTERVAL_MS, shouldWarm } from "../../src/lib/offline-pages";
 
 /*
@@ -145,6 +149,8 @@ test("applying again adds no second colour and keeps it in front", () => {
 test("another window of the app switching the mode is picked up", () => {
   let changes = 0;
   const stop = onPowerChange(() => changes++);
+  // Der andere Tab hat schon gespeichert, wenn das Ereignis hier ankommt.
+  storage.setItem(POWER_KEY, "save");
   const event = Object.assign(new Event("storage"), { key: POWER_KEY, newValue: "save" });
   fakeWindow.dispatchEvent(event);
   assert.equal(powerSaving(), true);
@@ -178,6 +184,66 @@ test("without storage the mode is simply off", () => {
   });
   install("window", blocked);
   assert.equal(storedPowerSaving(), false);
+});
+
+/* ------------------------ Von selbst (iPad-App) -------------------------- */
+
+const calm: DeviceState = { lowPower: false, battery: 0.8, charging: false, thermal: "nominal" };
+
+test("the app names a reason: iOS low power mode, heat, low battery without charger", () => {
+  assert.equal(powerReason(calm), null);
+  assert.equal(powerReason({ ...calm, lowPower: true }), "Stromsparmodus von iOS");
+  assert.equal(powerReason({ ...calm, thermal: "serious" }), "Gerät ist heiß");
+  assert.equal(powerReason({ ...calm, thermal: "fair" }), null);
+  assert.equal(powerReason({ ...calm, battery: 0.15 }), "Akku unter 20 %");
+  assert.equal(powerReason({ ...calm, battery: 0.15, charging: true }), null);
+  assert.equal(powerReason({ ...calm, battery: -1 }), null, "unbekannter Akkustand");
+});
+
+test("a reason switches the mode on by itself and off again when it is over", () => {
+  let changes = 0;
+  const stop = onPowerChange(() => changes++);
+  setAutoPowerReason("Akku unter 20 %");
+  assert.equal(powerSaving(), true);
+  assert.equal(autoPowerReason(), "Akku unter 20 %");
+  assert.equal(storedPowerSaving(), false, "nicht als eigene Wahl gemerkt");
+  setAutoPowerReason("Akku unter 20 %");
+  assert.equal(changes, 1, "derselbe Anlass meldet nichts Neues");
+  setAutoPowerReason(null);
+  assert.equal(powerSaving(), false);
+  assert.equal(changes, 2);
+  stop();
+});
+
+test("switching off during a reason holds until the reason is over", () => {
+  setAutoPowerReason("Stromsparmodus von iOS");
+  setPowerSaving(false);
+  assert.equal(powerSaving(), false);
+  assert.equal(autoPowerReason(), null);
+  // Die App meldet denselben Anlass erneut (Neustart): bleibt aus.
+  setAutoPowerReason(null);
+  setAutoPowerReason("Stromsparmodus von iOS");
+  assert.equal(powerSaving(), true, "vorbei und wiedergekommen: wieder an");
+  setPowerSaving(false);
+  setAutoPowerReason("Gerät ist heiß");
+  assert.equal(powerSaving(), true, "ein anderer Anlass zaehlt neu");
+});
+
+test("switching on during a dismissed reason takes the dismissal back, without storing", () => {
+  setAutoPowerReason("Gerät ist heiß");
+  setPowerSaving(false);
+  setPowerSaving(true);
+  assert.equal(powerSaving(), true);
+  assert.equal(storedPowerSaving(), false);
+  setAutoPowerReason(null);
+  assert.equal(powerSaving(), false);
+});
+
+test("the early script also honours a reason from the last start", () => {
+  install("localStorage", storage);
+  storage.setItem(POWER_AUTO_KEY, "Akku unter 20 %");
+  new Function(POWER_SCRIPT)();
+  assert.equal(fakeDocument.documentElement.dataset.power, "save");
 });
 
 /* --------------------------- Nur bei Bedienung --------------------------- */
