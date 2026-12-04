@@ -157,10 +157,9 @@ function seedDemo(teamId: number) {
   const leader = db
     .prepare("SELECT id, name FROM users WHERE team_id = ? AND role = 'LEADER' ORDER BY id LIMIT 1")
     .get(teamId) as { id: number; name: string } | undefined;
-  // Der Standardname der ersten Person - auch der aus Datenbanken vor der Umbenennung
-  // (frueher "Teamleitung" bzw. "Jonas Carlsson").
-  if (leader && ["Teamleitung", "Geschäftsführung", "Jonas Carlsson"].includes(leader.name)) {
-    db.prepare("UPDATE users SET name = ? WHERE id = ?").run("Kevin Carlsson", leader.id);
+  // Der Standardname der ersten Person - auch der aus Datenbanken vor der Umbenennung.
+  if (leader && ["Teamleitung", "Geschäftsführung"].includes(leader.name)) {
+    db.prepare("UPDATE users SET name = ? WHERE id = ?").run("Jonas Carlsson", leader.id);
   }
 
   const members = [
