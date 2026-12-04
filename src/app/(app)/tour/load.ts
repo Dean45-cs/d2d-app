@@ -15,6 +15,7 @@ import { readArea } from "@/lib/geo/area";
 import type { StreetWithStats } from "@/lib/queries";
 import { cardSettings } from "@/lib/card-queries";
 import { compareTariffOptions } from "@/lib/tariff-options";
+import { contractsByTerritory } from "@/lib/territory-contracts";
 import { berlinMidnight, berlinSlot } from "@/lib/format";
 import type { Territory, User } from "@/lib/types";
 import type { TourProps } from "./TourClient";
@@ -165,6 +166,8 @@ export function loadTour(user: User, params: { gebiet?: string; street?: string 
   const providers = providerLookup(user.team_id);
   // Unterschrift der Terminbestaetigung und die Visitenkarte zum Vorzeigen.
   const card = cardSettings(user.id);
+  // Vertraege je Gebiet: im Tarifvergleich an der Tuer gleich als neue Tarife da.
+  const contracts = contractsByTerritory(territories.map((t) => t.id));
 
   return {
     userId: user.id,
@@ -180,6 +183,7 @@ export function loadTour(user: User, params: { gebiet?: string; street?: string 
       }),
       appointmentsOnly: !ownTerritoryIds.has(t.id),
       area: readArea(t.area_json),
+      contracts: contracts.get(t.id) ?? [],
     })),
     streets,
     loadedTerritories: [...loaded],

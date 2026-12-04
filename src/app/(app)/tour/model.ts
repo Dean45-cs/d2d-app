@@ -1,6 +1,7 @@
 import { bellKey } from "@/lib/doorbells";
 import { dayLabel, doorStatus, whenLabel, type DoorFacts } from "@/lib/doors";
 import type { ProviderInfo } from "@/lib/energy/provider";
+import type { TerritoryContract } from "@/lib/tariff-compare";
 import type { LatLng } from "@/lib/geo/area";
 import { firstName } from "@/lib/ranking";
 import type { LocalLast, LocalVisits } from "@/lib/tour-draft";
@@ -20,6 +21,8 @@ export type TerritoryLite = {
   appointmentsOnly: boolean;
   /** Umriss des Gebiets - fuer die Karte im Arbeitsmodus. */
   area?: LatLng[] | null;
+  /** Bis zu drei Vertraege des Gebiets - im Tarifvergleich gleich vorbelegt. */
+  contracts?: TerritoryContract[];
 };
 
 export type EnergyType = "STROM" | "GAS" | "BEIDES";

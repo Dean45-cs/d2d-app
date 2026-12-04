@@ -14,7 +14,7 @@
  * Modus) rechnet der Vergleich einfach ohne Gedaechtnis.
  */
 
-import type { BaseUnit, CompareSparte, PriceText } from "./tariff-compare";
+import { numberText, type BaseUnit, type CompareSparte, type PriceText, type TerritoryContract } from "./tariff-compare";
 
 const PRICES_KEY = "d2d_tariff_prices_v1";
 const DRAFT_KEY = "d2d_tariff_compare_v1";
@@ -161,4 +161,32 @@ export function loadDraft(store = browserStore(), now = Date.now()): CompareDraf
 
 export function saveDraft(draft: Omit<CompareDraft, "savedAt"> | null, store = browserStore(), now = Date.now()): void {
   write(store, DRAFT_KEY, draft === null ? null : { ...draft, savedAt: now });
+}
+
+/* --------------------------- Vertraege des Gebiets ---------------------- */
+
+/**
+ * Vertrag des Gebiets als Zeile im Formular. Der Grundpreis steht pro Monat
+ * da - so zeigen ihn die Portale; gespeichert ist er pro Jahr.
+ */
+export function territoryContractDraft(contract: TerritoryContract, key: string): ContractDraft {
+  const month = Math.round((contract.baseYear / 12) * 100) / 100;
+  // Nur auf Monat umstellen, wenn der Jahrespreis glatt aufgeht - sonst bleibt der Cent-genaue Jahreswert.
+  const exact = Math.abs(month * 12 - contract.baseYear) < 0.005;
+  return {
+    key,
+    provider: contract.provider,
+    name: contract.name,
+    tariffId: contract.tariffId,
+    unit: exact ? "month" : "year",
+    base: contract.baseYear ? numberText(exact ? month : contract.baseYear) : "",
+    ct: numberText(contract.ct),
+    bonus: contract.bonus ? numberText(contract.bonus) : "",
+  };
+}
+
+/** Dieselbe Zeile? Gleicher Anbieter und Tarif - Gross/Klein egal. */
+export function sameContract(a: Pick<ContractDraft, "provider" | "name">, b: Pick<ContractDraft, "provider" | "name">): boolean {
+  const norm = (text: string) => text.trim().toLocaleLowerCase("de-DE");
+  return norm(a.provider) === norm(b.provider) && norm(a.name) === norm(b.name);
 }

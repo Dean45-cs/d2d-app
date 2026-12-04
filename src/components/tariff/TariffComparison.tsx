@@ -24,6 +24,7 @@ import {
   type CompareTariffOption,
   type PriceCheck,
   type TariffPrice,
+  type TerritoryContract,
 } from "@/lib/tariff-compare";
 import {
   findPrice,
@@ -31,6 +32,8 @@ import {
   recentPrices,
   rememberPrices,
   saveDraft,
+  sameContract,
+  territoryContractDraft,
   type CompareDraft,
   type ContractDraft,
   type RememberedPrice,
@@ -78,22 +81,35 @@ function fromMemory(entry: Pick<RememberedPrice, "provider" | "name" | "baseYear
   };
 }
 
-function freshSparte(place: ComparePlace | null, sparte: CompareSparte): SparteDraft {
+/** Die Vertraege des Gebiets fuer eine Sparte - als neue Tarife im Formular. */
+function contractOffers(contracts: TerritoryContract[], sparte: CompareSparte): ContractDraft[] {
+  return contracts.filter((contract) => contract.sparte === sparte).map((contract) => territoryContractDraft(contract, newKey()));
+}
+
+function freshSparte(place: ComparePlace | null, sparte: CompareSparte, contracts: TerritoryContract[]): SparteDraft {
+  const offers = contractOffers(contracts, sparte);
   return {
     kwh: "",
     current: (place && fromPlace(place, sparte)) ?? emptyContract("year"),
-    offers: [emptyContract("month")],
+    offers: offers.length > 0 ? offers : [emptyContract("month")],
   };
 }
 
-function freshDraft(plz: string, place: ComparePlace | null, sparte: CompareSparte): Draft {
+function freshDraft(plz: string, place: ComparePlace | null, sparte: CompareSparte, contracts: TerritoryContract[] = []): Draft {
   return {
     sparte,
     years: DEFAULT_YEARS,
     plz,
-    strom: freshSparte(place, "STROM"),
-    gas: freshSparte(place, "GAS"),
+    strom: freshSparte(place, "STROM", contracts),
+    gas: freshSparte(place, "GAS", contracts),
   };
+}
+
+/** Gemerkter Vergleich ohne eingetragene neue Tarife: die Vertraege des Gebiets einsetzen. */
+function withContracts(part: SparteDraft, contracts: TerritoryContract[], sparte: CompareSparte): SparteDraft {
+  const offers = contractOffers(contracts, sparte);
+  const empty = part.offers.every((offer) => !contractLabel(offer) && !offer.ct.trim());
+  return offers.length > 0 && empty ? { ...part, offers } : part;
 }
 
 const sparteKey = (sparte: CompareSparte) => (sparte === "STROM" ? "strom" : "gas") as "strom" | "gas";
@@ -104,6 +120,8 @@ export interface CompareContext {
   /** "Holstenstraße 12" - Untertitel des Blatts */
   label: string;
   place: ComparePlace | null;
+  /** Bis zu drei Vertraege des Gebiets - stehen gleich als neue Tarife da */
+  contracts?: TerritoryContract[];
 }
 
 /**
@@ -123,6 +141,7 @@ export function TariffComparison({
   initialSparte = "STROM",
   onClose,
   onStartSale,
+  back = { href: "/profil", label: "Profil" },
 }: {
   layout: "page" | "sheet";
   tariffs: CompareTariffOption[];
@@ -133,10 +152,13 @@ export function TariffComparison({
   onClose?: () => void;
   /** Beim Klinken: nach dem Vergleich gleich den Auftrag starten */
   onStartSale?: (sparte: CompareSparte) => void;
+  /** Zurueck-Link der Seite - aus einem Gebiet geht es dorthin zurueck */
+  back?: { href: string; label: string };
 }) {
   const toast = useToast();
+  const contracts = useMemo(() => context?.contracts ?? [], [context?.contracts]);
   const [draft, setDraft] = useState<Draft>(() =>
-    freshDraft(context?.plz ?? "", context?.place ?? null, initialSparte),
+    freshDraft(context?.plz ?? "", context?.place ?? null, initialSparte, contracts),
   );
   const [view, setView] = useState<View>("input");
   const [recent, setRecent] = useState<RememberedPrice[]>([]);
@@ -156,7 +178,13 @@ export function TariffComparison({
     const saved = loadDraft();
     // Andere Tuer, anderer Ort: frisch mit dem Grundversorger von hier. Tarife einer PLZ bleiben stehen.
     if (saved && (!context || saved.plz === context.plz)) {
-      const restored: Draft = { sparte: saved.sparte, years: saved.years, plz: saved.plz, strom: saved.strom, gas: saved.gas };
+      const restored: Draft = {
+        sparte: saved.sparte,
+        years: saved.years,
+        plz: saved.plz,
+        strom: withContracts(saved.strom, contracts, "STROM"),
+        gas: withContracts(saved.gas, contracts, "GAS"),
+      };
       setDraft(context ? { ...restored, sparte: initialSparte } : restored);
     }
     setReady(true);
@@ -241,6 +269,17 @@ export function TariffComparison({
     }));
   }
 
+  /** Vertrag des Gebiets dazunehmen - ersetzt eine leere Zeile. */
+  function addContract(contract: TerritoryContract) {
+    updatePart((current) => ({
+      ...current,
+      offers: [
+        ...current.offers.filter((offer) => contractLabel(offer) || offer.ct.trim()),
+        territoryContractDraft(contract, newKey()),
+      ],
+    }));
+  }
+
   function removeOffer(key: string) {
     const before = part.offers;
     updatePart((current) => ({ ...current, offers: current.offers.filter((offer) => offer.key !== key) }));
@@ -257,7 +296,7 @@ export function TariffComparison({
 
   function reset() {
     const before = draft;
-    setDraft(freshDraft(context?.plz ?? draft.plz, context?.place ?? placeFor(draft.plz), sparte));
+    setDraft(freshDraft(context?.plz ?? draft.plz, context?.place ?? placeFor(draft.plz), sparte, contracts));
     setView("input");
     toast("Vergleich geleert", { action: { label: "Rückgängig", onClick: () => setDraft(before) } });
   }
@@ -291,8 +330,15 @@ export function TariffComparison({
     suggestion !== null &&
     contractLabel(part.current) === contractLabel(suggestion) &&
     part.current.ct === suggestion.ct;
+  const shownContracts = contracts.filter(
+    (contract) => contract.sparte === sparte && !part.offers.some((offer) => sameContract(offer, contract)),
+  );
   const shownRecent = recent
-    .filter((entry) => !part.offers.some((offer) => contractLabel(offer) === contractLabel(entry)))
+    .filter(
+      (entry) =>
+        !part.offers.some((offer) => contractLabel(offer) === contractLabel(entry)) &&
+        !shownContracts.some((contract) => sameContract(contract, entry)),
+    )
     .slice(0, 4);
   const pickable = tariffs.filter((tariff) => tariff.sparte === sparte);
 
@@ -397,6 +443,18 @@ export function TariffComparison({
           <IconPlus className="h-4 w-4" />
           Tarif
         </button>
+        {shownContracts.map((contract) => (
+          <button
+            key={`gebiet|${contract.provider}|${contract.name}`}
+            type="button"
+            className="chip"
+            onClick={() => addContract(contract)}
+            aria-label={`${contractLabel(contract)} aus den Verträgen des Gebiets hinzufügen`}
+          >
+            <IconPlus className="h-4 w-4" />
+            {contract.provider || contract.name}
+          </button>
+        ))}
         {shownRecent.map((entry) => (
           <button
             key={`${entry.provider}|${entry.name}`}
@@ -410,7 +468,12 @@ export function TariffComparison({
           </button>
         ))}
       </div>
-      {shownRecent.length > 0 && <p className="list-footer">Zuletzt hier verglichen – Preise mit dem Portal prüfen</p>}
+      {contracts.some((contract) => contract.sparte === sparte) && (
+        <p className="list-footer">Verträge des Gebiets sind vorbelegt – Preise mit dem Portal prüfen</p>
+      )}
+      {shownRecent.length > 0 && !contracts.some((contract) => contract.sparte === sparte) && (
+        <p className="list-footer">Zuletzt hier verglichen – Preise mit dem Portal prüfen</p>
+      )}
     </div>
   );
 
@@ -475,8 +538,8 @@ export function TariffComparison({
     <div className="page-narrow">
       <PageHeader
         title="Tarifvergleich"
-        subtitle="Über die ganze Laufzeit, nicht nur das 1. Jahr"
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
+        subtitle={context?.label ? `${context.label} · über die ganze Laufzeit` : "Über die ganze Laufzeit, nicht nur das 1. Jahr"}
+        back={{ ...back, mobileOnly: back.href === "/profil" }}
         actions={action}
       />
       {body}

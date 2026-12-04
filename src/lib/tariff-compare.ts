@@ -351,3 +351,69 @@ export function comparePlace(info: ProviderInfo | null, label: string): CompareP
     },
   };
 }
+
+/* ------------------------------------------------------------------------ */
+/*                           Vertraege eines Gebiets                         */
+/* ------------------------------------------------------------------------ */
+
+/** So viele Vertraege lassen sich einem Gebiet hinterlegen. */
+export const MAX_TERRITORY_CONTRACTS = 3;
+
+/**
+ * Ein Tarif, der in einem Gebiet angeboten wird - mit den Preisen fuer genau
+ * dieses Netzgebiet. Im Vergleich stehen diese Vertraege gleich als neue
+ * Tarife da: an der Tuer fehlt dann nur noch der Verbrauch und der aktuelle
+ * Vertrag.
+ */
+export interface TerritoryContract {
+  sparte: CompareSparte;
+  provider: string;
+  name: string;
+  /** Tarif aus der Provisionsliste - null: frei eingetragen */
+  tariffId: number | null;
+  /** Grundpreis in Euro pro Jahr */
+  baseYear: number;
+  /** Arbeitspreis in ct/kWh */
+  ct: number;
+  /** Einmaliger Bonus in Euro */
+  bonus: number;
+}
+
+/**
+ * Prueft die Vertraege eines Gebiets, wie sie vom Formular kommen: hoechstens
+ * drei, jeder mit Namen und lesbaren Preisen in denselben Grenzen wie im
+ * Vergleich. Wirft mit einer Meldung fuer die Oberflaeche.
+ */
+export function parseTerritoryContracts(value: unknown): TerritoryContract[] {
+  if (!Array.isArray(value)) throw new Error("Verträge fehlen.");
+  if (value.length > MAX_TERRITORY_CONTRACTS) {
+    throw new Error(`Höchstens ${MAX_TERRITORY_CONTRACTS} Verträge je Gebiet.`);
+  }
+  return value.map((raw, index) => {
+    const entry = (raw ?? {}) as Record<string, unknown>;
+    const position = `Vertrag ${index + 1}`;
+    const sparte = entry.sparte;
+    if (sparte !== "STROM" && sparte !== "GAS") throw new Error(`${position}: Sparte fehlt.`);
+    const provider = String(entry.provider ?? "").trim().slice(0, 120);
+    const name = String(entry.name ?? "").trim().slice(0, 120);
+    if (!provider && !name) throw new Error(`${position}: Anbieter oder Tarif eintragen.`);
+    const number = (field: unknown) => (field === null || field === undefined || field === "" ? 0 : Number(field));
+    const ct = number(entry.ct);
+    const baseYear = number(entry.baseYear);
+    const bonus = number(entry.bonus);
+    const maxCt = sparte === "GAS" ? 60 : 150;
+    if (!Number.isFinite(ct) || ct <= 0 || ct > maxCt) throw new Error(`${position}: Arbeitspreis in ct/kWh eintragen.`);
+    if (!Number.isFinite(baseYear) || baseYear < 0 || baseYear > 1200) throw new Error(`${position}: Grundpreis prüfen.`);
+    if (!Number.isFinite(bonus) || bonus < 0 || bonus > 2000) throw new Error(`${position}: Bonus prüfen.`);
+    const tariffId = Number(entry.tariffId);
+    return {
+      sparte,
+      provider,
+      name,
+      tariffId: Number.isInteger(tariffId) && tariffId > 0 ? tariffId : null,
+      baseYear: roundCents(baseYear),
+      ct: roundCents(ct * 100) / 100,
+      bonus: roundCents(bonus),
+    };
+  });
+}

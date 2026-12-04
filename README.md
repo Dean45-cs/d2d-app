@@ -11,7 +11,8 @@ Eine Web-App für Door-to-Door-Teams im Energievertrieb:
   erst die anschließende Bestätigung zählt als Abschluss
 - **Tarifvergleich** – an der Tür in Sekunden zeigen, was ein neuer Tarif über die ganze
   Laufzeit spart, nicht nur im 1. Jahr mit Bonus; Grundversorger vorbelegt, Tarife aus der
-  Provisionsliste, Strom und Gas
+  Provisionsliste, Strom und Gas; je Gebiet lassen sich bis zu 3 Verträge mit den Preisen vor Ort
+  hinterlegen – sie stehen im Vergleich gleich als neue Tarife da (Schnellvergleich im Gebiet)
 - **Termine mit Uhrzeit** – Vorschläge für den Abend, Rufnummer dazu, und am nächsten Tag
   stehen sie oben auf der Tour; bestätigt per WhatsApp oder SMS mit einem Tipp
 - **Digitale Visitenkarte** – QR-Code an der Tür: Kunden sehen Bild, Name, Team und

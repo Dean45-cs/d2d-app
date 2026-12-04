@@ -38,6 +38,9 @@ import {
 } from "./TerritoryWorkspace";
 import { StreetList } from "./StreetList";
 import { GroupParts } from "./GroupParts";
+import { TerritoryContracts } from "./TerritoryContracts";
+import { listTerritoryContracts } from "@/lib/territory-contracts";
+import { compareTariffOptions } from "@/lib/tariff-options";
 import { combinedProgress, getGroup, groupMembers, partTitle } from "@/lib/territory-groups";
 
 export const dynamic = "force-dynamic";
@@ -299,6 +302,13 @@ export default async function TerritoryDetailPage({
             isLeader={isLeader}
             canStatus={canStatus}
             canRing={territory.status !== "DONE"}
+          />
+
+          <TerritoryContracts
+            territoryId={territory.id}
+            contracts={listTerritoryContracts(territory.id)}
+            tariffs={canStatus ? compareTariffOptions(user.team_id) : []}
+            canEdit={canStatus}
           />
 
           <section>
