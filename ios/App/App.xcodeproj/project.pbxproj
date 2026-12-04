@@ -19,6 +19,8 @@
 		17DEA351B81999D5DB4C3AA2 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF023ACC55C5B3172FD592A /* MainViewController.swift */; };
 		0CD63EA0DB53F28624B822F0 /* AppMapPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */; };
 		81463C167EAA0A8ECC21E175 /* MarkerArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8802D511D57ED1884BF07A2C /* MarkerArt.swift */; };
+		5ABB703723AB18237B4B67CA /* AppLocationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3340315A611DD6108525C5 /* AppLocationPlugin.swift */; };
+		694667F123890FFBE03E6D46 /* AppPowerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A5AA921FEABFC308BAE942 /* AppPowerPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +38,8 @@
 		ECF023ACC55C5B3172FD592A /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMapPlugin.swift; sourceTree = "<group>"; };
 		8802D511D57ED1884BF07A2C /* MarkerArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerArt.swift; sourceTree = "<group>"; };
+		AB3340315A611DD6108525C5 /* AppLocationPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLocationPlugin.swift; sourceTree = "<group>"; };
+		48A5AA921FEABFC308BAE942 /* AppPowerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPowerPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -87,6 +91,8 @@
 		4B9CEA0859C292B7324D9EE6 /* Native */ = {
 			isa = PBXGroup;
 			children = (
+				48A5AA921FEABFC308BAE942 /* AppPowerPlugin.swift */,
+				AB3340315A611DD6108525C5 /* AppLocationPlugin.swift */,
 				8802D511D57ED1884BF07A2C /* MarkerArt.swift */,
 				0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */,
 				ECF023ACC55C5B3172FD592A /* MainViewController.swift */,
@@ -176,6 +182,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				694667F123890FFBE03E6D46 /* AppPowerPlugin.swift in Sources */,
+				5ABB703723AB18237B4B67CA /* AppLocationPlugin.swift in Sources */,
 				81463C167EAA0A8ECC21E175 /* MarkerArt.swift in Sources */,
 				0CD63EA0DB53F28624B822F0 /* AppMapPlugin.swift in Sources */,
 				17DEA351B81999D5DB4C3AA2 /* MainViewController.swift in Sources */,

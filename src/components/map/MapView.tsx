@@ -1,3 +1,4 @@
+
 "use client";
 
 import "leaflet/dist/leaflet.css";
@@ -7,6 +8,7 @@ import { circleToArea } from "@/lib/geo/area";
 import { IconFit, IconLayers, IconMinus, IconNavigate, IconPlus } from "@/components/icons";
 import { usePowerSaving } from "@/components/PowerSave";
 import { usePrefs } from "@/components/PrefsSync";
+import { locator } from "@/lib/geolocation";
 import { powerSaving, whileActive } from "@/lib/power";
 import { pref } from "@/lib/preferences";
 import { useMapConfig } from "./MapConfig";
@@ -274,7 +276,8 @@ export function MapView({
    */
   useEffect(() => {
     if (!watching) return;
-    if (!navigator.geolocation) {
+    const geo = locator();
+    if (!geo) {
       setLocateNote("Dieses Gerät gibt den Standort nicht frei.");
       setWatching(false);
       return;
@@ -298,7 +301,7 @@ export function MapView({
     };
     if (powerSaving()) {
       let cancelled = false;
-      navigator.geolocation.getCurrentPosition(
+      geo.getCurrentPosition(
         (position) => {
           if (cancelled) return;
           receive(position);
@@ -318,10 +321,10 @@ export function MapView({
     let id: number | null = null;
     return whileActive(
       () => {
-        id = navigator.geolocation.watchPosition(receive, fail, LOCATE);
+        id = geo.watchPosition(receive, fail, LOCATE);
       },
       () => {
-        if (id !== null) navigator.geolocation.clearWatch(id);
+        if (id !== null) geo.clearWatch(id);
         id = null;
       },
     );

@@ -21,6 +21,7 @@ import { badgeMarker, handleMarker, labelMarker } from "@/components/map/markers
 import type { MapEngine, MapLayer } from "@/components/map/types";
 import { InlineError, plural, Segmented } from "@/components/ui";
 import { IconCircleArea, IconCrosshair, IconPin, IconPolygonArea, IconSearch } from "@/components/icons";
+import { locator } from "@/lib/geolocation";
 
 export interface ExistingArea {
   id: number;
@@ -372,12 +373,13 @@ export function AreaPicker({
   }
 
   function locate() {
-    if (!navigator.geolocation) {
+    const geo = locator();
+    if (!geo) {
       setHint("Dieses Gerät gibt den Standort nicht frei.");
       return;
     }
     setHint(null);
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
         flyTo(latitude, longitude, 16);
