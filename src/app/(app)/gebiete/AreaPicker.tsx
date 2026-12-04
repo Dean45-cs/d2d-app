@@ -488,7 +488,7 @@ export function AreaPicker({
 
       {/* -------------------------------- Karte ------------------------------- */}
       <div className="relative overflow-hidden rounded-xl">
-        <MapView start={mapStart} className="h-[46vh] min-h-72 w-full" onEngine={setEngine}>
+        <MapView start={mapStart} className="h-[46vh] min-h-72 w-full" onEngine={setEngine} native={false}>
           {/* Die Kennzahl der Auswahl liegt auf der Karte - dort schaut man hin. */}
           <div className="pointer-events-none absolute inset-x-2 top-2 z-[500] flex items-start justify-between gap-2">
             <span className="map-chip pointer-events-auto">

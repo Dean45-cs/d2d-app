@@ -16,6 +16,14 @@ export interface Placeable {
  */
 export function declutter(engine: MapEngine, items: Placeable[], gap = 4): () => void {
   if (items.length < 2) return () => {};
+  // Die native Apple-Karte kann das selbst - fluessiger, auch waehrend des Zoomens.
+  if (engine.declutters) {
+    for (const item of items) {
+      item.handle.setVisible(true);
+      item.handle.declutter?.(item.rank);
+    }
+    return () => {};
+  }
   const order = [...items].sort((a, b) => b.rank - a.rank);
   const run = () => {
     const placed: Array<{ x: number; y: number; w: number; h: number }> = [];

@@ -186,13 +186,12 @@ export function TourMap({
     if (!layer) return;
     for (const door of doors) {
       if (!door.inStreet) continue;
-      const marker = doorMarker(door.state, door.label);
+      const marker = doorMarker(door.state, door.label, 34, door.id === lastId);
       layer.marker(door.point, {
         size: marker.size,
+        native: marker.native,
         element: () => {
           const node = marker.element();
-          const circle = node.firstElementChild as HTMLElement | null;
-          if (circle && door.id === lastId) circle.dataset.last = "";
           node.setAttribute("role", "button");
           node.setAttribute("aria-label", `Haus ${door.label} öffnen`);
           return node;

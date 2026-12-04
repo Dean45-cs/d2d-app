@@ -16,6 +16,9 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		17DEA351B81999D5DB4C3AA2 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF023ACC55C5B3172FD592A /* MainViewController.swift */; };
+		0CD63EA0DB53F28624B822F0 /* AppMapPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */; };
+		81463C167EAA0A8ECC21E175 /* MarkerArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8802D511D57ED1884BF07A2C /* MarkerArt.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +33,9 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		ECF023ACC55C5B3172FD592A /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMapPlugin.swift; sourceTree = "<group>"; };
+		8802D511D57ED1884BF07A2C /* MarkerArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkerArt.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -64,6 +70,7 @@
 		504EC3061FED79650016851F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				4B9CEA0859C292B7324D9EE6 /* Native */,
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -75,6 +82,16 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		4B9CEA0859C292B7324D9EE6 /* Native */ = {
+			isa = PBXGroup;
+			children = (
+				8802D511D57ED1884BF07A2C /* MarkerArt.swift */,
+				0B3155A1CDBB523B744E597B /* AppMapPlugin.swift */,
+				ECF023ACC55C5B3172FD592A /* MainViewController.swift */,
+			);
+			path = Native;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -159,6 +176,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				81463C167EAA0A8ECC21E175 /* MarkerArt.swift in Sources */,
+				0CD63EA0DB53F28624B822F0 /* AppMapPlugin.swift in Sources */,
+				17DEA351B81999D5DB4C3AA2 /* MainViewController.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

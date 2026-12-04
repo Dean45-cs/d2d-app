@@ -18,6 +18,7 @@ import {
   onMapKitFailure,
 } from "./mapkit-engine";
 import { createMapLibreEngine, loadMapLibre } from "./maplibre-engine";
+import { createNativeMapEngine, nativeMapAvailable } from "./native-engine";
 import { userMarker } from "./markers";
 import {
   GERMANY,
@@ -52,10 +53,17 @@ interface Props {
   /** Meldet jede neue Position. */
   onLocation?: (location: UserLocation | null) => void;
   /**
-   * Gekippte Karte mit Gebaeuden in 3D (Grad, z. B. 45). Das kann nur
-   * OpenFreeMap - ist Apple Karten eingestellt, nimmt diese Karte OpenFreeMap.
+   * Gekippte Karte mit Gebaeuden in 3D (Grad, z. B. 45). Das koennen
+   * OpenFreeMap und die native Apple-Karte der App - ist im Browser Apple
+   * Karten eingestellt, nimmt diese Karte OpenFreeMap. Im
+   * Super-Energiesparmodus bleibt jede Karte flach.
    */
   tilt?: number;
+  /**
+   * In der iPad-/iPhone-App die echte Apple-Karte nehmen (Standard: ja).
+   * Aus fuer Karten in Blaettern, die sich bewegen (Gebiet zeichnen).
+   */
+  native?: boolean;
 }
 
 const TYPE_KEY = "d2d.mapType";
@@ -103,6 +111,7 @@ export function MapView({
   autoLocate = false,
   onLocation,
   tilt = 0,
+  native = true,
 }: Props) {
   const config = useMapConfig();
   const saving = usePowerSaving();
@@ -115,11 +124,13 @@ export function MapView({
   startRef.current = start;
 
   const [provider, setProvider] = useState<MapProvider>(() =>
-    config.provider === "apple"
-      ? mapKitFailure() || tilt > 0
-        ? "openfreemap"
-        : "apple"
-      : config.provider,
+    native && nativeMapAvailable()
+      ? "apple-native"
+      : config.provider === "apple"
+        ? mapKitFailure() || tilt > 0
+          ? "openfreemap"
+          : "apple"
+        : config.provider,
   );
   const tiltRef = useRef(tilt);
   const [engine, setEngine] = useState<MapEngine | null>(null);
@@ -148,7 +159,18 @@ export function MapView({
       try {
         // Erst laden, dann pruefen, ob die Karte noch gebraucht wird - sonst
         // legen zwei Anlaeufe (React-Strict-Mode) ihre Karte in denselben Container.
-        if (provider === "apple") {
+        if (provider === "apple-native") {
+          created = await createNativeMapEngine(element, startRef.current, {
+            dark: isDark(),
+            tilt: tiltRef.current,
+            saving: savingNow,
+            type: readMapType(),
+          });
+          if (cancelled) {
+            created.destroy();
+            return;
+          }
+        } else if (provider === "apple") {
           const mapkit = await loadMapKit();
           if (cancelled) return;
           created = createMapKitEngine(mapkit, element, startRef.current, isDark());
@@ -167,7 +189,10 @@ export function MapView({
         }
       } catch (error) {
         console.error("[karte]", error);
-        if (!cancelled && provider === "apple") {
+        if (!cancelled && provider === "apple-native") {
+          // Die App kann die Karte nicht zeigen: die Karte des Browsers nehmen.
+          setProvider(config.provider === "apple" && !mapKitFailure() && tiltRef.current === 0 ? "apple" : "openfreemap");
+        } else if (!cancelled && provider === "apple") {
           setFallbackNote(error instanceof Error ? error.message : "Apple Karten ist nicht erreichbar");
           setProvider("openfreemap");
         } else if (!cancelled && provider === "openfreemap") {
@@ -179,7 +204,8 @@ export function MapView({
       // Satellitenbilder sind die schwersten Kacheln - im Energiesparmodus nie.
       const type = savingNow ? "standard" : readMapType();
       if (created.canSwitchType) created.setMapType(type);
-      if (tiltRef.current > 0) created.setTilt?.(tiltRef.current);
+      // 3D kostet Grafik und Akku - im Energiesparmodus bleibt die Karte flach.
+      if (tiltRef.current > 0 && !savingNow) created.setTilt?.(tiltRef.current);
       setMapType(type);
       engineRef.current = created;
       setEngine(created);
@@ -205,6 +231,25 @@ export function MapView({
     // denselben Werten, und die Karte soll dabei nicht neu aufgebaut werden.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [provider, config.tileUrl, config.styles.light, config.styles.dark]);
+
+  /*
+   * Energiesparmodus wechselt bei offener Karte (von Hand oder automatisch,
+   * wenn der Akku knapp oder das iPad heiss wird): flach und ohne
+   * Satellitenbild - und danach wieder wie vorher.
+   */
+  const savingSeen = useRef(saving);
+  useEffect(() => {
+    if (!engine || savingSeen.current === saving) return;
+    savingSeen.current = saving;
+    if (saving) {
+      engine.setTilt?.(0);
+      if (engine.canSwitchType) engine.setMapType("standard");
+    } else {
+      if (tiltRef.current > 0) engine.setTilt?.(tiltRef.current);
+      if (engine.canSwitchType) engine.setMapType(readMapType());
+    }
+    setMapType(saving ? "standard" : readMapType());
+  }, [engine, saving]);
 
   /* ---------------------------- Eigener Standort --------------------------- */
 
