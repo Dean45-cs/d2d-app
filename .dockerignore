@@ -9,3 +9,17 @@ data
 .env*.local
 Dockerfile
 .dockerignore
+
+# Wird nur in der Entwicklung gebraucht, nicht im Image:
+# Doku + Screenshots, Video-Renderer (Quellen der Akademie-Videos),
+# Seed-/Wartungsskripte und Tests, Agenten-/Editor-Konfiguration.
+docs
+video
+scripts
+.agents
+.claude
+.vscode
+.idea
+capacitor.config.json
+skills-lock.json
+fly.toml
