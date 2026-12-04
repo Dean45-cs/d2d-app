@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PendingSales } from "@/components/PendingSales";
 import { CardQrSheet, ConfirmSheet, useCardUrl, type Sender } from "@/components/BusinessCard";
@@ -23,6 +23,7 @@ import type { RejectionReason, TeamFace, VisitOutcome } from "@/lib/types";
 import { BUILDING_TYPE_LABEL, OUTCOME_LABEL } from "@/lib/types";
 import { bellKey, isNumberedLabel, numberedBells, type DoorbellInput } from "@/lib/doorbells";
 import { doorStatus, whenLabel, type DoorFacts } from "@/lib/doors";
+import type { DoorState } from "@/components/map-colors";
 import { slotLabel, slotOverdue, slotToday } from "@/lib/appointments";
 import { confirmationText } from "@/lib/confirmation";
 import {
@@ -57,6 +58,7 @@ import { DoorFilter, DoorTable, DoorTableAction, type DoorRow } from "./DoorTabl
 import { OutcomeTray, TRAY_ICON, type TrayAction, type TrayTarget } from "./OutcomeTray";
 import { TourAppointments } from "./TourAppointments";
 import { TourHeader } from "./TourHeader";
+import { TourMap, type MapDoor, type MapStreet } from "./TourMap";
 import { TourNearby } from "./TourNearby";
 import {
   AppointmentSheet,
@@ -82,7 +84,7 @@ import {
   type SheetName,
   type TerritoryLite,
 } from "./model";
-import { useDoorBook } from "./useDoorBook";
+import { useDoorBook, type DoorBook } from "./useDoorBook";
 import { LOCATION_NOTE, useLocation, type Fix } from "./useLocation";
 import { useQueue } from "./useQueue";
 
@@ -163,6 +165,38 @@ const NO_VISIT = {
 /** Schluessel der Zeile einer Hausnummer - "12 A" und "12a" sind dieselbe. */
 function houseRowKey(number: string): string {
   return `h:${number.replace(/\s+/g, "").toLowerCase()}`;
+}
+
+/** Ab hier (iPad) ist im Arbeitsmodus die Karte die Hauptflaeche. */
+const WIDE = "(min-width: 744px)";
+
+function onWideChange(notify: () => void): () => void {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+/**
+ * Stand einer Hausnummer fuer die Karte - mit den eigenen Eintraegen dieser
+ * Sitzung, auch ohne Netz. Abschluss und Termin zuerst, wie im Gebiet.
+ */
+function mapState(
+  house: HouseNumberWithStats,
+  book: Pick<DoorBook, "factsOf" | "lastOf" | "typeOf" | "bellsOf" | "isBellOpen">,
+): DoorState {
+  const key = doneKey(house.street_id, house.number);
+  const facts = book.factsOf(key, house);
+  if (facts.blocked_at) return "blocked";
+  const last = book.lastOf(key)?.outcome ?? house.last_outcome;
+  if (last === "SALE" || house.sale_count > 0) return "sale";
+  if (last === "APPOINTMENT") return "appointment";
+  if (book.typeOf(house) === "MFH") {
+    const bells = book.bellsOf(key, house.id);
+    if (bells.length > 0 && !bells.some((bell) => book.isBellOpen(key, bell))) return "done";
+    return facts.not_home_count + facts.met_count > 0 || house.visit_count > 0 ? "retry" : "open";
+  }
+  const status = doorStatus(facts);
+  return status === "OPEN" ? "open" : status === "RETRY" ? "retry" : "done";
 }
 
 /**
@@ -1060,6 +1094,54 @@ export function TourClient({
     if (!win) window.location.href = tarifrechnerUrl;
   }
 
+  /* ------------------------------- Karte -------------------------------- */
+
+  /*
+   * Im Arbeitsmodus auf dem iPad ist die Karte die Hauptflaeche: das Gebiet
+   * mit jeder Tuer in ihrem Stand. Gezeichnet werden nur Haeuser mit eigener
+   * Lage - geschaetzte Punkte laegen aufeinander. Strassen ganz ohne
+   * Hauslage stehen als ein Punkt da, der die Strasse waehlt.
+   */
+  const wide = useSyncExternalStore(
+    onWideChange,
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+  const showMap = mode === "work" && wide;
+  const { factsOf, lastOf, typeOf, bellsOf, isBellOpen } = book;
+  const mapDoors = useMemo<MapDoor[]>(() => {
+    if (!showMap) return [];
+    const inTerritory = new Set(streetsOfTerritory.map((s) => s.id));
+    const states = { factsOf, lastOf, typeOf, bellsOf, isBellOpen };
+    const out: MapDoor[] = [];
+    for (const house of houseNumbers) {
+      if (!inTerritory.has(house.street_id)) continue;
+      const spot = spots.get(house.id);
+      if (!spot || spot.approx) continue;
+      out.push({ id: house.id, point: spot.point, state: mapState(house, states), inStreet: house.street_id === streetId });
+    }
+    return out;
+  }, [showMap, streetsOfTerritory, houseNumbers, spots, streetId, factsOf, lastOf, typeOf, bellsOf, isBellOpen]);
+  const mapStreets = useMemo<MapStreet[]>(() => {
+    if (!showMap) return [];
+    const placed = new Set(
+      houseNumbers.filter((h) => spots.get(h.id)?.approx === false).map((h) => h.street_id),
+    );
+    return streetsOfTerritory.flatMap((s): MapStreet[] => {
+      if (placed.has(s.id) || s.lat == null || s.lng == null) return [];
+      return [{ id: s.id, point: [s.lat, s.lng], state: s.visit_count > 0 ? "active" : "open" }];
+    });
+  }, [showMap, streetsOfTerritory, houseNumbers, spots]);
+  const mapFocus = useMemo(() => {
+    const own = mapDoors.filter((door) => door.inStreet).map((door) => door.point);
+    const streetPoint: LatLng[] = street?.lat != null && street.lng != null ? [[street.lat, street.lng]] : [];
+    const whole = [...(territory?.area ?? []), ...mapDoors.map((door) => door.point), ...mapStreets.map((s) => s.point)];
+    return {
+      key: street ? `s${street.id}` : `t${territoryId ?? 0}`,
+      points: own.length > 0 ? own : streetPoint.length > 0 ? streetPoint : whole,
+    };
+  }, [mapDoors, mapStreets, street, territory, territoryId]);
+
   /* ------------------------------- Ansicht ------------------------------- */
 
   if (territories.length === 0) {
@@ -1422,7 +1504,25 @@ export function TourClient({
 
   // Aufbau je Geraet (Handy, iPad hochkant/quer): globals.css, "Klinken".
   return (
-    <div className="tour">
+    <div className="tour" data-map={showMap ? "" : undefined}>
+      {showMap && (
+        <TourMap
+          area={territory?.area ?? null}
+          doors={mapDoors}
+          streets={mapStreets}
+          selected={currentHouse?.id ?? null}
+          focus={mapFocus}
+          onPickDoor={(id) => {
+            const house = houseNumbers.find((h) => h.id === id);
+            if (house) goToHouse(house);
+          }}
+          onPickStreet={(id) => {
+            const target = streets.find((s) => s.id === id);
+            if (target) setTerritoryId(target.territory_id);
+            chooseStreet(id);
+          }}
+        />
+      )}
       <div className="tour-grid">
         <div className="tour-head">
           {inBuilding ? (

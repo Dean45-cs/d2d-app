@@ -179,6 +179,7 @@ export function loadTour(user: User, params: { gebiet?: string; street?: string 
         area: readArea(t.area_json),
       }),
       appointmentsOnly: !ownTerritoryIds.has(t.id),
+      area: readArea(t.area_json),
     })),
     streets,
     loadedTerritories: [...loaded],
