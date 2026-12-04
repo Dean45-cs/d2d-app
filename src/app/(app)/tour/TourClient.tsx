@@ -10,6 +10,7 @@ import { EmptyState, OutcomeGlyph } from "@/components/ui";
 import { IconBan, IconBell, IconBuilding, IconHome, IconMap, IconPlus } from "@/components/icons";
 import { beginSaleDraft } from "@/lib/sale-drafts-client";
 import { TariffComparison } from "@/components/tariff/TariffComparison";
+import { PriceStory } from "@/components/PriceStory";
 import { comparePlace, type CompareTariffOption } from "@/lib/tariff-compare";
 import type {
   AppointmentRow,
@@ -1538,6 +1539,7 @@ export function TourClient({
               dueCount={dueAppointments.length}
               onCard={sender.cardToken ? () => setSheet("card") : undefined}
               onCompare={() => setSheet("compare")}
+              onPrices={() => setSheet("prices")}
               inWork={mode === "work"}
             />
           ) : (
@@ -1552,6 +1554,7 @@ export function TourClient({
               onDay={() => setSheet("day")}
               onCard={sender.cardToken ? () => setSheet("card") : undefined}
               onCompare={() => setSheet("compare")}
+              onPrices={() => setSheet("prices")}
               inWork={mode === "work"}
             />
           )}
@@ -1724,6 +1727,9 @@ export function TourClient({
           onCompare={() => setSheet("compare")}
           onClose={() => setSheet(null)}
         />
+      )}
+      {sheet === "prices" && (
+        <PriceStory initialSparte={product === "GAS" ? "GAS" : "STROM"} onClose={() => setSheet(null)} />
       )}
       {sheet === "compare" && (
         <TariffComparison

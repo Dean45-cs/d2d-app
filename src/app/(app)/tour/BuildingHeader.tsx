@@ -20,6 +20,7 @@ export function BuildingHeader({
   dueCount,
   onCard,
   onCompare,
+  onPrices,
   inWork = false,
 }: {
   street: string;
@@ -34,6 +35,7 @@ export function BuildingHeader({
   dueCount: number;
   onCard?: () => void;
   onCompare?: () => void;
+  onPrices?: () => void;
   /** Im Arbeitsmodus: nichts im Menue fuehrt aus ihm hinaus. */
   inWork?: boolean;
 }) {
@@ -55,7 +57,7 @@ export function BuildingHeader({
           <IconPencil className="h-4 w-4" />
           Bearbeiten
         </button>
-        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} inWork={inWork} />
+        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} onPrices={onPrices} inWork={inWork} />
       </div>
       <h1 className="mt-1 truncate text-large-title">Nr. {number}</h1>
       <p className="mt-1 text-subhead text-ink-2">{detail}</p>
