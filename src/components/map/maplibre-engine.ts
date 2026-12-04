@@ -404,10 +404,47 @@ export async function createMapLibreEngine(
     return marker;
   }
 
+  /* --------------------------------- 3D ---------------------------------- */
+
+  let tilt = 0;
+  const BUILDINGS = "d2d-buildings-3d";
+
+  /*
+   * Gebaeude in 3D: der helle Stil bringt sie mit, dem dunklen fehlen sie -
+   * dann zeichnet die Karte sie selbst aus denselben Kacheln, unter allen
+   * eigenen Ebenen. Ruhig gehalten: eine Farbe, leicht durchscheinend.
+   */
+  function ensureBuildings() {
+    if (tilt === 0 || destroyed) return;
+    const style = map.getStyle();
+    if (style.layers.some((entry) => entry.type === "fill-extrusion")) return;
+    if (!map.getSource("openmaptiles")) return;
+    const darkStyle = currentStyle === styles.dark;
+    const below = layers.length > 0 ? `${layers[0].id}-fill` : undefined;
+    map.addLayer(
+      {
+        id: BUILDINGS,
+        type: "fill-extrusion",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 14,
+        paint: {
+          "fill-extrusion-color": darkStyle ? "#3a3a40" : "#dedbd5",
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": 0.85,
+        },
+      },
+      below && map.getLayer(below) ? below : undefined,
+    );
+  }
+
   // Ein neuer Kartenstil (hell/dunkel) verwirft alle eigenen Ebenen -
   // danach werden sie in derselben Reihenfolge wieder angelegt.
   map.on("style.load", () => {
-    if (!destroyed) layers.forEach((l) => l.refresh());
+    if (destroyed) return;
+    layers.forEach((l) => l.refresh());
+    ensureBuildings();
   });
 
   function setView(center: LatLng, zoom: number, animate = true) {
@@ -463,6 +500,11 @@ export async function createMapLibreEngine(
     },
     setMapType() {
       // OpenFreeMap hat keine Satellitenbilder.
+    },
+    setTilt(degrees) {
+      tilt = Math.max(0, Math.min(degrees, 60));
+      ensureBuildings();
+      map.jumpTo({ pitch: tilt });
     },
     setDark(isDark) {
       const next = isDark ? styles.dark : styles.light;

@@ -121,6 +121,11 @@ export interface MapEngine {
   /** Meldet das Ende jeder Bewegung (Zoomen, Schieben). Liefert die Abmeldung. */
   onViewChange(handler: () => void): () => void;
   setMapType(type: MapType): void;
+  /**
+   * Kippt die Karte (Grad, 0 = von oben) und stellt die Gebaeude in 3D auf.
+   * Nur OpenFreeMap kann das - die anderen Karten bleiben flach.
+   */
+  setTilt?(degrees: number): void;
   setDark(dark: boolean): void;
   resize(): void;
   destroy(): void;

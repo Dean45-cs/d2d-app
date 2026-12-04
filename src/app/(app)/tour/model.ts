@@ -104,7 +104,9 @@ export type SheetName =
   | "day"
   | "card"
   | "compare"
-  | "prices";
+  | "prices"
+  /** Arbeitsmodus auf dem iPad: die Haeuser der Strasse als Liste ueber der Karte. */
+  | "houses";
 
 export const EMPTY_VISITS: Map<string, LocalVisits> = new Map();
 
