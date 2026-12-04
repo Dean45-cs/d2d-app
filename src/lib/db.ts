@@ -443,6 +443,7 @@ function migrate(db: Database.Database) {
   migrateCommissions(db);
   migrateTiers(db);
   migrateAcademy(db);
+  migrateWork(db);
 }
 
 /**
@@ -809,6 +810,45 @@ function migrateAcademy(db: Database.Database) {
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (user_id, module_id)
     );
+  `);
+}
+
+/**
+ * Arbeitsmodus (src/lib/work.ts): Schichten und Team-Funk.
+ *
+ * Eine Schicht ist die Zeit, in der jemand draussen klingelt - mit Pause.
+ * last_seen_at schreibt der Arbeitsmodus bei jedem Abgleich: daran sieht das
+ * Team, wer gerade wirklich unterwegs ist, und eine vergessene Schicht endet
+ * von selbst. Der Funk sind kurze Nachrichten an alle (oder ein "Weiter so"
+ * an eine Person) - nur fuer den Tag, nicht fuer den Feed.
+ */
+function migrateWork(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS work_sessions (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      team_id      INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      started_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at     TEXT,
+      paused_at    TEXT,
+      paused_ms    INTEGER NOT NULL DEFAULT 0,
+      last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_work_sessions_user ON work_sessions (user_id, started_at);
+    CREATE INDEX IF NOT EXISTS idx_work_sessions_open ON work_sessions (team_id, ended_at);
+    -- Hoechstens eine offene Schicht je Person.
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_work_sessions_one_open ON work_sessions (user_id) WHERE ended_at IS NULL;
+
+    CREATE TABLE IF NOT EXISTS work_messages (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      team_id    INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      to_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      kind       TEXT NOT NULL DEFAULT 'TEXT' CHECK (kind IN ('TEXT','CHEER')),
+      body       TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_work_messages_team ON work_messages (team_id, created_at);
   `);
 }
 

@@ -86,7 +86,14 @@ import { useDoorBook } from "./useDoorBook";
 import { LOCATION_NOTE, useLocation, type Fix } from "./useLocation";
 import { useQueue } from "./useQueue";
 
-interface Props {
+export interface TourProps {
+  /**
+   * Wo die Tuer liegt: "/tour" (Klinken) oder "/arbeit" (Arbeitsmodus) -
+   * dorthin laedt die Seite ein fremdes Gebiet nach.
+   */
+  basePath?: string;
+  /** "work": im Arbeitsmodus - nichts fuehrt aus ihm hinaus. */
+  mode?: "tour" | "work";
   userId: number;
   territories: TerritoryLite[];
   streets: StreetWithStats[];
@@ -167,6 +174,8 @@ function houseRowKey(number: string): string {
  * laesst sich im Toast zuruecknehmen.
  */
 export function TourClient({
+  basePath = "/tour",
+  mode = "tour",
   userId,
   territories,
   streets,
@@ -182,7 +191,7 @@ export function TourClient({
   tarifrechnerUrl,
   compareTariffs,
   sender,
-}: Props) {
+}: TourProps) {
   const router = useRouter();
   const toast = useToast();
   /** Was sich jeder unter Einstellungen -> Klinken selbst einrichtet. */
@@ -347,8 +356,8 @@ export function TourClient({
   const pendingText = online ? "Hausnummern werden geladen …" : "Kein Netz – Hausnummern kommen bei Empfang";
   useEffect(() => {
     if (!housesPending || !street) return;
-    router.replace(`/tour?gebiet=${street.territory_id}`, { scroll: false });
-  }, [housesPending, street, router]);
+    router.replace(`${basePath}?gebiet=${street.territory_id}`, { scroll: false });
+  }, [housesPending, street, router, basePath]);
   const streetsOfTerritory = useMemo(
     () => streets.filter((s) => s.territory_id === territoryId),
     [streets, territoryId],
@@ -1429,6 +1438,7 @@ export function TourClient({
               dueCount={dueAppointments.length}
               onCard={sender.cardToken ? () => setSheet("card") : undefined}
               onCompare={() => setSheet("compare")}
+              inWork={mode === "work"}
             />
           ) : (
             <TourHeader
@@ -1442,6 +1452,7 @@ export function TourClient({
               onDay={() => setSheet("day")}
               onCard={sender.cardToken ? () => setSheet("card") : undefined}
               onCompare={() => setSheet("compare")}
+              inWork={mode === "work"}
             />
           )}
         </div>

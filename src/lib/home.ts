@@ -8,6 +8,7 @@ export const HOME_COOKIE = "cs_home";
 export const HOME_TARGETS = {
   auto: null,
   tour: "/tour",
+  arbeit: "/arbeit",
   start: "/start",
   termine: "/termine",
   gebiete: "/gebiete",

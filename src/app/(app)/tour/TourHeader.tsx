@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconCalculator, IconCalendar, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconQr } from "@/components/icons";
+import { IconCalculator, IconCalendar, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { ProgressRing } from "@/components/ui";
 import { ProviderLine } from "@/components/ProviderRating";
@@ -25,6 +25,7 @@ export function TourHeader({
   onDay,
   onCard,
   onCompare,
+  inWork = false,
 }: {
   street: StreetWithStats | null;
   territory: TerritoryLite | null;
@@ -38,6 +39,8 @@ export function TourHeader({
   onCard?: () => void;
   /** Tarifvergleich: was der Kunde ueber die Laufzeit spart. */
   onCompare?: () => void;
+  /** Im Arbeitsmodus: nichts im Menue fuehrt aus ihm hinaus. */
+  inWork?: boolean;
 }) {
   // Tagesziel fuer den Ring oben links - dasselbe wie unter "Erfolge" (Einstellungen -> Ziele).
   const { goalDoors } = usePrefs();
@@ -64,7 +67,7 @@ export function TourHeader({
         </button>
         <span className="flex-1" />
         <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
-        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} />
+        <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} inWork={inWork} />
       </div>
 
       <button
@@ -97,10 +100,13 @@ export function TourTools({
   dueCount,
   onCard,
   onCompare,
+  inWork = false,
 }: {
   dueCount: number;
   onCard?: () => void;
   onCompare?: () => void;
+  /** Im Arbeitsmodus ohne "Termine" - die faelligen stehen dort ohnehin ueber der Liste. */
+  inWork?: boolean;
 }) {
   const router = useRouter();
   const label = dueCount > 0 ? `Werkzeuge – ${dueCount} ${dueCount === 1 ? "Termin" : "Termine"} heute fällig` : "Werkzeuge";
@@ -131,10 +137,17 @@ export function TourTools({
           Tarife vergleichen
         </MenuItem>
       )}
-      <MenuItem icon={<IconCalendar className="h-5 w-5" />} onSelect={() => router.push("/termine")}>
-        <span className="flex-1">Termine</span>
-        {dueCount > 0 && <span className="text-subhead text-ink-2">{dueCount} heute</span>}
-      </MenuItem>
+      {!inWork && (
+        <MenuItem icon={<IconCalendar className="h-5 w-5" />} onSelect={() => router.push("/termine")}>
+          <span className="flex-1">Termine</span>
+          {dueCount > 0 && <span className="text-subhead text-ink-2">{dueCount} heute</span>}
+        </MenuItem>
+      )}
+      {!inWork && (
+        <MenuItem icon={<IconPlay className="h-5 w-5" />} onSelect={() => router.push("/arbeit")}>
+          Arbeitsmodus
+        </MenuItem>
+      )}
     </Menu>
   );
 }

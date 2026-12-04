@@ -124,8 +124,8 @@ export function OfflineSupport({ userId, renderedAt }: { userId: number; rendere
 
   /* --------------------------------- Ansicht ------------------------------- */
 
-  // Beim Klinken zeigt der Kopf "Offline" schon selbst.
-  const offlineHint = !online && !pathname.startsWith("/tour");
+  // Beim Klinken (auch im Arbeitsmodus) zeigt der Kopf "Offline" schon selbst.
+  const offlineHint = !online && !pathname.startsWith("/tour") && !pathname.startsWith("/arbeit");
   if (!copy && !offlineHint) return null;
 
   const waiting = pending === 1 ? "1 Eintrag wartet" : `${pending} Einträge warten`;
