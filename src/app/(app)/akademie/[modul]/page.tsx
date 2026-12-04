@@ -8,6 +8,7 @@ import { academyVideo, videoLength } from "@/lib/academy/videos";
 import { sqlDay } from "@/lib/format";
 import { ExampleBox, KeyPoints, RuleList } from "@/components/academy/parts";
 import { LessonVideo } from "@/components/academy/LessonVideo";
+import { PracticeBlocks } from "@/components/academy/Practice";
 import { Quiz } from "@/components/academy/Quiz";
 import { ListLabel, Notice, PageHeader } from "@/components/ui";
 import { IconCheckCircle, IconChevronDown, IconInfo } from "@/components/icons";
@@ -28,8 +29,8 @@ function germanDate(day: string): string {
 
 /**
  * Ein Modul: zuerst das Erklaervideo - es enthaelt alles Wichtige -, darunter
- * das Wichtigste in drei Saetzen, die Lektionen eingeklappt zum Nachlesen
- * und das Quiz. Die Lektionen entstehen auf dem Server; an den Browser
+ * das Wichtigste in drei Saetzen, bei manchen Modulen eine Uebung, die
+ * Lektionen eingeklappt zum Nachlesen und das Quiz. Die Lektionen entstehen auf dem Server; an den Browser
  * gehen nur die Fragen ohne Loesung.
  */
 export default async function AcademyModulePage({ params }: Params) {
@@ -70,6 +71,8 @@ export default async function AcademyModulePage({ params }: Params) {
       <div className="surface p-4">
         <KeyPoints points={mod.keyPoints} />
       </div>
+
+      {mod.practice && <PracticeBlocks practice={mod.practice} />}
 
       {/* Alles aus dem Video zum Nachlesen - eingeklappt, das Video reicht. */}
       <details className="group surface mt-4">

@@ -1,5 +1,5 @@
 /*
- * Service Worker von Carlsson Sales.
+ * Service Worker von CarlssonSales.
  *
  * Zwischengespeichert werden unveränderliche Dateien (JavaScript, CSS,
  * Icons) und – damit die App auch im Funkloch startet – die zuletzt
@@ -336,7 +336,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Carlsson Sales", {
+    self.registration.showNotification(data.title || "CarlssonSales", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/badge-96.png",

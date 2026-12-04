@@ -5,7 +5,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { ACADEMY_MODULES, RED_LINES } from "../../src/lib/academy/content";
 import { RED_LINES_VIDEO, academyVideo, videoLength } from "../../src/lib/academy/videos";
-import { buildVideoScripts, scriptHash, type VideoScript } from "../../video/akademie/script";
+import { PLACEHOLDERS, buildVideoScripts, fillPlaceholders, scriptHash, type VideoScript } from "../../video/akademie/script";
 import { captionChunks, sentences, speakable } from "../../video/akademie/speech";
 
 const scripts = buildVideoScripts();
@@ -22,10 +22,14 @@ test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
     for (const lesson of mod.lessons) {
       assert.ok(text.includes(lesson.title), `${mod.id}: Lektion „${lesson.title}“ fehlt`);
       assert.ok(text.includes(lesson.text), `${mod.id}: Einleitung zu „${lesson.title}“ fehlt`);
-      for (const rule of lesson.rules) assert.ok(text.includes(rule.text), `${mod.id}: Regel fehlt: ${rule.text}`);
+      for (const rule of lesson.rules) {
+        assert.ok(text.includes(rule.text), `${mod.id}: Regel fehlt: ${rule.text}`);
+        // Beispielsaetze spricht das Video mit - die Platzhalter mit Beispielwerten.
+        if (rule.quote) assert.ok(text.includes(fillPlaceholders(rule.quote)), `${mod.id}: Beispielsatz fehlt: ${rule.quote}`);
+      }
       if (lesson.example) {
         for (const part of [lesson.example.situation, lesson.example.wrong, lesson.example.right]) {
-          assert.ok(text.includes(part), `${mod.id}: Beispiel fehlt: ${part}`);
+          assert.ok(text.includes(fillPlaceholders(part)), `${mod.id}: Beispiel fehlt: ${part}`);
         }
       }
     }
@@ -38,6 +42,25 @@ test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
   }
   const red = spoken(scripts.find((script) => script.id === RED_LINES_VIDEO)!);
   for (const line of RED_LINES) assert.ok(red.includes(line.text), `rote Linie fehlt: ${line.text}`);
+});
+
+test("Drehbuch: Beispielsätze in Anführungszeichen, nur bekannte Platzhalter", () => {
+  const texts: string[] = [];
+  for (const mod of ACADEMY_MODULES) {
+    for (const lesson of mod.lessons) {
+      for (const rule of lesson.rules) {
+        if (!rule.quote) continue;
+        assert.match(rule.quote, /^„[^„“]+“$/, `${mod.id}: Beispielsatz nicht in „…“: ${rule.quote}`);
+        texts.push(rule.quote);
+      }
+      if (lesson.example) texts.push(lesson.example.situation, lesson.example.wrong, lesson.example.right);
+    }
+    for (const step of mod.practice?.steps ?? []) texts.push(step.line);
+  }
+  for (const text of texts) {
+    for (const [, key] of text.matchAll(/\[([^\]]+)\]/g)) assert.ok(key in PLACEHOLDERS, `unbekannter Platzhalter [${key}] in: ${text}`);
+  }
+  assert.equal(fillPlaceholders("„Moin! [Name] von CarlssonSales, Postleitzahl [PLZ].“"), "„Moin! Tom von CarlssonSales, Postleitzahl 24116.“");
 });
 
 test("Drehbuch: der Fingerabdruck folgt dem Inhalt", () => {
@@ -106,7 +129,7 @@ test("Sprache: Abkürzungen, Zahlen und Fremdwörter so, wie man sie sagt", () =
   assert.equal(speakable("Auftreten & erster Eindruck"), "Auftreten und erster Eindruck");
   assert.equal(speakable("„Nein danke“ – und weiter."), "Nein danke, und weiter.");
   // Lautschrift: das Satzzeichen danach gehoert in die Klammer, sonst fehlt die Pause.
-  assert.equal(speakable("von Carlsson Sales – hier"), "von [[kˈaɾlsɔn sˈeɪls,]] hier");
+  assert.equal(speakable("von CarlssonSales – hier"), "von [[kˈaɾlsɔn sˈeɪls,]] hier");
   assert.equal(speakable("per WhatsApp?"), "per [[vˈɔtsɛp?]]");
   assert.equal(speakable("in der App, auf dem Tablet"), "in der Äpp, auf dem Täblet");
   assert.equal(speakable("z. B. PINs und TANs"), "zum Beispiel Pins und Tans");
@@ -115,6 +138,20 @@ test("Sprache: Abkürzungen, Zahlen und Fremdwörter so, wie man sie sagt", () =
     "Arbeitspreis, Cent pro Kilowattstunde, nennen, nicht nur den Abschlag.",
   );
   assert.equal(speakable("nie kleinreden („nur Formsache“) und"), "nie kleinreden, nur Formsache, und");
+});
+
+test("Sprache: Pitch - Gruß, Postleitzahl, Datum, Auslassung", () => {
+  assert.equal(speakable("Moin! Tom"), "[[mˈɔɪn!]] Tom");
+  assert.equal(speakable("in der ganzen Postleitzahl 24116 unterwegs"), "in der ganzen Postleitzahl 2 4 1 1 6 unterwegs");
+  assert.equal(speakable("Seit dem 27. September 2026 gilt"), "Seit dem siebenundzwanzigsten September 2026 gilt");
+  assert.equal(speakable("Der 3. Oktober ist frei."), "Der dritte Oktober ist frei.");
+  assert.equal(speakable("„einmal alle … gemeinschaftlich“"), "einmal alle, gemeinschaftlich");
+  assert.equal(speakable("dann sieht man's besser."), "dann sieht [[mˈans]] besser.");
+  // Der Punkt nach dem Tag beendet keinen Satz.
+  assert.deepEqual(sentences("Seit dem 27. September 2026 gilt das. Darum immer konkret."), [
+    "Seit dem 27. September 2026 gilt das.",
+    "Darum immer konkret.",
+  ]);
 });
 
 test("Sprache: Sätze und Untertitel", () => {

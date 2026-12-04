@@ -1,6 +1,6 @@
 # Akademie-Videos
 
-Sieben Erklärvideos für die Akademie (`/akademie`): die **roten Linien** und je eins pro
+Acht Erklärvideos für die Akademie (`/akademie`): die **roten Linien** und je eins pro
 **Modul**. Wer sie schaut, hat alles Wichtige. Jedes Video enthält jede Regel, jedes Beispiel
 und das Wichtigste in Kürze. Ein Test prüft das bei jedem `npm test`.
 Format: 1920 × 1080, 30 fps, deutsche Sprecherstimme, Untertitel (WebVTT, im Player
@@ -48,7 +48,7 @@ curl -L -o .cache/voices/de_DE-thorsten-high.onnx.json \
 Aus dem Hauptordner des Projekts:
 
 ```bash
-npm run akademie:videos                        # alle sieben (rund 15 Minuten)
+npm run akademie:videos                        # alle acht (rund 25 Minuten)
 npm run akademie:videos -- vertrag grenzen     # nur diese
 npm run akademie:videos -- vertrag --stills    # je Szene ein Standbild -> video/akademie/out/vertrag/stills
 ```
@@ -95,6 +95,14 @@ ARTS["auftreten-abstand"] = function (S, L) {
   Unterschrift, Papier, Hund und mehr (`sound.ts`). Viele Bausteine (`house.ring`, `S.stamp`,
   `K.check`, `walk`) bringen ihren Ton schon mit.
 - `ctx.red` ist gesetzt, wenn die Szene im Video der roten Linien läuft (roter Hintergrund).
+- **Beispielsätze:** Eine Regel kann einen Beispielsatz in „…“ haben (`quote` in `content.ts`). Das
+  Video spricht ihn als eigenen Absatz nach der Regel („Zum Beispiel: …“). Platzhalter wie `[Name]`
+  und `[PLZ]` füllt `PLACEHOLDERS` in `script.ts` (Tom, 24116), die App zeigt sie als Plakette. Im
+  Bild sagt ihn eine Figur: `A.pitch.speech(S, layer, { x, y, who })` in `js/arts/pitch.js` zeigt
+  den Absatz in Sprechblasen, deren Wörter mitlaufen, sobald sie gesprochen sind.
+- **Pitch-Video** (`js/arts/pitch.js`, `pitch-regeln.js`): Tom zeigt den Pitch, weil die
+  Sprecherstimme männlich ist. `A.pitch.steps` zeichnet oben die Leiste der fünf Schritte,
+  `A.pitch.objection` baut einen Einwand als kurzen Wortwechsel an der Tür.
 
 Prüfen: `npm run akademie:videos -- <modul> --stills` legt je Szene ein Standbild ab.
 `npm test` meldet Szenen ohne Bild oder mit einem Namen, den es nicht gibt.

@@ -195,7 +195,7 @@ export default async function ProfileHubPage() {
       </ul>
 
       <p className="list-footer text-center">
-        Carlsson Sales · {user.email}
+        CarlssonSales · {user.email}
       </p>
     </div>
   );

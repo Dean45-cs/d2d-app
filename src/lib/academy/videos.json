@@ -4,7 +4,7 @@
     "src": "/akademie/rote-linien.mp4",
     "poster": "/akademie/rote-linien.jpg",
     "captions": "/akademie/rote-linien.vtt",
-    "duration": 76.1,
+    "duration": 77.7,
     "chapters": [
       {
         "t": 0,
@@ -15,14 +15,14 @@
         "title": "Die Linien"
       }
     ],
-    "script": "d2f837e77a5b0540"
+    "script": "c0981e378f12af4d"
   },
   "auftreten": {
     "title": "Auftreten & erster Eindruck",
     "src": "/akademie/auftreten.mp4",
     "poster": "/akademie/auftreten.jpg",
     "captions": "/akademie/auftreten.vtt",
-    "duration": 193.9,
+    "duration": 194.7,
     "chapters": [
       {
         "t": 0,
@@ -41,108 +41,116 @@
         "title": "Wann und wo du klingelst"
       },
       {
-        "t": 163.6,
+        "t": 163.5,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "486971b1d0032cf3"
+    "script": "e4421b203ed26ac3"
+  },
+  "pitch": {
+    "title": "Der Haustür-Pitch",
+    "src": "/akademie/pitch.mp4",
+    "poster": "/akademie/pitch.jpg",
+    "captions": "/akademie/pitch.vtt",
+    "duration": 627.3,
+    "chapters": [
+      {
+        "t": 0,
+        "title": "Einstieg"
+      },
+      {
+        "t": 10.5,
+        "title": "Ziel und Haltung"
+      },
+      {
+        "t": 69,
+        "title": "Der Pitch in 5 Schritten"
+      },
+      {
+        "t": 245.6,
+        "title": "Die 8 Bausteine"
+      },
+      {
+        "t": 363,
+        "title": "Einwände"
+      },
+      {
+        "t": 469.3,
+        "title": "Rote Linien beim Pitch"
+      },
+      {
+        "t": 593.2,
+        "title": "Das Wichtigste"
+      }
+    ],
+    "script": "42ce9d62ad501721"
   },
   "ehrlichkeit": {
     "title": "Ehrlich verkaufen",
     "src": "/akademie/ehrlichkeit.mp4",
     "poster": "/akademie/ehrlichkeit.jpg",
     "captions": "/akademie/ehrlichkeit.vtt",
-    "duration": 183.1,
+    "duration": 188,
     "chapters": [
       {
         "t": 0,
         "title": "Einstieg"
       },
       {
-        "t": 11.4,
+        "t": 11,
         "title": "Wer du bist"
       },
       {
-        "t": 80.1,
+        "t": 84.9,
         "title": "Was du versprichst"
       },
       {
-        "t": 121.6,
+        "t": 126.4,
         "title": "Fragen ehrlich beantworten"
       },
       {
-        "t": 155.4,
+        "t": 160.3,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "8ddd9fa1c1a9ce7b"
+    "script": "0430fe248df31241"
   },
   "grenzen": {
     "title": "Grenzen an der Tür",
     "src": "/akademie/grenzen.mp4",
     "poster": "/akademie/grenzen.jpg",
     "captions": "/akademie/grenzen.vtt",
-    "duration": 187.4,
+    "duration": 187.3,
     "chapters": [
       {
         "t": 0,
         "title": "Einstieg"
       },
       {
-        "t": 9.2,
+        "t": 9.1,
         "title": "Nein heißt Nein"
       },
       {
-        "t": 54.4,
+        "t": 54.3,
         "title": "Wo du nicht klingelst"
       },
       {
-        "t": 90.8,
+        "t": 90.7,
         "title": "Mit wem du keinen Vertrag machst"
       },
       {
-        "t": 161.2,
+        "t": 161.1,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "24c1e7807ff35451"
+    "script": "82305c127d276e0e"
   },
   "vertrag": {
     "title": "Vertrag & Widerruf",
     "src": "/akademie/vertrag.mp4",
     "poster": "/akademie/vertrag.jpg",
     "captions": "/akademie/vertrag.vtt",
-    "duration": 203.3,
-    "chapters": [
-      {
-        "t": 0,
-        "title": "Einstieg"
-      },
-      {
-        "t": 10.6,
-        "title": "Den Tarif vollständig erklären"
-      },
-      {
-        "t": 51.8,
-        "title": "Das Widerrufsrecht"
-      },
-      {
-        "t": 116.6,
-        "title": "Unterlagen und Wechsel"
-      },
-      {
-        "t": 173.5,
-        "title": "Das Wichtigste"
-      }
-    ],
-    "script": "5344940cf6069d1b"
-  },
-  "datenschutz": {
-    "title": "Datenschutz & Kontakt",
-    "src": "/akademie/datenschutz.mp4",
-    "poster": "/akademie/datenschutz.jpg",
-    "captions": "/akademie/datenschutz.vtt",
-    "duration": 144.5,
+    "duration": 203.1,
     "chapters": [
       {
         "t": 0,
@@ -150,47 +158,77 @@
       },
       {
         "t": 10.4,
-        "title": "Nur was nötig ist"
+        "title": "Den Tarif vollständig erklären"
       },
       {
-        "t": 53.4,
-        "title": "Kontakt nach dem Besuch"
+        "t": 51.7,
+        "title": "Das Widerrufsrecht"
       },
       {
-        "t": 119.7,
+        "t": 116.4,
+        "title": "Unterlagen und Wechsel"
+      },
+      {
+        "t": 173.4,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "ba1faf3d5f325411"
+    "script": "f7546d8631d2f80f"
   },
-  "sicherheit": {
-    "title": "Sicherheit & Konflikte",
-    "src": "/akademie/sicherheit.mp4",
-    "poster": "/akademie/sicherheit.jpg",
-    "captions": "/akademie/sicherheit.vtt",
-    "duration": 171,
+  "datenschutz": {
+    "title": "Datenschutz & Kontakt",
+    "src": "/akademie/datenschutz.mp4",
+    "poster": "/akademie/datenschutz.jpg",
+    "captions": "/akademie/datenschutz.vtt",
+    "duration": 144.7,
     "chapters": [
       {
         "t": 0,
         "title": "Einstieg"
       },
       {
-        "t": 9.6,
-        "title": "Deine Sicherheit geht vor"
+        "t": 10.6,
+        "title": "Nur was nötig ist"
       },
       {
-        "t": 47.4,
-        "title": "Schwierige Gespräche"
+        "t": 53.6,
+        "title": "Kontakt nach dem Besuch"
       },
       {
-        "t": 105.9,
-        "title": "Beschwerden und Vorfälle"
-      },
-      {
-        "t": 146.7,
+        "t": 119.8,
         "title": "Das Wichtigste"
       }
     ],
-    "script": "e3bf0c84fb0f6b48"
+    "script": "9a78cf8b9028e448"
+  },
+  "sicherheit": {
+    "title": "Sicherheit & Konflikte",
+    "src": "/akademie/sicherheit.mp4",
+    "poster": "/akademie/sicherheit.jpg",
+    "captions": "/akademie/sicherheit.vtt",
+    "duration": 170.5,
+    "chapters": [
+      {
+        "t": 0,
+        "title": "Einstieg"
+      },
+      {
+        "t": 9.2,
+        "title": "Deine Sicherheit geht vor"
+      },
+      {
+        "t": 46.9,
+        "title": "Schwierige Gespräche"
+      },
+      {
+        "t": 105.4,
+        "title": "Beschwerden und Vorfälle"
+      },
+      {
+        "t": 146.2,
+        "title": "Das Wichtigste"
+      }
+    ],
+    "script": "b6e0706e2b40b7bb"
   }
 }

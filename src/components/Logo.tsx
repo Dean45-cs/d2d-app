@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 /*
- * Carlsson Sales - Bildmarke und Schriftzug.
+ * CarlssonSales - Bildmarke und Schriftzug.
  *
  * Die Marke ist ein offener Ring: ein "C", das zugleich ein Fortschrittsring
  * ist, und in seiner Oeffnung der Punkt, der ihn gleich schliesst - Energie,
@@ -32,7 +32,7 @@ export function LogoMark({ size = 32, className = "" }: { size?: number; classNa
       viewBox="0 0 100 100"
       className={`shrink-0 ${className}`}
       role="img"
-      aria-label="Carlsson Sales"
+      aria-label="CarlssonSales"
     >
       <defs>
         <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
@@ -91,7 +91,7 @@ export function Logo({ size = 32, className = "" }: { size?: number; className?:
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark size={size} />
       <span className="whitespace-nowrap text-headline">
-        Carlsson <span className="font-normal text-ink-2">Sales</span>
+        Carlsson<span className="font-normal text-ink-2">Sales</span>
       </span>
     </span>
   );

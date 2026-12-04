@@ -1,4 +1,4 @@
-# Carlsson Sales – Vertriebs-App für Strom & Gas an der Haustür
+# CarlssonSales – Vertriebs-App für Strom & Gas an der Haustür
 
 Eine Web-App für Door-to-Door-Teams im Energievertrieb:
 
@@ -680,11 +680,13 @@ transaktionale Speicherung und Offline-Wiederholungen mit isolierten Testdatenba
 ## Akademie
 
 Unter **Profil › Akademie** (`/akademie`, ab dem iPad in der Seitenleiste) lernt das Team die
-Verhaltensstandards an der Haustür – sechs Module mit je einem **Erklärvideo** und einem Quiz:
+Verhaltensstandards an der Haustür und unseren Pitch – sieben Module mit je einem **Erklärvideo**
+und einem Quiz:
 
 | Modul | Worum es geht |
 |---|---|
-| Auftreten & erster Eindruck | Vorstellen mit Ausweis, Abstand, Wohnung nur auf Einladung, Klingelzeiten, eigenes Gebiet, Papiere |
+| Auftreten & erster Eindruck | Vorstellen mit Vornamen und Ausweis, Abstand, Wohnung nur auf Einladung, Klingelzeiten, eigenes Gebiet, Papiere |
+| Der Haustür-Pitch | Nach dem Leitfaden „Haustür-Pitch Strom“: Ziel, 5 Schritte mit Beispielsätzen, 8 Bausteine, Einwände, rote Linien beim Pitch – dazu die Übung „Bausteine zuordnen“ |
 | Ehrlich verkaufen | Keine falsche Identität („von den Stadtwerken“), keine erfundenen Pflichten, ehrliche Zahlen, keine erschlichene Unterschrift |
 | Grenzen an der Tür | Nein heißt Nein, Schilder an Tür und Haus, Minderjährige, Überforderte, nur der Vertragspartner unterschreibt |
 | Vertrag & Widerruf | Tarif vollständig erklären, 14 Tage Widerrufsrecht mit Formular, Unterlagen, Wechsel, kein Bargeld |
@@ -695,21 +697,25 @@ Jede Regel ist markiert: **Gesetz** mit Fundstelle (etwa „§ 123 StGB“) oder
 eigener Standard. Beispiele zeigen „So nicht“ und „So geht’s“. Auf der Startseite der Akademie
 stehen zehn **rote Linien**, die immer gelten.
 
-**Videos statt Lesen:** Jedes Modul beginnt mit einem Erklärvideo von drei bis fünf Minuten,
-die roten Linien haben ein eigenes. Wer die Videos schaut, hat alles Wichtige: Jede Regel,
+**Videos statt Lesen:** Jedes Modul beginnt mit einem Erklärvideo von drei bis fünf Minuten (der
+Pitch mit rund zehn), die roten Linien haben ein eigenes. Wer die Videos schaut, hat alles Wichtige: Jede Regel,
 jedes Beispiel und „Das Wichtigste“ kommen darin vor (ein Test prüft das). Eine Sprecherstimme
 erklärt, und zu jeder Regel läuft eine eigene animierte Szene: Lena klingelt, die Tür geht auf,
 die Kundschaft reagiert, „So nicht“ wird abgestempelt, „So geht’s“ bekommt den Haken – mit
 Geräuschen und genau in dem Moment, in dem das Wort fällt. Die Schrift daneben fasst zusammen,
-Untertitel sind an (zum Schauen ohne Ton), Kapitelmarken springen zu den Lektionen. Darunter stehen das Wichtigste in drei Sätzen, alles
-zum Nachlesen (eingeklappt) und das Quiz. Die Videos entstehen aus denselben Inhalten wie der
+Untertitel sind an (zum Schauen ohne Ton), Kapitelmarken springen zu den Lektionen. Im Pitch-Video
+zeigt Tom den Pitch an der Tür: Seine Sprechblasen laufen Wort für Wort mit, oben zeigt eine Leiste
+die fünf Schritte samt Sprechzeit. Darunter stehen das Wichtigste in drei Sätzen, beim Pitch eine
+**Übung** (die fünf Schritte in die richtige Reihenfolge tippen, Sätze ihren Bausteinen zuordnen –
+zählt nicht zum Bestehen), alles zum Nachlesen (eingeklappt) und das Quiz. Beispielsätze stehen
+dort mit Platzhaltern wie `[Name]`. Die Videos entstehen aus denselben Inhalten wie der
 Text – wie, steht in [video/akademie/README.md](video/akademie/README.md).
 
 Das Quiz zeigt eine Frage nach der anderen, die Antworten jedes Mal in neuer Reihenfolge. Nach jedem
 Tipp kommt die Erklärung vom Server: Der Browser kennt die Lösungen vorher nicht, und gewertet wird
 der ganze Durchgang erst dort. Bestanden ist ein Modul ab **80 %** – bei sechs Fragen ist ein Fehler
 erlaubt. Wiederholen geht jederzeit; ein schlechterer Durchgang nimmt ein Bestehen nicht zurück.
-Das Profil zeigt den Stand („3/6“).
+Das Profil zeigt den Stand („3/7“).
 
 Wer die **Teamauswertung** sehen darf, findet oben rechts den **Stand des Teams**
 (`/akademie/team`): je Modul, wie viele es bestanden haben, und je Person, was noch offen ist –

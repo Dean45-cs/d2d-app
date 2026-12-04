@@ -59,9 +59,9 @@
     E.svg("path", { d: "M200 238L236 272L262 238Z", fill: "#ffffff" }, box);
     S.show(ba, S.t(0.3), "pop");
     var rows = [
-      { icon: "person", text: "Lena Schmidt", cue: "Nachnamen", f: 0.2 },
-      { icon: "badge", text: "Carlsson Sales", cue: "Firma", f: 0.45 },
-      { icon: "bolt", text: "Strom & Gas", cue: "Strom und Gas", f: 0.8, extra: "flame" },
+      { icon: "person", text: "Lena", cue: "Vornamen", f: 0.2 },
+      { icon: "badge", text: "CarlssonSales", cue: "CarlssonSales", f: 0.4 },
+      { icon: "bolt", text: "„wegen Strom“", cue: "wegen Strom", f: 0.65 },
     ];
     rows.forEach(function (row, i) {
       var g = E.g(box);
@@ -75,8 +75,13 @@
       K.txt(g, row.extra ? 122 : 68, 32, row.text, 30, 800, C.ink);
       S.show(ra, S.cue(row.cue, row.f), "left");
     });
-    guest.mood("happy", S.cue("Strom und Gas", 0.85));
-    guest.nod(S.cue("Strom und Gas", 0.85) + 0.3);
+    guest.mood("happy", S.cue("wegen Strom", 0.7));
+    guest.nod(S.cue("wegen Strom", 0.7) + 0.3);
+    // Den vollen Namen zeigt der Ausweis.
+    var id = S.cue("Ausweis", 0.88);
+    var card = K.idCard(S, L.front, { x: 812, y: 118, scale: 0.5, r: 6 });
+    S.show(card, id - 0.2, "pop");
+    lena.arm("R", -100, id - 0.3, 0.4).arm("R", -8, id + 1, 0.4, "inOut");
   };
 
   /** Auftreten: Sonnenbrille ab, Kopfhoerer raus, Handy weg - Liste hakt sich ab. */

@@ -247,8 +247,10 @@
     how = how || "pop";
     a.base.o = 0;
     if (how === "pop") {
-      a.base.s = 0.4;
-      a.to("o", 1, t0, 0.16, "linear").to("s", 1, t0, dur || 0.55, "back");
+      // Federnd auf die eigene Groesse (ein verkleinerter Ausweis bleibt klein).
+      var size = a.base.s === undefined ? 1 : a.base.s;
+      a.base.s = size * 0.4;
+      a.to("o", 1, t0, 0.16, "linear").to("s", size, t0, dur || 0.55, "back");
       this.sound("pop", t0, 0.6);
     } else if (how === "rise") {
       var y = a.base.y;
@@ -304,6 +306,8 @@
     path.setAttribute("stroke-dasharray", length.toFixed(1));
     a.paint = function (st) {
       path.setAttribute("stroke-dashoffset", (length * (1 - clamp(st.d))).toFixed(1));
+      // Vor dem Zeichnen ganz weg - sonst zeigt eine runde Linienkappe schon einen Punkt.
+      path.style.visibility = st.d <= 0.001 ? "hidden" : "";
     };
     a.to("d", 1, t0, dur || 0.6, ease || "inOut");
     return a;

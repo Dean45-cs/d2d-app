@@ -1,4 +1,4 @@
-# Carlsson Sales · Gestaltungssystem
+# CarlssonSales · Gestaltungssystem
 
 Dieses Dokument ist die Quelle der Wahrheit für das Aussehen der App. Tokens
 stehen in `src/app/brand.css` (Marke: Akzent, Signale, Datenfarben) und
@@ -410,11 +410,11 @@ Alle in `src/components/`. Stil per Klassen aus `globals.css` (`@layer component
 
 ## 7. Marke
 
-„Carlsson Sales“: Zeichen = offener Ring (das „C“, als Fortschrittsring) mit
+„CarlssonSales“: Zeichen = offener Ring (das „C“, als Fortschrittsring) mit
 Punkt – Tür/Ziel. Der Ring wächst von 3 Uhr bis 12 Uhr von schmal zu breit und
 läuft so auf den Punkt zu. App-Symbol: Energie-Grün mit Licht von oben links,
 feiner Lichtkante, heller Marke mit weichem Schatten und leicht leuchtendem
-Punkt. Wortmarke in der Systemschrift, „Carlsson“ fett, „Sales“ normal.
+Punkt. Wortmarke „CarlssonSales“ in einem Wort, in der Systemschrift: „Carlsson“ fett, „Sales“ normal.
 Seiten vor der App (Anmelden, Einladung, Nicht gefunden) liegen auf
 `.brand-backdrop` – dem ruhigen Grund, ohne Licht und Verlauf; die Bildmarke ist
 dort die einzige Farbe und wirft einen weichen, neutralen Schatten wie ein

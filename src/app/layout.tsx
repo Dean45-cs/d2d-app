@@ -7,10 +7,10 @@ import { PREFS_SCRIPT } from "@/lib/preferences";
 import { PrefsSync } from "@/components/PrefsSync";
 
 export const metadata: Metadata = {
-  title: { default: "Carlsson Sales", template: "%s · Carlsson Sales" },
+  title: { default: "CarlssonSales", template: "%s · CarlssonSales" },
   description: "Gebiete, Türerfassung und Energiepreise für den Haustürvertrieb von Strom und Gas.",
   manifest: "/manifest.webmanifest",
-  applicationName: "Carlsson Sales",
+  applicationName: "CarlssonSales",
   icons: {
     icon: [
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },

@@ -64,8 +64,8 @@
    *  Absatz 0: die Lage (Tuer geht auf, Kunde sagt etwas)
    *  Absatz 1: "So nicht" - Lenas Blase rot, Stempel, Kunde verstimmt
    *  Absatz 2: "So geht's" - Lenas Blase gruen, Haken, Kunde zufrieden
-   * cfg: { who, situationAction (statt Sprechblase), wrongAction, rightAction,
-   *        leave (Lena geht am Ende), shout (Kunde schimpft) }
+   * cfg: { who, vp (Berater, Standard "lena"), situationAction (statt Sprechblase),
+   *        wrongAction, rightAction, leave (Lena geht am Ende), shout (Kunde schimpft) }
    */
   A.dialog = function (S, L, ctx, cfg) {
     var v = ctx.visual;
@@ -74,7 +74,7 @@
     var house = K.house(S, L.mid, { x: 1250, number: cfg.number || "7", names: cfg.names || ["Weber", "Yilmaz", "Krause"], mailbox: false });
     var guest = K.person(S, house.inside, cfg.who || "kundin", { x: 1250, y: 560, scale: 0.94, face: -1 });
     guest.root.base.o = 0;
-    var lena = K.person(S, L.chars, "lena", { x: 420, y: 606, face: 1 });
+    var lena = K.person(S, L.chars, cfg.vp || "lena", { x: 420, y: 606, face: 1 });
     var b0 = S.beat(0);
     var b1 = S.beat(1);
     var b2 = S.beat(2);
@@ -168,7 +168,7 @@
     var fill = S.actor(fillG, { sx: 0.33 });
     fill.to("sx", 0.5, S.f(0.45), 0.6);
     E.text(scr, 18, 96, 236, 120, "Wie stellst du dich an der Tür richtig vor?", "font:800 19px/1.3 Inter,sans-serif;color:" + C.ink);
-    var opts = ["Nur mit dem Vornamen", "Name, Firma und Anliegen – mit Ausweis", "Erst nach der Stromrechnung fragen"];
+    var opts = ["„Entschuldigung, dass ich störe …“", "Vorname, CarlssonSales und Anliegen – mit Ausweis", "Erst nach der Stromrechnung fragen"];
     var rows = opts.map(function (o, i) {
       var g = E.g(scr);
       var a = S.actor(g, { x: 18, y: 196 + i * 86 });

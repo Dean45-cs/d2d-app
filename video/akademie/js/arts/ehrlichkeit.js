@@ -14,7 +14,7 @@
     K.house(S, L.mid, { x: 780, open: true });
     var lena = K.person(S, L.chars, "lena", { x: 330, y: 606, face: 1, mood: "happy" });
     S.show(lena.root, S.t(0.1), "fade");
-    var b = K.bubble(S, L.front, { x: 330, y: 236, w: 300, text: "Ich bin von Carlsson Sales.", side: "right", tone: "green" });
+    var b = K.bubble(S, L.front, { x: 330, y: 236, w: 300, text: "Ich bin von CarlssonSales.", side: "right", tone: "green" });
     S.show(b, S.t(1.2), "pop");
     lena.talk(S.t(1.2), 1.6);
     var card = K.idCard(S, L.front, { x: 790, y: 130, scale: 0.46, r: 6 });
@@ -30,27 +30,27 @@
       { icon: "bolt", label: "Grundversorger", cue: "Grundversorger" },
       { icon: "plug", label: "Netzbetreiber", cue: "Netzbetreiber" },
       { icon: "eye", label: "Zählerableser", cue: "Zählerableser" },
+      { icon: "people", label: "Verbraucher\u00adzentrale", cue: "Verbraucherzentrale" },
       { icon: "shield", label: "Behörde", cue: "Behörde" },
     ];
     roles.forEach(function (r, i) {
-      var x = 120 + i * 180;
-      var tk = K.token(S, L.mid, r.icon, { x: x, y: 150, r: 56, label: r.label });
+      var tk = K.token(S, L.mid, r.icon, { x: 470 + (i % 3) * 170, y: 110 + Math.floor(i / 3) * 190, r: 52, label: r.label });
       S.show(tk, S.t(0.3 + i * 0.1), "pop");
-      K.forbid(S, L.front, tk, S.cue(r.cue, 0.1 + i * 0.12));
+      K.forbid(S, L.front, tk, S.cue(r.cue, 0.1 + i * 0.1));
     });
-    var lena = K.person(S, L.chars, "lena", { x: 200, y: 660, scale: 0.85, face: 1 });
+    var lena = K.person(S, L.chars, "lena", { x: 170, y: 640, scale: 0.85, face: 1 });
     S.show(lena.root, S.t(0.2), "rise");
     var hint = S.cue("Zählers", 0.6);
-    var b = K.bubble(S, L.front, { x: 260, y: 430, w: 380, text: "„Ich komme wegen Ihres Zählers …“", side: "right", tone: "red" });
+    var b = K.bubble(S, L.front, { x: 220, y: 380, w: 220, text: "„Ich komme wegen Ihres Zählers …“", side: "right", tone: "red", size: 21 });
     S.show(b, hint - 0.4, "pop");
-    K.cross(S, L.top, 650, 380, hint + 0.4, 30);
-    var card = K.idCard(S, L.front, { x: 760, y: 470, scale: 0.55, r: -4 });
-    var real = S.f(0.88);
+    K.cross(S, L.top, 166, 258, hint + 0.4, 24);
+    var card = K.idCard(S, L.front, { x: 760, y: 530, scale: 0.5, r: -4 });
+    var real = S.f(0.9);
     S.show(card, real, "pop");
-    K.check(S, L.top, 860, 410, real + 0.4, 30);
+    K.check(S, L.top, 860, 478, real + 0.4, 26);
   };
 
-  /** Wer du bist und von wem der Tarif ist: Lena - Carlsson Sales - Anbieter. */
+  /** Wer du bist und von wem der Tarif ist: Lena - CarlssonSales - Anbieter. */
   ARTS["ehrlich-partner"] = function (S, L) {
     K.backdrop(S, L.bg, "plain");
     var lena = K.person(S, L.chars, "lena", { x: 140, y: 600, scale: 0.8, face: 1, mood: "happy" });
@@ -66,14 +66,17 @@
       S.show(a, at, "pop");
       return a;
     }
-    var t1 = S.cue("Carlsson Sales", 0.3);
+    var t1 = S.cue("CarlssonSales", 0.3);
     var t2 = S.cue("Anbieter", 0.75);
-    node(400, 220, "badge", "Carlsson Sales", "Vertriebspartner", C.green, t1);
+    node(400, 220, "badge", "CarlssonSales", "Vertriebspartner", C.green, t1);
     K.arrow(S, L.front, 400, 320, 690, 330, t2 - 0.5, { bend: 70 });
-    var lbl = K.label(S, L.top, "vermittelt den Tarif", { x: 545, y: 430, tone: "white", size: 18 });
+    var lbl = K.label(S, L.top, "am Tisch, vor der Unterschrift", { x: 545, y: 430, tone: "white", size: 18 });
     S.show(lbl, t2 - 0.2, "rise");
-    node(730, 220, "bolt", "Anbieter", "von dem der Tarif ist", "#e08a2b", t2);
+    node(730, 220, "bolt", "Anbieter", "nennst du am Tisch", "#e08a2b", t2);
     K.check(S, L.top, 860, 120, t2 + 0.6, 30);
+    var door = S.cue("an der Tür", 0.9);
+    var no = K.label(S, L.top, "An der Tür: keine Anbieternamen", { x: 560, y: 540, tone: "red", size: 20 });
+    S.show(no, door - 0.2, "rise");
   };
 
   /** Erfundene Pflichten: Stempel "FALSCH". */

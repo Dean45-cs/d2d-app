@@ -29,6 +29,11 @@ export type Rule =
       basis: RuleBasis;
       /** Fundstelle, nur bei Gesetz - etwa "§ 312g BGB". */
       ref?: string;
+      /**
+       * Beispielsatz dazu, in „…“. Platzhalter in eckigen Klammern ([Name],
+       * [PLZ]) zeigt die App als Plakette; das Video setzt Beispiele ein.
+       */
+      quote?: string;
       /** Bild im Erklaervideo (video/akademie/js/arts). */
       art?: string;
     }
@@ -38,6 +43,7 @@ export type Rule =
       text: string;
       basis?: RuleBasis;
       ref?: string;
+      quote?: string;
       art?: string;
     };
 
@@ -68,8 +74,22 @@ export interface Question {
   explanation: string;
 }
 
-/** Zeichen je Modul (src/components/academy/ModuleIcon.tsx). */
-export type ModuleIcon = "person" | "chat" | "ban" | "pencil" | "key" | "shield";
+/** Zeichen je Modul (MODULE_ICONS in src/components/academy/parts.tsx). */
+export type ModuleIcon = "person" | "door" | "chat" | "ban" | "pencil" | "key" | "shield";
+
+/**
+ * Uebung "Bausteine zuordnen" (Pitch): die Schritte in die richtige
+ * Reihenfolge bringen und Saetze ihrem Baustein zuordnen. Reine Uebung im
+ * Browser - sie zaehlt nicht zum Bestehen, das tut nur das Quiz.
+ */
+export interface Practice {
+  /** Die Schritte in ihrer Reihenfolge, je mit einer Zeile aus dem Beispiel. */
+  steps: Array<{ name: string; seconds: number; line: string }>;
+  /** Die Bausteine mit ihrer Bedeutung. */
+  blocks: Array<{ name: string; meaning: string }>;
+  /** Saetze aus dem Pitch: welcher Baustein (Index in blocks) und warum. */
+  snippets: Array<{ text: string; block: number; why: string }>;
+}
 
 /** Die Symboltoene aus brand.css (wie SymbolTone in components/ui.tsx). */
 export type ModuleTone = "blue" | "indigo" | "purple" | "magenta" | "teal" | "slate" | "brown";
@@ -88,6 +108,8 @@ export interface AcademyModule {
   keyPoints: string[];
   lessons: Lesson[];
   quiz: Question[];
+  /** Uebung unter dem Video (nur einzelne Module). */
+  practice?: Practice;
 }
 
 /** Ab so viel Prozent richtiger Antworten ist ein Modul bestanden. */
@@ -95,7 +117,12 @@ export const PASS_PERCENT = 80;
 
 /** Was immer gilt - auf der Startseite der Akademie. */
 export const RED_LINES: Array<{ text: string; basis: RuleBasis; ref?: string; art?: string }> = [
-  { art: "ehrlich-identitaet", text: "Nie als Stadtwerke, Grundversorger, Netzbetreiber oder Behörde auftreten.", basis: "law", ref: "§ 5 UWG" },
+  {
+    art: "ehrlich-identitaet",
+    text: "Nie als Stadtwerke, Grundversorger, Netzbetreiber, Verbraucherzentrale oder Behörde auftreten.",
+    basis: "law",
+    ref: "§ 5 UWG",
+  },
   { art: "auftreten-gehen", text: "Wer gehen soll, geht sofort. Ein Nein ist ein Nein.", basis: "law", ref: "§ 123 StGB" },
   {
     art: "grenzen-ueberfordert",
@@ -115,14 +142,15 @@ export const RED_LINES: Array<{ text: string; basis: RuleBasis; ref?: string; ar
 export const ACADEMY_MODULES: AcademyModule[] = [
   {
     id: "auftreten",
-    version: 1,
+    // 2: Vorstellung mit Vornamen wie im Leitfaden „Haustür-Pitch Strom“.
+    version: 2,
     title: "Auftreten & erster Eindruck",
     summary: "Wie du dich vorstellst, wann du klingelst und wo die Tür zur Grenze wird.",
     minutes: 6,
     icon: "person",
     tone: "blue",
     keyPoints: [
-      "Ausweis zeigen, Namen und Firma nennen, das Anliegen sagen.",
+      "Ausweis zeigen, Vornamen und CarlssonSales nennen, das Anliegen sagen.",
       "Abstand halten: hinein nur auf Einladung, hinaus sofort, wenn du gehen sollst.",
       "Geklingelt wird Mo–Sa von 10 bis 20 Uhr, nie an Sonn- und Feiertagen – und nur im eigenen Gebiet.",
     ],
@@ -135,7 +163,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
           {
             kind: "do", art: "auftreten-vorstellen",
             basis: "house",
-            text: "Stell dich mit Vor- und Nachnamen und dem Namen der Firma vor – und sag gleich, worum es geht: Strom und Gas.",
+            text: "Stell dich mit deinem Vornamen und CarlssonSales vor und sag gleich, worum es geht – etwa „wegen Strom“. Den vollen Namen zeigt dein Ausweis.",
           },
           { kind: "do", art: "auftreten-outfit", basis: "house", text: "Ordentliche Kleidung. Sonnenbrille ab, Kopfhörer raus, Handy in die Tasche." },
           { kind: "dont", art: "auftreten-nogo-food", basis: "house", text: "Nicht rauchen, nicht essen, kein Kaugummi an der Tür." },
@@ -146,7 +174,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
           situation: "Die Tür geht auf.",
           wrong: "„Hi, haben Sie kurz Zeit? Geht ganz schnell.“",
           right:
-            "„Guten Tag, mein Name ist Lena Schmidt von Carlsson Sales – hier ist mein Ausweis. Ich bin heute in Ihrer Straße unterwegs und zeige den Nachbarn, ob sie bei Strom und Gas sparen können.“",
+            "„Moin! Lena von CarlssonSales – hier ist mein Ausweis. Wir sind gerade einmal in der ganzen Postleitzahl 24116 unterwegs, wegen Strom.“",
         },
       },
       {
@@ -199,13 +227,13 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         id: "auftreten-vorstellen",
         text: "Wie stellst du dich an der Tür richtig vor?",
         options: [
-          "Nur mit dem Vornamen – das wirkt persönlicher.",
-          "Mit Vor- und Nachnamen, Firma und Anliegen – den Ausweis in der Hand.",
+          "Mit „Entschuldigung, dass ich störe – hätten Sie kurz Zeit?“ – das wirkt höflich.",
+          "Mit Vornamen und CarlssonSales, dazu gleich das Anliegen – den Ausweis in der Hand.",
           "Gar nicht – erst einmal fragen, wie hoch die Stromrechnung ist.",
         ],
         answer: 1,
         explanation:
-          "Name, Firma und Anliegen gleich zu Beginn schaffen Vertrauen. Wer verschweigt, wer er ist, wirkt unseriös – und erweckt schnell den Eindruck, von einem anderen Unternehmen zu kommen.",
+          "Vorname, Firma und Anliegen gleich zu Beginn schaffen Vertrauen, den vollen Namen zeigt dein Ausweis. Wer verschweigt, wer er ist, wirkt unseriös. „Entschuldigung“ und „Hätten Sie kurz Zeit?“ machen den Besuch zur großen Sache und laden zum Nein ein.",
       },
       {
         id: "auftreten-sonntag",
@@ -270,8 +298,412 @@ export const ACADEMY_MODULES: AcademyModule[] = [
     ],
   },
   {
-    id: "ehrlichkeit",
+    /*
+     * Nach dem Schulungsleitfaden „Haustür-Pitch Strom“ (CarlssonSales UG,
+     * Version 1.0 vom 29.11.2026, verantwortlich Kevin Carlsson). Beispielsätze
+     * wörtlich aus dem Leitfaden; „Mitmachen ist freiwillig“ ist ergänzt.
+     */
+    id: "pitch",
     version: 1,
+    title: "Der Haustür-Pitch",
+    summary: "Dein Einstieg an der Tür: 5 Schritte, 8 Bausteine, knapp eine Minute – und keine einzige Frage.",
+    minutes: 12,
+    icon: "door",
+    tone: "slate",
+    keyPoints: [
+      "Der Pitch verkauft noch nichts: Der Kunde holt seinen Jahresbericht, und ihr setzt euch zusammen hin.",
+      "Einstieg, Thema, Vorteil, eine Vorwegnahme, Aufforderung – als Aussagen und in deinen eigenen Worten.",
+      "Die roten Linien gelten ohne Ausnahme: sagen, wer ihr seid, nur was stimmt, kein Druck – Anbieter und Widerruf am Tisch.",
+    ],
+    lessons: [
+      {
+        title: "Ziel und Haltung",
+        text: "Der Pitch verkauft noch nichts. Er soll dich reinbringen und den Kunden dazu bringen, seinen Jahresbericht vom Grundversorger zu holen. Präsentation und Abschluss kommen danach – am Tisch.",
+        rules: [
+          {
+            kind: "info", art: "pitch-ziel",
+            text: "Der Weg: klingeln und pitchen, den Jahresbericht holen lassen, reinkommen und hinsetzen. Für die Präsentation am Tisch und den Abschluss mit Belehrung gibt es einen eigenen Leitfaden.",
+          },
+          {
+            kind: "do", art: "pitch-leitfaden",
+            basis: "house",
+            text: "Leitfaden, kein Skript: Die 8 Bausteine und ihre Reihenfolge sind für alle fest. Wortwahl, Ton, Tempo und Humor sind deine – übernimm die Bausteine, nicht die Wörter.",
+          },
+          {
+            kind: "info", art: "pitch-auswendig",
+            text: "Kunden merken sofort, ob jemand etwas auswendig aufsagt oder wirklich mit ihnen spricht. Darum ist dein eigener Style so wichtig.",
+          },
+          {
+            kind: "dont", art: "pitch-keine-namen",
+            basis: "house",
+            text: "An der Tür fallen keine Anbieternamen, auch nicht die Stadtwerke. Und du redest nicht offen über Wechsel oder Kündigung – das klingt an der Tür nach Vertrag und Risiko.",
+          },
+        ],
+      },
+      {
+        title: "Der Pitch in 5 Schritten",
+        text: "So kann der Pitch klingen: knapp eine Minute, ruhig, selbstverständlich und ohne eine einzige Frage. Sag es in deinen eigenen Worten – Reihenfolge und Bausteine bleiben, die Formulierungen sind deine.",
+        rules: [
+          {
+            kind: "do", art: "pitch-einstieg",
+            basis: "house",
+            text: "Schritt 1, Einstieg, rund 10 Sekunden: dein Vorname, CarlssonSales, die Postleitzahl, in der ihr gerade wirklich unterwegs seid, und das Thema Strom.",
+            quote: "„Moin! [Name] von CarlssonSales. Wir sind gerade einmal in der ganzen Postleitzahl [PLZ] unterwegs, wegen Strom. Betrifft jeden hier, der noch im Grundtarif ist.“",
+          },
+          {
+            kind: "do", art: "pitch-thema",
+            basis: "house",
+            text: "Schritt 2, Thema, rund 20 Sekunden: Strompreise sind jedes Jahr Thema, viele bleiben einfach im Grundtarif – und ihr bietet hier allen gemeinsam günstigeren Ökostrom an.",
+            quote: "„Sie sehen das ja überall in den Nachrichten, Strompreise sind jedes Jahr wieder Thema. Und wer nach Kiel zieht, landet automatisch im Grundtarif, und da bleiben viele halt einfach drin. So, und wir stellen hier einmal alle kostenlos und gemeinschaftlich auf günstigeren Ökostrom um, aus 100 Prozent erneuerbaren Energien.“",
+          },
+          {
+            kind: "do", art: "pitch-vorteil",
+            basis: "house",
+            text: "Schritt 3, Vorteil, rund 12 Sekunden: genau ein Hauptvorteil. Gleicher Strom, gleiche Steckdose – es geht nur darum, wie viel man dafür zahlt.",
+            quote: "„Und das Geile an Strom ist ja: Der leuchtet nicht döller, nur weil er mehr kostet. Gleicher Strom, gleiche Steckdose, die Frage ist halt nur, wie viel man dafür zahlt.“",
+          },
+          {
+            kind: "do", art: "pitch-vorwegnahme",
+            basis: "house",
+            text: "Schritt 4, Vorwegnahme, rund 6 Sekunden: Du nimmst genau einen Einwand vorweg – dass es kompliziert ist –, mit einem Zeitrahmen, der hält.",
+            quote: "„Und das ist auch null kompliziert: Dauert keine fünf Minuten, und Papierkram haben Sie gar keinen.“",
+          },
+          {
+            kind: "do", art: "pitch-aufforderung",
+            basis: "house",
+            text: "Schritt 5, Handlungsaufforderung, rund 8 Sekunden: Der Kunde holt seinen letzten Jahresbericht vom Grundversorger.",
+            quote: "„Wenn Sie einmal kurz den letzten Jahresbericht vom Grundversorger holen, dann gucken wir da zusammen drüber, und ich zeig Ihnen das.“",
+          },
+          {
+            kind: "do", art: "pitch-hinsetzen",
+            basis: "house",
+            text: "Kommt der Kunde mit dem Papier zurück, schlägst du vor, euch hinzusetzen. Hinein gehst du nur, wenn er dich hereinbittet.",
+            quote: "„Am besten setzen wir uns kurz hin, dann sieht man's besser.“",
+          },
+          {
+            kind: "info", art: "pitch-bericht",
+            text: "Fragt der Kunde „Welcher Bericht?“, meinst du den Brief, auf dem sein Jahresverbrauch steht. So bringt er nicht den Abschlagsplan.",
+            quote: "„Der Brief, wo Ihr Jahresverbrauch draufsteht.“",
+          },
+          {
+            kind: "dont", art: "pitch-keine-frage",
+            basis: "house",
+            text: "Kein „Entschuldigung, dass ich störe“ und kein „Hätten Sie kurz Zeit?“. Beides macht den Besuch zur großen Sache und lädt zum Nein ein.",
+          },
+        ],
+        example: {
+          art: "dialog-pitch",
+          situation: "Die Tür geht auf.",
+          wrong: "„Entschuldigung, dass ich störe – hätten Sie kurz Zeit?“",
+          right:
+            "„Moin! [Name] von CarlssonSales. Wir sind gerade einmal in der ganzen Postleitzahl [PLZ] unterwegs, wegen Strom. Betrifft jeden hier, der noch im Grundtarif ist.“",
+        },
+      },
+      {
+        title: "Die 8 Bausteine",
+        text: "Jeder Satz im Pitch erfüllt einen der 8 Bausteine. Sie gehören in jeden Pitch, egal wie du ihn formulierst. Alles wird als Aussage gesagt: An der Haustür hat niemand von sich aus Interesse, und wer Fragen stellt, lässt den Kunden Gründe dagegen finden.",
+        rules: [
+          {
+            kind: "info", art: "pitch-b-social",
+            text: "Social Proof: Nicht nur dieser Kunde ist gemeint, sondern die ganze Nachbarschaft – „in der ganzen Postleitzahl“, „einmal alle … gemeinschaftlich“.",
+          },
+          {
+            kind: "info", art: "pitch-b-thema",
+            text: "Wiederholtes Thema: Es klingt nach etwas, das schon öfter Thema war, nicht nach etwas Neuem – „jedes Jahr wieder Thema“.",
+          },
+          {
+            kind: "info", art: "pitch-b-begriffe",
+            text: "Positiv geprägte Begriffe: Wörter, die die Medien positiv besetzt haben – „Ökostrom aus 100 Prozent erneuerbaren Energien“, „kostenlos“.",
+          },
+          {
+            kind: "info", art: "pitch-b-normal",
+            text: "Selbstverständlich: Je normaler es wirkt, desto eher macht der Kunde mit – „Betrifft jeden hier“, „So, und wir stellen hier einmal alle … um“.",
+          },
+          {
+            kind: "do", art: "pitch-freiwillig",
+            basis: "law",
+            ref: "§ 5 UWG",
+            text: "Selbstverständlich heißt nicht Pflicht: Mitmachen ist freiwillig, und das muss immer klar bleiben. Nie so klingen, als müsse der Kunde umstellen.",
+          },
+          {
+            kind: "info", art: "pitch-b-vorteil",
+            text: "Hauptvorteil: genau ein Vorteil, der am wahrscheinlichsten trifft – gleicher Strom, nur der Preis zählt.",
+          },
+          {
+            kind: "info", art: "pitch-b-einwand",
+            text: "Einwandvorwegnahme: nur der häufigste Einwand, höchstens einer – „null kompliziert“.",
+          },
+          {
+            kind: "info", art: "pitch-b-zeit",
+            text: "Zeitrahmen: konkret und realistisch, damit der Schritt klein wirkt – „keine fünf Minuten“.",
+          },
+          {
+            kind: "info", art: "pitch-b-aufforderung",
+            text: "Handlungsaufforderung: Der Kunde tut etwas für uns, ist dadurch beteiligt und steigt ungern wieder aus – „den letzten Jahresbericht vom Grundversorger holen“.",
+          },
+          {
+            kind: "do", art: "pitch-faustregel",
+            basis: "house",
+            text: "Faustregel: Gibt ein Satz dem Kunden einen Grund für ein Ja, ist er ein Vorteil. Nimmt er ihm einen Grund für ein Nein, ist er eine Vorwegnahme – und davon steht im Pitch genau eine.",
+          },
+          {
+            kind: "info", art: "pitch-nur-eine",
+            text: "Warum nur eine: Mehrere wirken zu perfekt, und der Kunde braucht Raum für Einwände. Wer überzeugt statt überredet wird, widerruft später nicht – und jeder Widerruf ist ein Storno.",
+          },
+        ],
+      },
+      {
+        title: "Einwände",
+        text: "Alle anderen Einwände beantwortest du erst, wenn der Kunde sie selbst bringt – immer als Aussage. Die Antworten sind Beispiele: Sag sie so, wie du redest.",
+        rules: [
+          {
+            kind: "dont", art: "pitch-warum",
+            basis: "house",
+            text: "Nie mit „Warum?“ nachhaken – damit lässt du den Kunden Gründe dagegen suchen. Und ein klares Nein beendet das Gespräch.",
+          },
+          {
+            kind: "do", art: "pitch-e-tuer",
+            basis: "house",
+            text: "Sagt der Kunde „Ich mach nix an der Tür“, gibst du ihm recht und zeigst nur kurz, ob er zu viel zahlt.",
+            quote: "„Völlig okay, müssen Sie auch nicht. Ich zeig Ihnen nur kurz, ob Sie zu viel zahlen. Holen Sie einmal den Jahresbericht vom Grundversorger, das dauert keine fünf Minuten.“",
+          },
+          {
+            kind: "do", art: "pitch-e-zufrieden",
+            basis: "house",
+            text: "Sagt der Kunde „Ich bin zufrieden“, glaubst du ihm – und trennst die Zufriedenheit vom Preis.",
+            quote: "„Glaub ich Ihnen, der Strom kommt ja auch. Aber zufrieden sein und zu viel zahlen, das geht halt beides gleichzeitig.“",
+          },
+          {
+            kind: "do", art: "pitch-e-lohnt",
+            basis: "house",
+            text: "Sagt der Kunde „Lohnt sich doch eh nicht“, verweist du auf die Zahlen, die ihr gleich gemeinsam seht.",
+            quote: "„Je nach Verbrauch kommt da im Grundtarif richtig was zusammen. Das sehen wir gleich schwarz auf weiß.“",
+          },
+          {
+            kind: "do", art: "pitch-e-pleite",
+            basis: "house",
+            text: "Fragt der Kunde „Und wenn der Anbieter pleitegeht?“, beruhigst du ihn: Das Licht bleibt an.",
+            quote: "„Das Licht bleibt an: Selbst dann springt automatisch der Grundversorger ein. Im Dunkeln sitzt hier keiner.“",
+          },
+          {
+            kind: "do", art: "pitch-e-unterlagen",
+            basis: "house",
+            text: "Sagt der Kunde „Meine Unterlagen zeig ich nicht“, bleibt der Bericht in seiner Hand – ohne sein Okay passiert nichts.",
+            quote: "„Der Bericht bleibt natürlich bei Ihnen in der Hand, ich guck nur kurz mit drauf. Ohne Ihr Okay passiert da gar nix.“",
+          },
+          {
+            kind: "do", art: "pitch-e-stadtwerke",
+            basis: "law",
+            ref: "§ 5 UWG",
+            text: "Fragt der Kunde „Sind Sie von den Stadtwerken?“, gibt es immer ein klares Nein.",
+            quote: "„Nein, wir sind Vertriebspartner und vergleichen Tarife.“",
+          },
+        ],
+      },
+      {
+        title: "Rote Linien beim Pitch",
+        text: "Hier gibt es keinen eigenen Style. Diese Regeln gelten für alle und ohne Ausnahme, denn Verstöße können abgemahnt werden und kommen als Storno zurück.",
+        rules: [
+          {
+            kind: "do", art: "pitch-wer",
+            basis: "law",
+            ref: "§ 5a UWG, § 60c GewO",
+            text: "Immer sagen, wer ihr seid: Vorname und CarlssonSales nennen, Ausweis zeigen, Reisegewerbekarte dabeihaben.",
+          },
+          {
+            kind: "dont", art: "pitch-maske",
+            basis: "law",
+            ref: "§ 5 UWG",
+            text: "Nie als jemand anderes auftreten: nicht als Stadtwerke, Netzbetreiber, Verbraucherzentrale oder „wegen des Zählers“. Genau diese Masche beschreibt die Verbraucherzentrale.",
+          },
+          {
+            kind: "do", art: "pitch-erkennbar",
+            basis: "law",
+            ref: "§ 5a UWG",
+            text: "Erkennbar bleiben, dass ihr etwas anbietet: „Wechsel“ nicht auszusprechen ist okay, euch als neutrale Beratung auszugeben nicht.",
+          },
+          {
+            kind: "dont", art: "pitch-nachbarn",
+            basis: "law",
+            ref: "DSGVO",
+            text: "Keine Namen von Nachbarn: Nie erzählen, wer im Haus schon umgestellt hat. Das sind Kundendaten, und die bleiben bei uns.",
+          },
+          {
+            kind: "do", art: "pitch-stimmt",
+            basis: "law",
+            ref: "§ 5 UWG",
+            text: "Nur sagen, was stimmt: die Postleitzahl nur, wo ihr wirklich seid. „Keine fünf Minuten“ muss halten. Lohnt es sich nicht, sagt ihr das ehrlich und geht.",
+          },
+          {
+            kind: "do", art: "pitch-oeko",
+            basis: "law",
+            ref: "UWG, Umweltaussagen",
+            text: "Ökostrom nur mit Konkretisierung: Seit dem 27. September 2026 sind allgemeine Umweltaussagen nur noch konkretisiert zulässig. Darum immer „aus 100 Prozent erneuerbaren Energien“ – und nur, wenn der Tarif das ist.",
+          },
+          {
+            kind: "dont", art: "pitch-druck",
+            basis: "law",
+            ref: "UWG, Anhang",
+            text: "Kein Druck, keine falsche Eile: kein „nur heute“. Wer euch bittet zu gehen, bei dem geht ihr. Beides steht auf der Schwarzen Liste des UWG.",
+          },
+          {
+            kind: "dont", art: "pitch-laestern",
+            basis: "law",
+            ref: "§§ 4, 5 UWG",
+            text: "Nie lästern, nichts erfinden: nicht über die Stadtwerke herziehen. Keine ausgedachten Prozente, keine Ersparnis aus angenommenen Preiserhöhungen.",
+          },
+          {
+            kind: "do", art: "pitch-tisch",
+            basis: "law",
+            ref: "§§ 312d, 312g BGB, § 41b EnWG",
+            text: "Am Tisch, vor der Unterschrift: Anbieter nennen, über die 14 Tage Widerrufsrecht belehren, Vertrag in Textform. Fotos vom Jahresbericht nur mit Einwilligung – und nie auf dem privaten Handy speichern.",
+          },
+        ],
+      },
+    ],
+    quiz: [
+      {
+        id: "pitch-ziel",
+        text: "Was soll der Pitch an der Tür erreichen?",
+        options: [
+          "Dass der Kunde gleich an der Tür unterschreibt.",
+          "Dass der Kunde seinen Jahresbericht holt und ihr euch zusammen hinsetzt.",
+          "Dass der Kunde dir möglichst viel über seinen Haushalt erzählt.",
+        ],
+        answer: 1,
+        explanation:
+          "Der Pitch verkauft noch nichts. Er bringt dich rein: Der Kunde holt seinen Jahresbericht vom Grundversorger, ihr setzt euch hin – Präsentation und Abschluss kommen am Tisch.",
+      },
+      {
+        id: "pitch-einstieg",
+        text: "Die Tür geht auf. Welcher Einstieg passt zum Pitch?",
+        options: [
+          "„Entschuldigung, dass ich störe – hätten Sie kurz Zeit?“",
+          "„Moin! Tom von CarlssonSales. Wir sind gerade einmal in der ganzen Postleitzahl unterwegs, wegen Strom.“",
+          "„Guten Tag! Wie viel zahlen Sie eigentlich für Ihren Strom?“",
+        ],
+        answer: 1,
+        explanation:
+          "Der Pitch kommt ohne eine einzige Frage aus. „Entschuldigung“ und „Hätten Sie kurz Zeit?“ machen den Besuch zur großen Sache und laden zum Nein ein. Wer fragt, lässt den Kunden Gründe dagegen finden.",
+      },
+      {
+        id: "pitch-reihenfolge",
+        text: "In welcher Reihenfolge läuft der Pitch?",
+        options: [
+          "Einstieg, Thema, Vorteil, Vorwegnahme, Handlungsaufforderung",
+          "Einstieg, Vorteil, Handlungsaufforderung, Thema, Vorwegnahme",
+          "Thema, Einstieg, Vorwegnahme, Vorteil, Handlungsaufforderung",
+        ],
+        answer: 0,
+        explanation:
+          "Die Bausteine und ihre Reihenfolge sind für alle fest, nur die Worte sind deine. Am Ende steht immer die Handlungsaufforderung: den Jahresbericht holen.",
+      },
+      {
+        id: "pitch-vorwegnahme",
+        text: "Wie viele Einwände nimmst du im Pitch vorweg?",
+        options: [
+          "Keinen – Einwände kommen von allein.",
+          "Genau einen, den häufigsten – etwa „null kompliziert“.",
+          "Alle, die dir einfallen – dann bleibt nichts offen.",
+        ],
+        answer: 1,
+        explanation:
+          "Im Pitch steht genau eine Vorwegnahme. Mehrere wirken zu perfekt, und der Kunde braucht Raum für Einwände. Wer überzeugt statt überredet wird, widerruft später nicht.",
+      },
+      {
+        id: "pitch-zeitrahmen",
+        text: "„Dauert keine fünf Minuten“ – welcher Baustein ist das?",
+        options: ["Social Proof", "Zeitrahmen", "Hauptvorteil"],
+        answer: 1,
+        explanation:
+          "Ein konkreter, realistischer Zeitrahmen lässt den Schritt klein wirken. Er muss aber halten – dauert es länger, war die Angabe falsch.",
+      },
+      {
+        id: "pitch-zufrieden",
+        text: "Der Kunde sagt: „Ich bin zufrieden.“ Was passt?",
+        options: [
+          "„Warum? Wissen Sie denn, was Sie zahlen?“",
+          "„Glaub ich Ihnen, der Strom kommt ja auch. Aber zufrieden sein und zu viel zahlen, das geht halt beides gleichzeitig.“",
+          "„Das sagen alle – Sie zahlen bestimmt zu viel.“",
+        ],
+        answer: 1,
+        explanation:
+          "Einwände beantwortest du als Aussage, nie mit „Warum?“ – sonst sucht der Kunde Gründe dagegen. Gib ihm recht und trenn die Zufriedenheit vom Preis.",
+      },
+      {
+        id: "pitch-anbieter",
+        text: "Wann nennst du den Anbieter des Tarifs?",
+        options: [
+          "Gleich an der Tür, im ersten Satz.",
+          "Am Tisch, vor der Unterschrift – an der Tür fallen keine Anbieternamen.",
+          "Gar nicht – das steht ja im Vertrag.",
+        ],
+        answer: 1,
+        explanation:
+          "An der Tür klingen Anbieternamen nach Vertrag und Risiko. Am Tisch, vor der Unterschrift, nennst du den Anbieter, belehrst über die 14 Tage Widerrufsrecht und gibst den Vertrag in Textform.",
+      },
+      {
+        id: "pitch-oeko",
+        text: "Der Tarif kommt nicht zu 100 Prozent aus erneuerbaren Energien. Was gilt für das Wort „Ökostrom“?",
+        options: [
+          "Trotzdem „Ökostrom“ sagen – das stimmt ja ungefähr.",
+          "Weglassen: Ökostrom nur konkret – „aus 100 Prozent erneuerbaren Energien“ – und nur, wenn der Tarif das ist.",
+          "Einfach „grüner Strom“ sagen statt „Ökostrom“.",
+        ],
+        answer: 1,
+        explanation:
+          "Seit dem 27. September 2026 sind allgemeine Umweltaussagen nur noch konkretisiert zulässig. „Aus 100 Prozent erneuerbaren Energien“ sagst du nur, wenn der Tarif genau das ist.",
+      },
+      {
+        id: "pitch-nachbarn",
+        text: "Die Kundin fragt: „Wer im Haus hat denn schon umgestellt?“ Was tust du?",
+        options: [
+          "Ein, zwei Namen nennen – das schafft Vertrauen.",
+          "Keine Namen nennen: Das sind Kundendaten, und die bleiben bei uns.",
+          "Nur sagen, in welchem Stock jemand umgestellt hat.",
+        ],
+        answer: 1,
+        explanation:
+          "Wer im Haus Kunde ist, sind Kundendaten – die verrätst du nie, auch nicht als Andeutung. Social Proof heißt „die ganze Postleitzahl“, nicht „Frau Yilmaz von oben“.",
+      },
+    ],
+    practice: {
+      steps: [
+        { name: "Einstieg", seconds: 10, line: "„Moin! [Name] von CarlssonSales. Wir sind gerade einmal in der ganzen Postleitzahl [PLZ] unterwegs, wegen Strom …“" },
+        { name: "Thema", seconds: 20, line: "„… Strompreise sind jedes Jahr wieder Thema. … So, und wir stellen hier einmal alle … auf günstigeren Ökostrom um …“" },
+        { name: "Vorteil", seconds: 12, line: "„… Der leuchtet nicht döller, nur weil er mehr kostet. Gleicher Strom, gleiche Steckdose …“" },
+        { name: "Vorwegnahme", seconds: 6, line: "„Und das ist auch null kompliziert: Dauert keine fünf Minuten …“" },
+        { name: "Handlungsaufforderung", seconds: 8, line: "„Wenn Sie einmal kurz den letzten Jahresbericht vom Grundversorger holen …“" },
+      ],
+      blocks: [
+        { name: "Social Proof", meaning: "Nicht nur dieser Kunde ist gemeint, sondern die ganze Nachbarschaft." },
+        { name: "Wiederholtes Thema", meaning: "Klingt nach etwas, das schon öfter Thema war, nicht nach etwas Neuem." },
+        { name: "Positiv geprägte Begriffe", meaning: "Wörter, die die Medien positiv besetzt haben." },
+        { name: "Selbstverständlich", meaning: "Je normaler es wirkt, desto eher macht der Kunde mit." },
+        { name: "Hauptvorteil", meaning: "Genau ein Vorteil, der am wahrscheinlichsten trifft." },
+        { name: "Einwandvorwegnahme", meaning: "Nur der häufigste Einwand, höchstens einer." },
+        { name: "Zeitrahmen", meaning: "Konkret und realistisch, damit der Schritt klein wirkt." },
+        { name: "Handlungsaufforderung", meaning: "Der Kunde tut etwas für uns und ist dadurch beteiligt." },
+      ],
+      snippets: [
+        { text: "„in der ganzen Postleitzahl“", block: 0, why: "Gemeint ist die ganze Nachbarschaft, nicht nur dieser eine Kunde." },
+        { text: "„einmal alle … gemeinschaftlich“", block: 0, why: "Alle machen gemeinsam mit – das ist Social Proof." },
+        { text: "„jedes Jahr wieder Thema“", block: 1, why: "Klingt nach etwas Bekanntem, nicht nach etwas Neuem." },
+        { text: "„Ökostrom aus 100 Prozent erneuerbaren Energien“", block: 2, why: "Ein Begriff, den die Medien positiv besetzt haben – und konkret, wie es seit dem 27. September 2026 sein muss." },
+        { text: "„kostenlos“", block: 2, why: "Ein Wort mit gutem Klang – und es muss stimmen." },
+        { text: "„Betrifft jeden hier“", block: 3, why: "Klingt ganz normal – je normaler, desto eher macht der Kunde mit. Freiwillig bleibt es trotzdem." },
+        { text: "„So, und wir stellen hier einmal alle … um“", block: 3, why: "Selbstverständlich gesagt, ohne große Sache daraus zu machen." },
+        { text: "„Der leuchtet nicht döller, nur weil er mehr kostet.“", block: 4, why: "Der eine Vorteil: gleicher Strom, nur der Preis zählt." },
+        { text: "„null kompliziert“", block: 5, why: "Nimmt den häufigsten Einwand vorweg – genau einen." },
+        { text: "„keine fünf Minuten“", block: 6, why: "Ein konkreter Zeitrahmen, der den Schritt klein wirken lässt – und halten muss." },
+        { text: "„den letzten Jahresbericht vom Grundversorger holen“", block: 7, why: "Der Kunde tut etwas und ist damit beteiligt." },
+      ],
+    },
+  },
+  {
+    id: "ehrlichkeit",
+    // 2: Anbieter erst am Tisch, Verbraucherzentrale - wie im Leitfaden „Haustür-Pitch Strom“.
+    version: 2,
     title: "Ehrlich verkaufen",
     summary: "Was du sagen darfst und was nie: keine falsche Identität, keine erfundenen Pflichten, keine leeren Versprechen.",
     minutes: 7,
@@ -291,13 +723,13 @@ export const ACADEMY_MODULES: AcademyModule[] = [
             kind: "dont", art: "ehrlich-identitaet",
             basis: "law",
             ref: "§ 5 UWG",
-            text: "Gib dich nie als Stadtwerke, Grundversorger, Netzbetreiber, Zählerableser oder Behörde aus – auch nicht durch Andeutungen wie „Ich komme wegen Ihres Zählers“.",
+            text: "Gib dich nie als Stadtwerke, Grundversorger, Netzbetreiber, Zählerableser, Verbraucherzentrale oder Behörde aus – auch nicht durch Andeutungen wie „Ich komme wegen Ihres Zählers“.",
           },
           {
             kind: "do", art: "ehrlich-partner",
             basis: "law",
-            ref: "UWG",
-            text: "Sag klar, für wen du unterwegs bist: Carlsson Sales, Vertriebspartner für Strom und Gas – und von welchem Anbieter der Tarif ist.",
+            ref: "UWG, § 312d BGB",
+            text: "Sag klar, für wen du unterwegs bist: CarlssonSales, Vertriebspartner für Strom und Gas. Von welchem Anbieter der Tarif ist, sagst du am Tisch vor der Unterschrift – an der Tür fallen keine Anbieternamen.",
           },
           {
             kind: "dont", art: "ehrlich-pflicht",
@@ -311,7 +743,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
           situation: "Die Kundin fragt: „Sind Sie von den Stadtwerken?“",
           wrong: "„So ähnlich – wir arbeiten mit denen zusammen.“",
           right:
-            "„Nein, ich bin von Carlsson Sales, einem Vertriebspartner für Strom und Gas. Ich zeige Ihnen gern, was Sie im Vergleich zu Ihrem jetzigen Tarif zahlen würden.“",
+            "„Nein, ich bin von CarlssonSales, einem Vertriebspartner für Strom und Gas. Ich zeige Ihnen gern, was Sie im Vergleich zu Ihrem jetzigen Tarif zahlen würden.“",
         },
       },
       {
@@ -368,10 +800,10 @@ export const ACADEMY_MODULES: AcademyModule[] = [
     quiz: [
       {
         id: "ehrlich-stadtwerke",
-        text: "Ein Kunde fragt: „Kommen Sie von den Stadtwerken?“ Du bist von Carlsson Sales. Was sagst du?",
+        text: "Ein Kunde fragt: „Kommen Sie von den Stadtwerken?“ Du bist von CarlssonSales. Was sagst du?",
         options: [
           "„So in der Art.“",
-          "„Nein, ich bin von Carlsson Sales, einem Vertriebspartner für Strom und Gas.“",
+          "„Nein, ich bin von CarlssonSales, einem Vertriebspartner für Strom und Gas.“",
           "Nichts dazu sagen und das Thema wechseln.",
         ],
         answer: 1,
@@ -384,7 +816,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
         options: [
           "„Ich komme wegen Ihres Stromzählers.“",
           "„Ihr Stromvertrag muss dieses Jahr umgestellt werden.“",
-          "„Ich bin heute in der Straße unterwegs und zeige den Nachbarn, ob sie bei Strom und Gas sparen können.“",
+          "„Moin! Lena von CarlssonSales. Wir sind gerade einmal in der ganzen Postleitzahl unterwegs, wegen Strom.“",
         ],
         answer: 2,
         explanation:

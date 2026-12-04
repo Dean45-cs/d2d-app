@@ -204,7 +204,7 @@ deshalb angemeldet, statt nur so zu tun. Bei Empfang erneut tippen.
 **Push kommt nicht an**
 Drei Dinge prüfen: Die App ist über „Zum Home-Bildschirm“ installiert (im
 Safari-Tab gibt es auf dem iPhone kein Push), in den iPhone-Einstellungen →
-Mitteilungen → Carlsson Sales ist „Mitteilungen erlauben“ an, und im eigenen
+Mitteilungen → CarlssonSales ist „Mitteilungen erlauben“ an, und im eigenen
 Profil steht der Schalter „Push-Nachrichten“ auf an. Mit „Probe-Nachricht
 senden“ lässt sich das in Sekunden testen. Fokus-Modi („Nicht stören“)
 halten Nachrichten zurück.

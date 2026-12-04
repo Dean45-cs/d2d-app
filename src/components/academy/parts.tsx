@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { Example, ModuleIcon, Rule, RuleBasis } from "@/lib/academy/content";
-import { IconBan, IconChat, IconCheck, IconInfo, IconKey, IconPencil, IconPerson, IconShield, IconX } from "@/components/icons";
+import { IconBan, IconChat, IconCheck, IconDoor, IconInfo, IconKey, IconPencil, IconPerson, IconShield, IconX } from "@/components/icons";
 import { Pill } from "@/components/ui";
 
 /*
@@ -12,6 +12,7 @@ type IconComponent = (props: { className?: string }) => ReactElement;
 
 const MODULE_ICONS: Record<ModuleIcon, IconComponent> = {
   person: IconPerson,
+  door: IconDoor,
   chat: IconChat,
   ban: IconBan,
   pencil: IconPencil,
@@ -23,6 +24,30 @@ const MODULE_ICONS: Record<ModuleIcon, IconComponent> = {
 export function ModuleGlyph({ icon, className = "h-4 w-4" }: { icon: ModuleIcon; className?: string }) {
   const Icon = MODULE_ICONS[icon];
   return <Icon className={className} />;
+}
+
+/**
+ * Text mit Platzhaltern in eckigen Klammern - "[Name]" wird zur kleinen
+ * Plakette, damit klar ist: Hier kommt dein eigenes Wort hin.
+ */
+export function QuoteText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\[[^\]]+\])/).map((part, index) =>
+        /^\[[^\]]+\]$/.test(part) ? (
+          <span
+            key={index}
+            className="mx-0.5 inline-block rounded-md bg-fill-strong px-1.5 text-footnote font-semibold not-italic text-ink-2"
+          >
+            <span className="sr-only">Platzhalter: </span>
+            {part.slice(1, -1)}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
 }
 
 /** Woher eine Regel kommt: "Gesetz · § 123 StGB" oder "Hausregel". Farbe nur als Zusatz zum Wort. */
@@ -55,6 +80,12 @@ export function RuleList({ rules }: { rules: Rule[] }) {
                 <span className="sr-only">{label} </span>
                 {rule.text}
               </p>
+              {rule.quote && (
+                <blockquote className="mt-2 border-l-2 border-accent pl-3 text-body italic text-ink-2">
+                  <span className="sr-only">Zum Beispiel: </span>
+                  <QuoteText text={rule.quote} />
+                </blockquote>
+              )}
               {rule.basis && (
                 <p className="mt-1.5">
                   <BasisTag basis={rule.basis} reference={rule.ref} />
@@ -101,14 +132,18 @@ export function ExampleBox({ example }: { example: Example }) {
             <IconX className="h-3.5 w-3.5" />
             So nicht
           </p>
-          <p className="mt-1 text-body">{example.wrong}</p>
+          <p className="mt-1 text-body">
+            <QuoteText text={example.wrong} />
+          </p>
         </div>
         <div className="rounded-lg bg-surface p-3">
           <p className="flex items-center gap-1.5 text-footnote font-semibold text-accent-ink">
             <IconCheck className="h-3.5 w-3.5" />
             So geht’s
           </p>
-          <p className="mt-1 text-body">{example.right}</p>
+          <p className="mt-1 text-body">
+            <QuoteText text={example.right} />
+          </p>
         </div>
       </div>
     </figure>

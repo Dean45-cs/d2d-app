@@ -18,7 +18,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               boxed
               icon={<IconRefresh className="h-6 w-6" />}
               title="Das hat nicht geklappt"
-              text="Carlsson Sales konnte nicht starten. Bitte gleich noch einmal versuchen."
+              text="CarlssonSales konnte nicht starten. Bitte gleich noch einmal versuchen."
               action={
                 <button type="button" className="btn btn-primary btn-sm" onClick={reset}>
                   Erneut versuchen
