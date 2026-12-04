@@ -17,6 +17,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppMapPlugin())
         bridge?.registerPluginInstance(AppLocationPlugin())
         bridge?.registerPluginInstance(AppPowerPlugin())
+        bridge?.registerPluginInstance(AppOutboxPlugin())
     }
 }
 
