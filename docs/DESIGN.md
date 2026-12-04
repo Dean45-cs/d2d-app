@@ -61,7 +61,7 @@ schwebt (Glas, Blätter, Menüs, Toasts).
 | `--chart-doors-soft` | `#c9d2cd` | `#36403b` | Tür-Säule im Verlauf – nur Spur für die Abschlüsse darin, Werte je Tag zusätzlich als Text |
 | `--plot-1…6` | unverändert | dunkel angepasst | Teilgebiete (CVD-geprüfter Satz) |
 | `--price-0…4`, `--price-none` | grau → tiefgrün | dunkel → hellgrün | Preisstufen der Energiekarte (sequenziell, Helligkeit steigt) |
-| `--tone-{blue,indigo,purple,magenta,teal,slate,brown}-{hi,lo}` | Verlauf hell → satt | gleich | Symbolkacheln (`ReasonTile`, `ToneTile`) und Kürzel-Avatare |
+| `--tone-{blue,indigo,purple,magenta,teal,slate,brown}-{hi,lo}` | hell / satt | gleich | Symbolkacheln (`ReasonTile`, `ToneTile`) und Kürzel-Avatare – flach in der satten Stufe |
 
 **Regeln**
 
@@ -78,7 +78,8 @@ schwebt (Glas, Blätter, Menüs, Toasts).
   **Abschluss** – im Toast, in Kontakten, im Feed.
 - **Kein Schmuck:** keine Verläufe auf Flächen, keine Lichter hinter Seiten,
   keine Glanzkugeln, keine Wasserzeichen. Verläufe gibt es nur, wo sie ein Bild
-  sind (Logo, Medaillen, Kürzel-Avatare).
+  sind (Logo, Medaillen); Kürzel-Avatare stehen flach im Symbolton. Das Logo
+  leuchtet nicht – kein Lichthof um den Punkt.
 - Rot und Bernstein sind Signale, nie Dekoration, nie allein (immer Wort/Zeichen).
 - **Keine Emojis.** Ablehnungsgründe tragen ein Zeichen aus `ReasonIcon.tsx`
   (Schlüssel in `src/lib/reason-icons.ts`). Wo Gründe gewählt, gepflegt oder
@@ -206,8 +207,9 @@ dazu stehen gesammelt in `globals.css` – der Server rendert alles, nichts blit
 Systemschrift (`-apple-system` → SF Pro; Rückfall Segoe UI/Roboto/Inter).
 Große Zahlen (`.kpi`) in SF Pro Rounded, leicht enger gesetzt. **Alle Zahlen
 tabellarisch** (`html` setzt `font-variant-numeric: tabular-nums`). Die
-Systemschrift richtet ihre Laufweite je Größe selbst aus – Fließtext bekommt
-darum fast nichts dazu (−1,1 %), nur Titel laufen spürbar enger (−1,2 % bis
+Systemschrift richtet ihre Laufweite je Größe selbst aus – Schrift unter 16 px
+bekommt darum nichts dazu (kleine Schrift wird nie enger gesetzt, sonst leidet
+die Lesbarkeit in der Sonne), nur Titel laufen spürbar enger (−1,2 % bis
 −3 %), damit sie gesetzt statt voreingestellt wirken. **Keine Versalien**:
 Gruppenüberschriften (`.list-label`) und Tabellenköpfe stehen in normaler
 Schreibweise, leise und halbfett. Gewicht sparsam: 700 nur für Titel und
@@ -333,10 +335,14 @@ Alle in `src/components/`. Stil per Klassen aus `globals.css` (`@layer component
   32 px, zwischen Titel und Fläche 10 px.
 - **Gruppierte Liste statt Karten.** Überschrift `ListLabel`, darunter
   `ul.list` mit `Cell`s. Kein Erklärtext – höchstens eine `list-footer`-Zeile.
+- **Seitentitel nennen den Ort, nicht den Menschen**: „Übersicht“ statt
+  „Guten Abend, Jonas“ – das Datum steht darunter.
 - **Eine Hauptaktion je Bildschirm** – oben rechts in der Werkzeugleiste als
   `btn-primary btn-sm` mit Zeichen und kurzem Wort („+ Neu“, „+ Preis“,
   „Einladen“), oder als Fuß im Blatt. `icon-btn-accent` nur für Aktionen in
-  einer Zeile (Abhaken, Senden).
+  einer Zeile (Abhaken, Senden). Wiederholt sich eine Aktion in jeder Zeile
+  einer Liste (etwa „Abonnieren“ im Feed), ist sie grau (`btn-secondary`) –
+  drei grüne Knöpfe untereinander wären drei Hauptaktionen.
 - **Raster aus Kacheln** (Abzeichen) als `.tile-grid`: Haarlinien je Kachel,
   eine unvollständige letzte Reihe bleibt Fläche statt graue Lücke.
 - **Untertitel immer** auf Seiten, die als Reiter nebeneinanderstehen (Feed,

@@ -57,7 +57,7 @@
 
   /* Typostufen nach Apple HIG (iOS, Dynamic Type "Large"), eine Stufe
      kompakter. Nur diese. Laufweite: die Systemschrift richtet sie je Groesse
-     selbst aus - Fliesstext bleibt darum fast unberuehrt, nur Titel laufen
+     selbst aus - Schrift unter 16 px bleibt darum unberuehrt, nur Titel laufen
      etwas enger, damit sie gesetzt wirken. */
   --text-display: 3rem;
   --text-display--line-height: 3.25rem;
@@ -81,17 +81,17 @@
   --text-title-3--font-weight: 600;
   --text-headline: 0.9375rem;
   --text-headline--line-height: 1.25rem;
-  --text-headline--letter-spacing: -0.011em;
+  --text-headline--letter-spacing: 0;
   --text-headline--font-weight: 600;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.25rem;
-  --text-body--letter-spacing: -0.011em;
+  --text-body--letter-spacing: 0;
   --text-callout: 0.875rem;
   --text-callout--line-height: 1.1875rem;
-  --text-callout--letter-spacing: -0.008em;
+  --text-callout--letter-spacing: 0;
   --text-subhead: 0.8125rem;
   --text-subhead--line-height: 1.125rem;
-  --text-subhead--letter-spacing: -0.005em;
+  --text-subhead--letter-spacing: 0;
   --text-footnote: 0.75rem;
   --text-footnote--line-height: 1rem;
   --text-footnote--letter-spacing: 0;
@@ -1538,7 +1538,7 @@
   /* Kuerzel ohne Bild: je Person ein fester Symbolton, damit man Kollegen
      im Feed und in Listen auf einen Blick auseinanderhaelt. */
   .avatar-initials {
-    background: linear-gradient(180deg, var(--tone-hi), var(--tone-lo));
+    background: var(--tone-lo);
     color: #ffffff;
     letter-spacing: 0.01em;
   }

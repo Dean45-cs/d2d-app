@@ -39,7 +39,7 @@ import { RangePicker } from "@/components/RangePicker";
 import { ShowMore } from "@/components/ShowMore";
 import { IconCalendar, IconChart, IconMap } from "@/components/icons";
 import { normalizeSlot, parseSlot } from "@/lib/appointments";
-import { berlinSlot, greeting, sqlDateTime, todayLong } from "@/lib/format";
+import { berlinSlot, sqlDateTime, todayLong } from "@/lib/format";
 import { parseRange, previousRange, rangeToSince, type RangeKey } from "@/lib/ranges";
 import { addProfiles, EMPTY_PROFILE } from "@/lib/profile";
 import { progressShare, territoryProgress } from "@/lib/progress";
@@ -138,7 +138,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   return (
     <div className="page">
       <PageHeader
-        title={team ? `${greeting()}, ${user.name.split(" ")[0]}` : "Meine Zahlen"}
+        title={team ? "Übersicht" : "Meine Zahlen"}
         subtitle={team ? todayLong() : RANGE_TITLE[key]}
       >
         <RangePicker current={key} className="max-w-md" />
