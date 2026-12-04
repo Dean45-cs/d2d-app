@@ -72,6 +72,9 @@ test("Sprechtext: zu jeder Szene eine Kernaussage im Bild und eine Erklärung, k
       assert.ok(narration.lessons[index].show.length <= lesson.text.length, `${id}: Lektion ${index + 1} – Kernaussage zu lang`);
     });
     assert.equal(narration.keyPoints.length, mod.keyPoints.length, `${id}: je Punkt der Kurzfassung ein Satz`);
+    // Kurze Kurzfassung, danach der Abspann mit Logo.
+    for (const point of narration.keyPoints) assert.ok(point.split(/\s+/).length <= 5, `${id}: Kurzfassung zu lang: ${point}`);
+    assert.equal(script.scenes.at(-1)?.visual.kind, "logo", `${id}: endet nicht mit dem Logo`);
     // Beispielsaetze spricht Tom ganz - das ist der Pitch selbst. Die Beispiele an der Tuer auch.
     const text = spoken(script);
     for (const rule of rules) {

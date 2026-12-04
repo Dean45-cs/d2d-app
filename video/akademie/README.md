@@ -10,7 +10,10 @@ einfachen Sätzen mit Überleitungen (`say`). Beispielsätze und die Beispiele a
 Tom weiter ganz. Den vollen Text gibt es in der App unter dem Video („Alles zum Nachlesen“).
 Der Takt (`pace: "brisk"`, `BRISK` in `render.ts`) hält die Pausen in der Szene knapp, lässt
 aber jeder Szene mindestens 5 s. Der Test prüft: Jede Regel hat Kernaussage und Erklärung, die
-Kernaussage ist kürzer als der Text, keine Erklärung liest ihn nur vor.
+Kernaussage ist kürzer als der Text, keine Erklärung liest ihn nur vor. Am Ende steht eine kurze
+Kurzfassung (`compact`, mittig) und dann der Abspann mit Logo (`kind: "logo"`): Das Zeichen
+aus `public/logo.svg` springt aus einem Lichtpunkt auf, der Schriftzug gleitet heraus, dann
+kommt der letzte Satz Wort für Wort und eine Abblende (`animateLogo` in `js/stage.js`).
 Format: 1920 × 1080, 30 fps, deutsche Sprecherstimme, Untertitel (WebVTT, im Player
 standardmäßig an) und Kapitelmarken. Fertig liegen sie unter `public/akademie/`; Länge,
 Kapitel und Fingerabdruck stehen in `src/lib/academy/videos.json`.

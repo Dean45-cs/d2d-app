@@ -421,3 +421,133 @@ body {
   color: var(--g-hi);
   box-shadow: 0 0 0 2px rgb(70 227 142 / 0.3) inset;
 }
+
+/* ---------------------------- Abspann mit Logo --------------------------- */
+
+.logo-scene {
+  overflow: hidden;
+}
+.logo-glow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 1500px;
+  height: 1500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(70 227 142 / 0.42) 0%, rgb(23 168 82 / 0.2) 32%, rgb(6 97 47 / 0) 66%);
+  opacity: 0;
+}
+.logo-pulse {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 3px solid rgb(120 240 170 / 0.8);
+  box-shadow: 0 0 40px rgb(70 227 142 / 0.5);
+  opacity: 0;
+}
+.logo-lock {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  display: flex;
+  align-items: center;
+  gap: 46px;
+}
+.logo-mark {
+  width: 200px;
+  height: 200px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 30px 70px rgb(23 168 82 / 0.55));
+  opacity: 0;
+}
+.logo-mark svg,
+.logo-word svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.logo-word {
+  height: 104px;
+  opacity: 0;
+}
+.logo-word .ink {
+  fill: #f5f7f6;
+}
+.logo-word .ink-2 {
+  fill: rgb(210 235 220 / 0.82);
+}
+.logo-title {
+  position: absolute;
+  left: 0;
+  width: 1920px;
+  top: 650px;
+  text-align: center;
+  font: 800 76px/1.05 var(--display);
+  letter-spacing: -0.02em;
+}
+.logo-w {
+  display: inline-block;
+  opacity: 0;
+}
+.logo-text {
+  position: absolute;
+  left: 50%;
+  top: 760px;
+  white-space: nowrap;
+  font: 500 38px/1.2 var(--font);
+  color: var(--muted);
+  opacity: 0;
+}
+.logo-chip {
+  position: absolute;
+  left: 50%;
+  top: 860px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+  padding: 14px 28px 14px 22px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid var(--line);
+  font: 600 26px/1 var(--font);
+  color: var(--ink);
+  opacity: 0;
+}
+.logo-chip i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--g);
+  box-shadow: 0 0 14px var(--g);
+}
+.logo-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+
+/* Kurzfassung mit wenigen Worten (Videos mit eigenem Sprechtext): mittig und gross. */
+.points.compact {
+  align-items: center;
+  text-align: center;
+}
+.points.compact .point-list {
+  margin-top: 64px;
+  gap: 30px;
+  align-items: flex-start;
+}
+.points.compact .point {
+  font-family: var(--display);
+  font-size: 64px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  align-items: center;
+}
+.points.compact .point i {
+  margin-top: 0;
+}

@@ -47,9 +47,11 @@ export type Visual =
   | { kind: "lesson"; eyebrow: string; title: string; text: string; number: number }
   | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null; quote?: string; art?: string }
   | { kind: "example"; situation: string; wrong: string; right: string; art?: string }
-  | { kind: "points"; eyebrow: string; title: string; points: string[] }
+  | { kind: "points"; eyebrow: string; title: string; points: string[]; compact?: boolean }
   | { kind: "redline"; number: number; total: number; text: string; tag: string | null; art?: string }
-  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[]; art: string };
+  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[]; art: string }
+  /** Abspann mit Logo: Es waechst aus einem Lichtpunkt, der Schriftzug gleitet heraus, dann Abblende. */
+  | { kind: "logo"; title: string; text: string; chip: string };
 
 /** Titelbild je Modul (video/akademie/js/arts). */
 const HERO: Record<string, string> = {
@@ -197,10 +199,23 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
 
   scenes.push({
     chapter: "Das Wichtigste",
-    visual: { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: narration ? narration.keyPoints : mod.keyPoints },
-    beats: ["Das Wichtigste in Kürze.", ...(narration ? narration.keyPoints : mod.keyPoints)],
+    visual: narration
+      ? { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: narration.keyPoints, compact: true }
+      : { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: mod.keyPoints },
+    beats: [narration ? "Kurz gesagt:" : "Das Wichtigste in Kürze.", ...(narration ? narration.keyPoints : mod.keyPoints)],
   });
-  scenes.push({
+  if (narration) {
+    // Abspann mit Logo statt Quiz-Folie - das Quiz nennt die Plakette.
+    scenes.push({
+      visual: {
+        kind: "logo",
+        title: "Jetzt bist du dran.",
+        text: "Viel Erfolg an der nächsten Tür!",
+        chip: `Quiz: ${mod.quiz.length} Fragen in der Akademie`,
+      },
+      beats: ["Jetzt bist du dran.", "Viel Erfolg an der nächsten Tür!"],
+    });
+  } else scenes.push({
     visual: {
       kind: "outro",
       eyebrow: "Jetzt bist du dran",

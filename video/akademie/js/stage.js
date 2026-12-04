@@ -115,7 +115,7 @@
     },
     points: function (v) {
       return (
-        '<div class="scene"><div class="safe"><div class="points">' +
+        '<div class="scene"><div class="safe"><div class="points' + (v.compact ? " compact" : "") + '">' +
         '<div class="eyebrow" data-part>' + esc(v.eyebrow) + "</div>" +
         '<div class="h2" data-part>' + esc(v.title) + "</div>" +
         '<div class="point-list" data-fit-list="470">' +
@@ -142,6 +142,24 @@
         "</div></div>"
       );
     },
+    logo: function (v) {
+      var words = v.title
+        .split(" ")
+        .map(function (w) {
+          return '<span class="logo-w">' + esc(w) + "</span>";
+        })
+        .join(" ");
+      return (
+        '<div class="scene logo-scene">' +
+        '<div class="logo-glow"></div><div class="logo-pulse"></div><div class="logo-pulse"></div>' +
+        '<div class="logo-lock"><div class="logo-mark"></div><div class="logo-word"></div></div>' +
+        '<div class="logo-title">' + words + "</div>" +
+        '<div class="logo-text">' + esc(v.text) + "</div>" +
+        '<div class="logo-chip"><i></i>' + esc(v.chip) + "</div>" +
+        '<div class="logo-black"></div>' +
+        "</div>"
+      );
+    },
     outro: function (v, video) {
       return (
         '<div class="scene' + (video.mood === "red" ? " red" : "") + '">' +
@@ -166,6 +184,9 @@
   }
   function easeIn(p) {
     return p * p * p;
+  }
+  function easeInOut(p) {
+    return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
   }
   function backOut(p) {
     var c1 = 1.35;
@@ -217,6 +238,121 @@
   }
   var uniq = 0;
 
+  /* ------------------------------ Abspann-Logo ----------------------------- */
+
+  /**
+   * Logo aus public/logo.svg zweimal einsetzen: links das Zeichen, rechts der
+   * Schriftzug - so lassen sich beide einzeln bewegen. Eigene Ids je Kopie.
+   */
+  function logoCopy(source, part, holder) {
+    var tag = "o" + (uniq += 1) + "-";
+    holder.innerHTML = source.replace(/cs-logo-/g, "cs-logo-" + tag).replace(/<title>[^<]*<\/title>/, "");
+    var svg = holder.querySelector("svg");
+    svg.removeAttribute("width");
+    svg.removeAttribute("height");
+    svg.removeAttribute("role");
+    var ink = svg.querySelectorAll(".ink, .ink-2");
+    if (part === "mark") {
+      ink.forEach(function (el) {
+        el.remove();
+      });
+      svg.setAttribute("viewBox", "0 0 100 100");
+      return svg;
+    }
+    Array.prototype.forEach.call(svg.children, function (el) {
+      var keep = el.tagName === "defs" || el.tagName === "style" || el.classList.contains("ink") || el.classList.contains("ink-2");
+      if (!keep) el.setAttribute("display", "none");
+    });
+    var box = null;
+    ink.forEach(function (el) {
+      var b = el.getBBox();
+      var m = /translate\(([-\d.]+)/.exec(el.getAttribute("transform") || "");
+      var dx = m ? Number(m[1]) : 0;
+      var next = { x0: b.x + dx, x1: b.x + b.width + dx, y0: b.y, y1: b.y + b.height };
+      box = box ? { x0: Math.min(box.x0, next.x0), x1: Math.max(box.x1, next.x1), y0: Math.min(box.y0, next.y0), y1: Math.max(box.y1, next.y1) } : next;
+    });
+    var pad = 2;
+    var w = box.x1 - box.x0 + pad * 2;
+    var h = box.y1 - box.y0 + pad * 2;
+    svg.setAttribute("viewBox", [box.x0 - pad, box.y0 - pad, w, h].join(" "));
+    holder.style.width = ((holder.offsetHeight || 104) * w) / h + "px";
+    return svg;
+  }
+
+  function buildLogo(root, info, timeline) {
+    var q = function (sel) {
+      return root.querySelector(sel);
+    };
+    if (timeline.logo) {
+      logoCopy(timeline.logo, "mark", q(".logo-mark"));
+      logoCopy(timeline.logo, "word", q(".logo-word"));
+    }
+    var mark = q(".logo-mark");
+    var lock = q(".logo-lock");
+    var b0 = info.beats[0];
+    var b1 = info.beats[1];
+    return {
+      start: info.start,
+      end: info.end,
+      glow: q(".logo-glow"),
+      pulses: root.querySelectorAll(".logo-pulse"),
+      lock: lock,
+      mark: mark,
+      word: q(".logo-word"),
+      // Endstellung: Zeichen und Schriftzug zusammen mittig. Am Anfang steht das Zeichen allein in der Mitte.
+      shift: (lock.offsetWidth - mark.offsetWidth) / 2,
+      words: root.querySelectorAll(".logo-w"),
+      text: q(".logo-text"),
+      chip: q(".logo-chip"),
+      black: q(".logo-black"),
+      titleAt: b0 ? b0.start - 0.15 : info.start + 2.2,
+      textAt: b1 ? b1.start - 0.15 : info.start + 3.6,
+    };
+  }
+
+  function animateLogo(L, t) {
+    E.frame.moving = true;
+    var lt = t - L.start;
+    // Lichtpunkt -> Glow, atmet leise weiter
+    var g = easeOut(E.p(lt, 0, 1.4));
+    L.glow.style.opacity = (g * (0.85 + 0.15 * Math.sin(lt * 1.6))).toFixed(4);
+    L.glow.style.transform = "translate(-50%,-50%) scale(" + (0.35 + 0.65 * g + 0.04 * Math.sin(lt * 1.1)).toFixed(4) + ")";
+    // Zwei Ringe laufen aus dem Zeichen heraus
+    Array.prototype.forEach.call(L.pulses, function (ring, i) {
+      var p = E.p(lt, 0.45 + i * 0.28, 1.5);
+      ring.style.opacity = (p > 0 && p < 1 ? 0.55 * (1 - p) : 0).toFixed(4);
+      ring.style.transform = "translate(-50%,-50%) scale(" + (0.55 + easeOut(p) * 1.9).toFixed(4) + ")";
+    });
+    // Zeichen springt auf (mit Dreh), gleitet dann nach links; alles hebt sich, wenn der Satz kommt
+    var k = E.p(lt, 0.2, 0.85);
+    var slide = easeInOut(E.p(lt, 1.25, 1.0));
+    var up = easeInOut(E.p(t, L.titleAt - 0.5, 0.9));
+    L.lock.style.transform = "translate(-50%,-50%) translateY(" + (-70 * up).toFixed(2) + "px) scale(" + (1 + 0.035 * E.p(lt, 1, 8)).toFixed(4) + ")";
+    L.mark.style.opacity = clamp(k * 4).toFixed(4);
+    L.mark.style.transform =
+      "translateX(" + (L.shift * (1 - slide)).toFixed(2) + "px) scale(" + (0.2 + 0.8 * backOut(k)).toFixed(4) + ") rotate(" + (-28 * (1 - easeOut(k))).toFixed(2) + "deg)";
+    // Schriftzug wird von links nach rechts aufgedeckt
+    var w = easeOut(E.p(lt, 1.55, 1.0));
+    L.word.style.opacity = clamp(w * 3).toFixed(4);
+    L.word.style.clipPath = "inset(-10% " + (100 * (1 - w)).toFixed(2) + "% -10% 0)";
+    L.word.style.transform = "translateX(" + (L.shift * (1 - slide) - 30 * (1 - w)).toFixed(2) + "px)";
+    // Satz Wort fuer Wort, unscharf -> scharf
+    Array.prototype.forEach.call(L.words, function (el, i) {
+      var p = easeOut(E.p(t, L.titleAt + i * 0.09, 0.7));
+      el.style.opacity = p.toFixed(4);
+      el.style.transform = "translateY(" + (36 * (1 - p)).toFixed(2) + "px)";
+      el.style.filter = p < 1 ? "blur(" + (10 * (1 - p)).toFixed(2) + "px)" : "";
+    });
+    var tp = easeOut(E.p(t, L.textAt, 0.8));
+    L.text.style.opacity = tp.toFixed(4);
+    L.text.style.transform = "translateX(-50%) translateY(" + (26 * (1 - tp)).toFixed(2) + "px)";
+    var cp = E.p(t, L.textAt + 0.7, 0.6);
+    L.chip.style.opacity = easeOut(cp).toFixed(4);
+    L.chip.style.transform = "translateX(-50%) scale(" + (0.9 + 0.1 * backOut(cp)).toFixed(4) + ")";
+    // Abblende
+    L.black.style.opacity = easeIn(E.p(t, L.end - 1.1, 1.0)).toFixed(4);
+  }
+
   /* --------------------------------- Laden -------------------------------- */
 
   var scenes = [];
@@ -264,6 +400,13 @@
         if (part.tick || part.anim === "pop") allSounds.push({ name: part.tick ? "check" : "pop", t: part.at + 0.15, gain: 0.5 });
       });
 
+      // Abspann mit Logo: eigene Bewegung, eigener Klang.
+      var logo = info.visual.kind === "logo" ? buildLogo(root, info, timeline) : null;
+      if (logo) {
+        allSounds.push({ name: "chime", t: info.start + 0.3, gain: 0.7 });
+        allSounds.push({ name: "swoosh", t: info.start + 1.3, gain: 0.45 });
+      }
+
       // Ziffer der Lektion: Kontur zeichnet sich, dann fuellt sie sich.
       var numStroke = root.querySelector(".num-stroke");
       var numFill = root.querySelector(".num-fill");
@@ -290,7 +433,8 @@
         events: events,
         numStroke: numStroke,
         numFill: numFill,
-        chrome: info.visual.kind !== "title" && info.visual.kind !== "outro",
+        logo: logo,
+        chrome: info.visual.kind !== "title" && info.visual.kind !== "outro" && info.visual.kind !== "logo",
       };
     });
 
@@ -352,6 +496,7 @@
         var actors = scene.art.actors;
         for (var n = 0; n < actors.length; n++) actors[n].render(t);
       }
+      if (scene.logo) animateLogo(scene.logo, t);
       if (scene.numStroke) {
         var d = E.p(t, scene.start + 0.1, 1.4);
         scene.numStroke.style.strokeDashoffset = (1800 * (1 - easeOut(d))).toFixed(1);

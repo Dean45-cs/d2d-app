@@ -55,6 +55,11 @@ const LAST_TAIL = 2.4; // nach dem letzten Wort des Videos
  * hektisch wird und jede Animation zu Ende spielt.
  */
 const BRISK = { sceneLead: 0.4, beatGap: 0.4, sentenceGap: 0.2, sceneTail: 0.85, minScene: 5 };
+/** Abspann mit Logo: Erst waechst das Logo, dann spricht die Stimme; am Ende Abblende. */
+const LOGO = { lead: 2.3, beatGap: 0.7, tail: 3.2 };
+/** Die Kurzfassung davor: Schlag auf Schlag. */
+const POINTS_GAP = 0.22;
+const LOGO_SVG = join(ROOT, "public", "logo.svg");
 
 const args = process.argv.slice(2);
 function option(name: string, fallback: number): number {
@@ -115,6 +120,8 @@ interface TimedScene {
 }
 interface Timeline {
   id: string;
+  /** Das Logo (public/logo.svg) fuer den Abspann. */
+  logo?: string;
   mood: VideoScript["mood"];
   chip: VideoScript["chip"];
   duration: number;
@@ -130,11 +137,12 @@ function plan(script: VideoScript, spoken: Map<string, Spoken[][]>): Timeline {
   let cursor = 0;
   const scenes = script.scenes.map((scene, index): TimedScene => {
     const start = cursor;
-    let t = start + (index === 0 ? FIRST_LEAD : SCENE_LEAD_);
+    const logo = scene.visual.kind === "logo";
+    let t = start + (index === 0 ? FIRST_LEAD : logo ? LOGO.lead : SCENE_LEAD_);
     const beats: TimedScene["beats"] = [];
     const timed: TimedSentence[] = [];
     spoken.get(`${script.id}#${index}`)!.forEach((beat, b) => {
-      if (b > 0) t += BEAT_GAP_;
+      if (b > 0) t += logo ? LOGO.beatGap : brisk && scene.visual.kind === "points" ? POINTS_GAP : BEAT_GAP_;
       const beatStart = t;
       beat.forEach((sentence, s) => {
         if (s > 0) t += SENTENCE_GAP_;
@@ -144,11 +152,12 @@ function plan(script: VideoScript, spoken: Map<string, Spoken[][]>): Timeline {
       beats.push({ start: beatStart, end: t });
     });
     const last = index === script.scenes.length - 1;
-    cursor = t + (last ? LAST_TAIL : SCENE_TAIL_);
+    cursor = t + (logo ? LOGO.tail : last ? LAST_TAIL : SCENE_TAIL_);
     if (brisk) cursor = Math.max(cursor, start + BRISK.minScene);
     return { start, end: cursor, visual: scene.visual, chapter: scene.chapter, beats, sentences: timed };
   });
-  return { id: script.id, mood: script.mood, chip: script.chip, duration: cursor, scenes };
+  const logo = scenes.some((scene) => scene.visual.kind === "logo") ? readFileSync(LOGO_SVG, "utf8") : undefined;
+  return { id: script.id, mood: script.mood, chip: script.chip, duration: cursor, scenes, ...(logo ? { logo } : {}) };
 }
 
 /* --------------------------------------------------------------------- Ton */

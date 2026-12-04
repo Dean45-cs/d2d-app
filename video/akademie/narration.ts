@@ -32,7 +32,7 @@ export interface Narration {
   rules: Record<string, Line>;
   /** Vor dem Beispiel an der Tuer, statt die Situation vorzulesen. */
   example?: Record<string, string>;
-  /** Die Kurzfassung am Ende - je Punkt ein kurzer Satz (Bild und Stimme). */
+  /** Die Kurzfassung am Ende - je Punkt ein paar Worte (Bild und Stimme). Danach kommt der Abspann mit Logo. */
   keyPoints: string[];
 }
 
@@ -230,9 +230,9 @@ export const NARRATION: Record<string, Narration> = {
     },
     example: { "dialog-pitch": "Beides im Vergleich:" },
     keyPoints: [
-      "Der Pitch bringt dich an den Tisch – verkauft wird erst dort.",
-      "Fünf Schritte, acht Bausteine: alles als Aussage und in deinen Worten.",
-      "Die roten Linien gelten immer, ohne Ausnahme.",
+      "Ab an den Tisch.",
+      "Nur Aussagen, deine Worte.",
+      "Rote Linien: immer.",
     ],
   },
 };
