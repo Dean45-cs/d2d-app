@@ -158,21 +158,23 @@ export function ContractFields({
 
       <div className="mt-2 grid grid-cols-3 gap-2">
         <NumberField
-          label="ct/kWh"
+          label="Arbeitspreis"
+          unit="ct/kWh"
           ariaLabel={`${label}: Arbeitspreis in ct/kWh`}
           value={contract.ct}
           invalid={invalid("ct")}
           onChange={(ct) => onChange({ ct })}
         />
         <NumberField
-          label={
+          label="Grundpreis"
+          unit={
             <button
               type="button"
-              className="-my-1 inline-flex min-h-6 items-center gap-1 rounded-full text-accent-ink"
+              className="-my-2 inline-flex h-9 items-center gap-1 rounded-full text-accent-ink"
               onClick={switchUnit}
               aria-label={`Grundpreis pro ${contract.unit === "month" ? "Monat" : "Jahr"} – auf ${contract.unit === "month" ? "Jahr" : "Monat"} umschalten`}
             >
-              €/{contract.unit === "month" ? "Monat" : "Jahr"}
+              € pro {contract.unit === "month" ? "Monat" : "Jahr"}
               <SwapGlyph />
             </button>
           }
@@ -183,7 +185,8 @@ export function ContractFields({
           onChange={(base) => onChange({ base })}
         />
         <NumberField
-          label="Bonus €"
+          label="Bonus"
+          unit="€ einmalig"
           ariaLabel={`${label}: einmaliger Bonus in Euro`}
           value={contract.bonus}
           invalid={invalid("bonus")}
@@ -213,13 +216,17 @@ function SwapGlyph() {
 
 function NumberField({
   label,
+  unit,
   ariaLabel,
   value,
   invalid,
   placeholder,
   onChange,
 }: {
-  label: ReactNode;
+  /** Was das Feld ist: Arbeitspreis, Grundpreis, Bonus */
+  label: string;
+  /** Einheit unter dem Namen - beim Grundpreis der Umschalter Monat/Jahr */
+  unit: ReactNode;
   /** Vollstaendige Beschriftung fuer Vorlese-Programme - sichtbar steht nur die Einheit. */
   ariaLabel: string;
   value: string;
@@ -229,7 +236,10 @@ function NumberField({
 }) {
   return (
     <div className="min-w-0">
-      <span className="label truncate">{label}</span>
+      <span className="label">
+        <span className="block truncate">{label}</span>
+        <span className="flex h-5 min-w-0 items-center truncate text-caption font-medium text-muted">{unit}</span>
+      </span>
       <input
         className="field px-3 tabular-nums"
         inputMode="decimal"
