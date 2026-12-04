@@ -359,6 +359,9 @@
       -webkit-touch-callout: none;
     }
   }
+  .native-app body {
+    -webkit-touch-callout: none;
+  }
 
   * {
     scrollbar-width: thin;
