@@ -11,30 +11,23 @@ import { captionChunks, sentences, speakable } from "../../video/akademie/speech
 
 const scripts = buildVideoScripts();
 const spoken = (script: VideoScript) => script.scenes.flatMap((scene) => scene.beats).join(" ");
-/** Was ein Video sagt oder im Bild zeigt. */
-const covered = (script: VideoScript) =>
-  [
-    spoken(script),
-    ...script.scenes.map(({ visual }) =>
-      [
-        "title" in visual ? visual.title : "",
-        "text" in visual ? visual.text : "",
-        "quote" in visual ? (visual.quote ?? "") : "",
-        visual.kind === "example" ? [visual.situation, visual.wrong, visual.right].join(" ") : "",
-        visual.kind === "points" ? visual.points.join(" ") : "",
-      ].join(" "),
-    ),
-  ].join(" ");
-
-test("Drehbuch: jedes Video sagt oder zeigt alles, was im Modul steht", () => {
+test("Drehbuch: jedes Video sagt alles, was im Modul steht (oder erklärt es, siehe Sprechtext)", () => {
   assert.deepEqual(
     scripts.map((script) => script.id),
     [RED_LINES_VIDEO, ...ACADEMY_MODULES.map((mod) => mod.id)],
   );
   for (const mod of ACADEMY_MODULES) {
     const script = scripts.find((entry) => entry.id === mod.id)!;
-    // Mit eigenem Sprechtext (narration.ts) steht der Text im Bild, die Stimme erklaert.
-    const text = NARRATION[mod.id] ? covered(script) : spoken(script);
+    // Kapitel: Einstieg, jede Lektion, das Wichtigste.
+    assert.deepEqual(
+      script.scenes.filter((scene) => scene.chapter).map((scene) => scene.chapter),
+      ["Einstieg", ...mod.lessons.map((lesson) => lesson.title), "Das Wichtigste"],
+    );
+    // Mit eigenem Sprechtext (narration.ts) zeigt das Bild die Kernaussage und
+    // die Stimme erklaert - den vollen Text hat die App unter dem Video. Das
+    // prueft der Test "Sprechtext" unten.
+    if (NARRATION[mod.id]) continue;
+    const text = spoken(script);
     for (const lesson of mod.lessons) {
       assert.ok(text.includes(lesson.title), `${mod.id}: Lektion „${lesson.title}“ fehlt`);
       assert.ok(text.includes(lesson.text), `${mod.id}: Einleitung zu „${lesson.title}“ fehlt`);
@@ -50,46 +43,46 @@ test("Drehbuch: jedes Video sagt oder zeigt alles, was im Modul steht", () => {
       }
     }
     for (const point of mod.keyPoints) assert.ok(text.includes(point), `${mod.id}: Kurzfassung fehlt: ${point}`);
-    // Kapitel: Einstieg, jede Lektion, das Wichtigste.
-    assert.deepEqual(
-      script.scenes.filter((scene) => scene.chapter).map((scene) => scene.chapter),
-      ["Einstieg", ...mod.lessons.map((lesson) => lesson.title), "Das Wichtigste"],
-    );
-  }
-  // Beispielsaetze spricht Tom auch mit eigenem Sprechtext - das ist der Pitch selbst.
-  for (const [id] of Object.entries(NARRATION)) {
-    const script = scripts.find((entry) => entry.id === id)!;
-    const mod = ACADEMY_MODULES.find((entry) => entry.id === id)!;
-    for (const rule of mod.lessons.flatMap((lesson) => lesson.rules)) {
-      if (rule.quote) assert.ok(spoken(script).includes(fillPlaceholders(rule.quote)), `${id}: Beispielsatz nicht gesprochen: ${rule.quote}`);
-    }
   }
   const red = spoken(scripts.find((script) => script.id === RED_LINES_VIDEO)!);
   for (const line of RED_LINES) assert.ok(red.includes(line.text), `rote Linie fehlt: ${line.text}`);
 });
 
-test("Sprechtext: passt zu den Inhalten, liest nicht vor und ist deutlich kürzer", () => {
+test("Sprechtext: zu jeder Szene eine Kernaussage im Bild und eine Erklärung, kein Vorlesen", () => {
   for (const [id, narration] of Object.entries(NARRATION)) {
     const mod = ACADEMY_MODULES.find((entry) => entry.id === id);
     assert.ok(mod, `narration.ts: Modul ${id} gibt es nicht`);
+    const script = scripts.find((entry) => entry.id === id)!;
+    assert.equal(script.pace, "brisk");
     const rules = mod.lessons.flatMap((lesson) => lesson.rules);
     const arts = new Set(rules.map((rule) => rule.art));
     for (const art of Object.keys(narration.rules)) assert.ok(arts.has(art), `${id}: Sprechtext zu unbekanntem Bild ${art}`);
     for (const rule of rules) {
-      const say = narration.rules[rule.art ?? ""];
-      assert.ok(say, `${id}: kein Sprechtext zu ${rule.art}`);
-      assert.notEqual(say, rule.text, `${id}: ${rule.art} liest nur vor`);
+      const line = narration.rules[rule.art ?? ""];
+      assert.ok(line, `${id}: kein Sprechtext zu ${rule.art}`);
+      assert.ok(line.show.length < rule.text.length, `${id}: ${rule.art} – Kernaussage nicht kürzer als der Text`);
+      assert.notEqual(line.say, rule.text, `${id}: ${rule.art} liest nur vor`);
+      assert.ok(!line.say.includes(rule.text), `${id}: ${rule.art} liest nur vor`);
+      // Im Bild steht die Kernaussage.
+      assert.ok(script.scenes.some((scene) => scene.visual.kind === "rule" && scene.visual.art === rule.art && scene.visual.text === line.show));
     }
-    assert.equal(narration.lessons.length, mod.lessons.length, `${id}: je Lektion zwei Takte`);
+    assert.equal(narration.lessons.length, mod.lessons.length, `${id}: je Lektion ein Eintrag`);
+    mod.lessons.forEach((lesson, index) => {
+      assert.ok(narration.lessons[index].say[0].startsWith(lesson.title), `${id}: Lektion ${index + 1} heißt ${lesson.title}`);
+      assert.ok(narration.lessons[index].show.length <= lesson.text.length, `${id}: Lektion ${index + 1} – Kernaussage zu lang`);
+    });
     assert.equal(narration.keyPoints.length, mod.keyPoints.length, `${id}: je Punkt der Kurzfassung ein Satz`);
-    const script = scripts.find((entry) => entry.id === id)!;
-    assert.equal(script.pace, "brisk");
-    // Ohne Beispielsaetze spricht die Stimme hoechstens halb so viel wie im Bild steht.
-    const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
-    const quotes = rules.map((rule) => (rule.quote ? fillPlaceholders(rule.quote) : ""));
-    const narrated = words(spoken(script)) - words(quotes.join(" "));
-    const written = words([...rules.map((rule) => rule.text), ...mod.lessons.map((lesson) => lesson.text)].join(" "));
-    assert.ok(narrated < written / 2, `${id}: ${narrated} gesprochene Wörter bei ${written} im Bild`);
+    // Beispielsaetze spricht Tom ganz - das ist der Pitch selbst. Die Beispiele an der Tuer auch.
+    const text = spoken(script);
+    for (const rule of rules) {
+      if (rule.quote) assert.ok(text.includes(fillPlaceholders(rule.quote)), `${id}: Beispielsatz nicht gesprochen: ${rule.quote}`);
+    }
+    for (const lesson of mod.lessons) {
+      if (!lesson.example) continue;
+      for (const part of [lesson.example.wrong, lesson.example.right]) {
+        assert.ok(text.includes(fillPlaceholders(part)), `${id}: Beispiel fehlt: ${part}`);
+      }
+    }
   }
 });
 

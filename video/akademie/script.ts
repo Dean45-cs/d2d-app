@@ -121,7 +121,7 @@ const ORDINALS = ["Erstens", "Zweitens", "Drittens", "Viertens", "Fünftens", "S
 function moduleVideo(mod: AcademyModule, index: number): VideoScript {
   // Eigener Sprechtext: Die Stimme erklaert, statt vorzulesen, was im Bild steht.
   const narration = NARRATION[mod.id];
-  const say = (art: string | undefined) => (narration && art ? narration.rules[art] : undefined);
+  const line = (art: string | undefined) => (narration && art ? narration.rules[art] : undefined);
   let lawCount = 0;
   const lawPhrase = () => LAW_PHRASES[lawCount++ % LAW_PHRASES.length];
   let quoteCount = 0;
@@ -151,28 +151,30 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
         kind: "lesson",
         eyebrow: `Lektion ${l + 1} von ${mod.lessons.length}`,
         title: lesson.title,
-        text: lesson.text,
+        text: narration ? narration.lessons[l].show : lesson.text,
         number: l + 1,
       },
-      beats: narration ? [...narration.lessons[l]] : [`Lektion ${l + 1}: ${lesson.title}.`, lesson.text],
+      beats: narration ? [...narration.lessons[l].say] : [`Lektion ${l + 1}: ${lesson.title}.`, lesson.text],
     });
     lesson.rules.forEach((rule, r) => {
       const fromLaw = rule.basis === "law";
       // Ein Beispielsatz kommt als eigener Takt nach der Regel - im Bild spricht ihn die Figur.
       const quote = rule.quote ? fillPlaceholders(rule.quote) : undefined;
+      // Eigener Sprechtext: im Bild die Kernaussage, die Stimme erklaert.
+      const own = line(rule.art);
       scenes.push({
         visual: {
           kind: "rule",
           eyebrow: `Lektion ${l + 1} · Punkt ${r + 1} von ${lesson.rules.length}`,
           rule: rule.kind,
-          text: rule.text,
+          text: own ? own.show : rule.text,
           tag: tagFor(rule.basis, rule.ref),
           quote,
           art: rule.art,
         },
-        beats: say(rule.art)
+        beats: own
           ? // Erklaerung, dann spricht Tom den Beispielsatz - ohne Ueberleitung.
-            [say(rule.art)!, ...(quote ? [quote] : [])]
+            [own.say, ...(quote ? [quote] : [])]
           : [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text, ...(quote ? [`${quotePhrase()} ${quote}`] : [])],
       });
     });
@@ -195,7 +197,7 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
 
   scenes.push({
     chapter: "Das Wichtigste",
-    visual: { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: mod.keyPoints },
+    visual: { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: narration ? narration.keyPoints : mod.keyPoints },
     beats: ["Das Wichtigste in Kürze.", ...(narration ? narration.keyPoints : mod.keyPoints)],
   });
   scenes.push({

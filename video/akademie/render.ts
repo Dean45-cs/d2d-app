@@ -49,11 +49,12 @@ const SCENE_TAIL = 0.8; // nach dem letzten Wort bis zur naechsten Szene
 const LAST_TAIL = 2.4; // nach dem letzten Wort des Videos
 
 /**
- * Zuegiger Takt fuer Videos mit eigenem Sprechtext (pace "brisk"): Die Stimme
- * erklaert knapp, der Text steht im Bild. Jede Szene bleibt mindestens
- * MIN_SCENE stehen, damit ihre Animation zu Ende spielt.
+ * Takt fuer Videos mit eigenem Sprechtext (pace "brisk"): Die Stimme erklaert,
+ * im Bild steht die Kernaussage. Knappere Pausen in der Szene, aber Luft
+ * zwischen den Szenen und mindestens minScene je Szene - damit nichts
+ * hektisch wird und jede Animation zu Ende spielt.
  */
-const BRISK = { sceneLead: 0.35, beatGap: 0.32, sentenceGap: 0.16, sceneTail: 0.55, minScene: 4.2 };
+const BRISK = { sceneLead: 0.4, beatGap: 0.4, sentenceGap: 0.2, sceneTail: 0.85, minScene: 5 };
 
 const args = process.argv.slice(2);
 function option(name: string, fallback: number): number {
