@@ -99,8 +99,9 @@ final class MapStage: UIView {
         isHidden = true
         webView.insertSubview(self, at: 0)
         (webView as? PassthroughWebView)?.mapStage = self
+        // Im selben Bild wie die Seite mitrollen (KVO meldet auf dem Hauptthread).
         scrollObserver = webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.layoutMaps() }
+            self?.layoutMaps()
         }
     }
 
@@ -628,10 +629,19 @@ final class NativeMap: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
 
     /* ---------- MKMapViewDelegate ---------- */
 
+    /// Bewegt gerade ein Finger die Karte (und nicht die Seite per setView)?
+    private var moving = false
+
+    func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+        let recognizers = (mapView.subviews.first?.gestureRecognizers ?? []) + (mapView.gestureRecognizers ?? [])
+        moving = recognizers.contains { $0.state == .began || $0.state == .changed }
+    }
+
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
         calibrate()
         let center = mapView.camera.centerCoordinate
-        emit("view", ["center": [center.latitude, center.longitude], "zoom": currentZoom()])
+        emit("view", ["center": [center.latitude, center.longitude], "zoom": currentZoom(), "user": moving])
+        moving = false
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {

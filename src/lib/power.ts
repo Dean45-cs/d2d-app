@@ -145,8 +145,14 @@ export function onPowerChange(listener: () => void): () => void {
   };
 }
 
+/**
+ * Meldet Bedienung, die die Seite nicht selbst sieht - etwa Finger auf der
+ * nativen Apple-Karte der App, die unter der Seite liegt.
+ */
+export const ACTIVITY_EVENT = "d2d-activity";
+
 /** Bedienen heisst: tippen, tippen auf der Tastatur, mit dem Mausrad rollen. */
-const ACTIVITY = ["pointerdown", "keydown", "wheel"] as const;
+const ACTIVITY = ["pointerdown", "keydown", "wheel", ACTIVITY_EVENT] as const;
 
 /**
  * Laesst etwas Teures (die Ortung) nur laufen, solange die App sichtbar ist

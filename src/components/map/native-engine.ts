@@ -14,6 +14,7 @@
  */
 
 import { nativePlugin, type PluginListenerHandle } from "@/lib/native-bridge";
+import { ACTIVITY_EVENT } from "@/lib/power";
 import type {
   DotOptions,
   FitOptions,
@@ -42,6 +43,8 @@ interface MapEvent {
   point?: LatLng;
   center?: LatLng;
   zoom?: number;
+  /** Bei "view": ein Finger hat die Karte bewegt */
+  user?: boolean;
 }
 
 interface AppMapPlugin {
@@ -425,6 +428,8 @@ export async function createNativeMapEngine(
 
   /* ---------- Ereignisse aus der App ---------- */
   handlers.set(id, (event) => {
+    // Finger auf der Karte sind Bedienung - die Seite sieht sie sonst nicht (whileActive).
+    if (event.type !== "ready" && (event.type !== "view" || event.user)) window.dispatchEvent(new Event(ACTIVITY_EVENT));
     switch (event.type) {
       case "view":
         if (event.zoom !== undefined) zoom = event.zoom;

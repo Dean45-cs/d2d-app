@@ -46,3 +46,38 @@ test("Erkennung der nativen App an der Kennung des Browsers", () => {
   assert.equal(isNativeApp(safari), false);
   assert.equal(isNativeApp(""), false);
 });
+
+test("native Teile: jede Swift-Datei wird gebaut, jedes Plugin der Seite gibt es und ist angemeldet", async () => {
+  const { readdirSync } = await import("node:fs");
+  const project = read("ios/App/App.xcodeproj/project.pbxproj");
+  const swiftFiles = readdirSync(join(root, "ios/App/App/Native")).filter((name) => name.endsWith(".swift"));
+  for (const name of swiftFiles) {
+    assert.match(project, new RegExp(`/\\* ${name} in Sources \\*/,`), `${name} fehlt in project.pbxproj (Sources)`);
+  }
+
+  const swift = swiftFiles.map((name) => read(`ios/App/App/Native/${name}`)).join("\n");
+  const main = read("ios/App/App/Native/MainViewController.swift");
+  const plugins = [...swift.matchAll(/class (\w+): CAPPlugin, CAPBridgedPlugin[\s\S]*?jsName = "(\w+)"/g)];
+  const jsNames = new Set(plugins.map((match) => match[2]));
+  for (const [, className] of plugins) {
+    assert.match(main, new RegExp(`registerPluginInstance\\(${className}\\(\\)\\)`), `${className} nicht angemeldet`);
+  }
+
+  const sources = ["src/components/map/native-engine.ts", "src/lib/geolocation.ts", "src/lib/native-power.ts", "src/lib/native-outbox.ts"];
+  for (const path of sources) {
+    for (const [, name] of read(path).matchAll(/nativePlugin<\w+>\("(\w+)"\)/g)) {
+      assert.ok(jsNames.has(name), `${path} fragt nach "${name}" - die App bringt es nicht mit`);
+    }
+  }
+
+  assert.match(read("ios/App/App/SceneDelegate.swift"), /rootViewController = MainViewController\(\)/);
+});
+
+test("Nachsenden im Hintergrund: iOS kennt den Auftrag", () => {
+  const plist = read("ios/App/App/Info.plist");
+  const outbox = read("ios/App/App/Native/Outbox.swift");
+  const id = outbox.match(/taskIdentifier = "([^"]+)"/)?.[1];
+  assert.ok(id && plist.includes(`<string>${id}</string>`), "BGTaskSchedulerPermittedIdentifiers");
+  assert.match(plist, /<key>UIBackgroundModes<\/key>\s*<array>[\s\S]*?<string>processing<\/string>/);
+  assert.match(read("ios/App/App/AppDelegate.swift"), /Outbox\.shared\.start\(\)/);
+});
