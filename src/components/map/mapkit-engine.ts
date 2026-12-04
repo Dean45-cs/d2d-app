@@ -146,11 +146,11 @@ export function createMapKitEngine(
     showsUserLocationControl: false,
     isRotationEnabled: false,
   });
+  // Laeden, Cafes, Aerzte ... wie in Apple Karten - helfen an der Tuer bei der Orientierung.
   if (mapkit.PointOfInterestFilter) {
-    // Geschaefte und Restaurants lenken beim Gebietsplanen nur ab.
-    map.pointOfInterestFilter = mapkit.PointOfInterestFilter.excludingAllCategories;
+    map.pointOfInterestFilter = mapkit.PointOfInterestFilter.includingAllCategories;
   } else {
-    map.showsPointsOfInterest = false;
+    map.showsPointsOfInterest = true;
   }
 
   const coordinate = ([lat, lng]: LatLng) => new mapkit.Coordinate(lat, lng);

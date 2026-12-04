@@ -258,9 +258,8 @@ final class NativeMap: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         mapView.isPitchEnabled = true
         mapView.isRotateEnabled = true
         mapView.showsBuildings = true
-        mapView.pointOfInterestFilter = MKPointOfInterestFilter(including: [
-            .publicTransport, .school, .hospital, .police, .fireStation, .pharmacy, .parking
-        ])
+        // Alle Orte wie in Apple Karten: Laeden, Cafes, Aerzte ... helfen bei der Orientierung.
+        mapView.pointOfInterestFilter = .includingAll
         clip.addSubview(mapView)
 
         let double = UITapGestureRecognizer(target: nil, action: nil)
@@ -423,10 +422,15 @@ final class NativeMap: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate 
         let hybrid = mapType == "hybrid"
         if #available(iOS 16.0, *) {
             let elevation: MKMapConfiguration.ElevationStyle = tilt > 0 ? .realistic : .flat
+            // Die Konfiguration hat ihren eigenen Filter fuer Orte - sonst gilt der der Karte nicht.
             if hybrid {
-                mapView.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: elevation)
+                let config = MKHybridMapConfiguration(elevationStyle: elevation)
+                config.pointOfInterestFilter = .includingAll
+                mapView.preferredConfiguration = config
             } else {
-                mapView.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: elevation)
+                let config = MKStandardMapConfiguration(elevationStyle: elevation)
+                config.pointOfInterestFilter = .includingAll
+                mapView.preferredConfiguration = config
             }
         } else {
             mapView.mapType = hybrid ? .hybrid : .standard
