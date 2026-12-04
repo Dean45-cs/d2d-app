@@ -3,6 +3,13 @@
 Acht Erklärvideos für die Akademie (`/akademie`): die **roten Linien** und je eins pro
 **Modul**. Wer sie schaut, hat alles Wichtige. Jedes Video enthält jede Regel, jedes Beispiel
 und das Wichtigste in Kürze. Ein Test prüft das bei jedem `npm test`.
+
+**Erklären statt vorlesen** (`narration.ts`): Für ein Modul mit Eintrag dort (bisher der
+Pitch) bleibt jeder Text im Bild, die Stimme sagt aber nur in wenigen eigenen Worten, worauf
+es ankommt. Beispielsätze und die Beispiele an der Tür spricht Tom weiter ganz. Dazu kommt ein
+zügiger Takt (`pace: "brisk"` in `render.ts`). So wurde das Pitch-Video halb so lang. Der
+Test prüft, dass jede Regel einen Sprechtext hat, keiner nur vorliest und die Stimme höchstens
+halb so viel sagt, wie im Bild steht.
 Format: 1920 × 1080, 30 fps, deutsche Sprecherstimme, Untertitel (WebVTT, im Player
 standardmäßig an) und Kapitelmarken. Fertig liegen sie unter `public/akademie/`; Länge,
 Kapitel und Fingerabdruck stehen in `src/lib/academy/videos.json`.

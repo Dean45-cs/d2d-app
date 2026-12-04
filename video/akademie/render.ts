@@ -48,6 +48,13 @@ const SENTENCE_GAP = 0.24; // zwischen zwei Saetzen eines Absatzes
 const SCENE_TAIL = 0.8; // nach dem letzten Wort bis zur naechsten Szene
 const LAST_TAIL = 2.4; // nach dem letzten Wort des Videos
 
+/**
+ * Zuegiger Takt fuer Videos mit eigenem Sprechtext (pace "brisk"): Die Stimme
+ * erklaert knapp, der Text steht im Bild. Jede Szene bleibt mindestens
+ * MIN_SCENE stehen, damit ihre Animation zu Ende spielt.
+ */
+const BRISK = { sceneLead: 0.35, beatGap: 0.32, sentenceGap: 0.16, sceneTail: 0.55, minScene: 4.2 };
+
 const args = process.argv.slice(2);
 function option(name: string, fallback: number): number {
   const index = args.indexOf(`--${name}`);
@@ -70,17 +77,17 @@ interface Spoken {
   duration: number;
 }
 
-function speechKey(speak: string): string {
-  return createHash("sha256").update(`${VOICE.model}|${VOICE.lengthScale}|${speak}`).digest("hex").slice(0, 24);
+function speechKey(speak: string, lengthScale: number): string {
+  return createHash("sha256").update(`${VOICE.model}|${lengthScale}|${speak}`).digest("hex").slice(0, 24);
 }
 
 /** Alle Saetze sprechen lassen, die noch nicht im Zwischenspeicher liegen. */
-function synthesize(items: Array<{ key: string; text: string }>): Record<string, number> {
+function synthesize(items: Array<{ key: string; text: string }>, lengthScale: number): Record<string, number> {
   if (!existsSync(PYTHON)) throw new Error(`Piper fehlt: ${PYTHON} (siehe video/akademie/README.md)`);
   if (!existsSync(MODEL)) throw new Error(`Stimme fehlt: ${MODEL} (siehe video/akademie/README.md)`);
   const unique = [...new Map(items.map((item) => [item.key, item])).values()];
   const run = spawnSync(PYTHON, [join(HERE, "tts.py")], {
-    input: JSON.stringify({ model: MODEL, length_scale: VOICE.lengthScale, items: unique }),
+    input: JSON.stringify({ model: MODEL, length_scale: lengthScale, items: unique }),
     encoding: "utf8",
     stdio: ["pipe", "pipe", "inherit"],
     maxBuffer: 64 * 1024 * 1024,
@@ -114,24 +121,30 @@ interface Timeline {
 }
 
 function plan(script: VideoScript, spoken: Map<string, Spoken[][]>): Timeline {
+  const brisk = script.pace === "brisk";
+  const SCENE_LEAD_ = brisk ? BRISK.sceneLead : SCENE_LEAD;
+  const BEAT_GAP_ = brisk ? BRISK.beatGap : BEAT_GAP;
+  const SENTENCE_GAP_ = brisk ? BRISK.sentenceGap : SENTENCE_GAP;
+  const SCENE_TAIL_ = brisk ? BRISK.sceneTail : SCENE_TAIL;
   let cursor = 0;
   const scenes = script.scenes.map((scene, index): TimedScene => {
     const start = cursor;
-    let t = start + (index === 0 ? FIRST_LEAD : SCENE_LEAD);
+    let t = start + (index === 0 ? FIRST_LEAD : SCENE_LEAD_);
     const beats: TimedScene["beats"] = [];
     const timed: TimedSentence[] = [];
     spoken.get(`${script.id}#${index}`)!.forEach((beat, b) => {
-      if (b > 0) t += BEAT_GAP;
+      if (b > 0) t += BEAT_GAP_;
       const beatStart = t;
       beat.forEach((sentence, s) => {
-        if (s > 0) t += SENTENCE_GAP;
+        if (s > 0) t += SENTENCE_GAP_;
         timed.push({ text: sentence.text, key: sentence.key, start: t, end: t + sentence.duration });
         t += sentence.duration;
       });
       beats.push({ start: beatStart, end: t });
     });
     const last = index === script.scenes.length - 1;
-    cursor = t + (last ? LAST_TAIL : SCENE_TAIL);
+    cursor = t + (last ? LAST_TAIL : SCENE_TAIL_);
+    if (brisk) cursor = Math.max(cursor, start + BRISK.minScene);
     return { start, end: cursor, visual: scene.visual, chapter: scene.chapter, beats, sentences: timed };
   });
   return { id: script.id, mood: script.mood, chip: script.chip, duration: cursor, scenes };
@@ -430,22 +443,26 @@ async function main() {
 
   // 1. Sprache fuer alle gewaehlten Videos auf einmal (die Stimme laedt nur einmal).
   const spoken = new Map<string, Spoken[][]>();
-  const items: Array<{ key: string; text: string }> = [];
+  // Je Sprechtempo ein Lauf der Stimme.
+  const items = new Map<number, Array<{ key: string; text: string }>>();
   for (const script of chosen) {
+    const scale = script.lengthScale ?? VOICE.lengthScale;
+    if (!items.has(scale)) items.set(scale, []);
     script.scenes.forEach((scene, index) => {
       const beats = scene.beats.map((beat) =>
         sentences(beat).map((text) => {
           const speak = speakable(text);
-          const key = speechKey(speak);
-          items.push({ key, text: speak });
+          const key = speechKey(speak, scale);
+          items.get(scale)!.push({ key, text: speak });
           return { text, speak, key, duration: 0 };
         }),
       );
       spoken.set(`${script.id}#${index}`, beats);
     });
   }
-  console.log(`Sprache: ${items.length} Sätze`);
-  const durations = synthesize(items);
+  console.log(`Sprache: ${[...items.values()].reduce((sum, list) => sum + list.length, 0)} Sätze`);
+  const durations: Record<string, number> = {};
+  for (const [scale, list] of items) Object.assign(durations, synthesize(list, scale));
   for (const beats of spoken.values()) for (const beat of beats) for (const sentence of beat) sentence.duration = durations[sentence.key];
 
   mkdirSync(PUBLIC, { recursive: true });

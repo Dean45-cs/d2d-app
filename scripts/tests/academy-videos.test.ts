@@ -5,20 +5,36 @@ import path from "node:path";
 import vm from "node:vm";
 import { ACADEMY_MODULES, RED_LINES } from "../../src/lib/academy/content";
 import { RED_LINES_VIDEO, academyVideo, videoLength } from "../../src/lib/academy/videos";
+import { NARRATION } from "../../video/akademie/narration";
 import { PLACEHOLDERS, buildVideoScripts, fillPlaceholders, scriptHash, type VideoScript } from "../../video/akademie/script";
 import { captionChunks, sentences, speakable } from "../../video/akademie/speech";
 
 const scripts = buildVideoScripts();
 const spoken = (script: VideoScript) => script.scenes.flatMap((scene) => scene.beats).join(" ");
+/** Was ein Video sagt oder im Bild zeigt. */
+const covered = (script: VideoScript) =>
+  [
+    spoken(script),
+    ...script.scenes.map(({ visual }) =>
+      [
+        "title" in visual ? visual.title : "",
+        "text" in visual ? visual.text : "",
+        "quote" in visual ? (visual.quote ?? "") : "",
+        visual.kind === "example" ? [visual.situation, visual.wrong, visual.right].join(" ") : "",
+        visual.kind === "points" ? visual.points.join(" ") : "",
+      ].join(" "),
+    ),
+  ].join(" ");
 
-test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
+test("Drehbuch: jedes Video sagt oder zeigt alles, was im Modul steht", () => {
   assert.deepEqual(
     scripts.map((script) => script.id),
     [RED_LINES_VIDEO, ...ACADEMY_MODULES.map((mod) => mod.id)],
   );
   for (const mod of ACADEMY_MODULES) {
     const script = scripts.find((entry) => entry.id === mod.id)!;
-    const text = spoken(script);
+    // Mit eigenem Sprechtext (narration.ts) steht der Text im Bild, die Stimme erklaert.
+    const text = NARRATION[mod.id] ? covered(script) : spoken(script);
     for (const lesson of mod.lessons) {
       assert.ok(text.includes(lesson.title), `${mod.id}: Lektion „${lesson.title}“ fehlt`);
       assert.ok(text.includes(lesson.text), `${mod.id}: Einleitung zu „${lesson.title}“ fehlt`);
@@ -40,8 +56,41 @@ test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
       ["Einstieg", ...mod.lessons.map((lesson) => lesson.title), "Das Wichtigste"],
     );
   }
+  // Beispielsaetze spricht Tom auch mit eigenem Sprechtext - das ist der Pitch selbst.
+  for (const [id] of Object.entries(NARRATION)) {
+    const script = scripts.find((entry) => entry.id === id)!;
+    const mod = ACADEMY_MODULES.find((entry) => entry.id === id)!;
+    for (const rule of mod.lessons.flatMap((lesson) => lesson.rules)) {
+      if (rule.quote) assert.ok(spoken(script).includes(fillPlaceholders(rule.quote)), `${id}: Beispielsatz nicht gesprochen: ${rule.quote}`);
+    }
+  }
   const red = spoken(scripts.find((script) => script.id === RED_LINES_VIDEO)!);
   for (const line of RED_LINES) assert.ok(red.includes(line.text), `rote Linie fehlt: ${line.text}`);
+});
+
+test("Sprechtext: passt zu den Inhalten, liest nicht vor und ist deutlich kürzer", () => {
+  for (const [id, narration] of Object.entries(NARRATION)) {
+    const mod = ACADEMY_MODULES.find((entry) => entry.id === id);
+    assert.ok(mod, `narration.ts: Modul ${id} gibt es nicht`);
+    const rules = mod.lessons.flatMap((lesson) => lesson.rules);
+    const arts = new Set(rules.map((rule) => rule.art));
+    for (const art of Object.keys(narration.rules)) assert.ok(arts.has(art), `${id}: Sprechtext zu unbekanntem Bild ${art}`);
+    for (const rule of rules) {
+      const say = narration.rules[rule.art ?? ""];
+      assert.ok(say, `${id}: kein Sprechtext zu ${rule.art}`);
+      assert.notEqual(say, rule.text, `${id}: ${rule.art} liest nur vor`);
+    }
+    assert.equal(narration.lessons.length, mod.lessons.length, `${id}: je Lektion zwei Takte`);
+    assert.equal(narration.keyPoints.length, mod.keyPoints.length, `${id}: je Punkt der Kurzfassung ein Satz`);
+    const script = scripts.find((entry) => entry.id === id)!;
+    assert.equal(script.pace, "brisk");
+    // Ohne Beispielsaetze spricht die Stimme hoechstens halb so viel wie im Bild steht.
+    const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+    const quotes = rules.map((rule) => (rule.quote ? fillPlaceholders(rule.quote) : ""));
+    const narrated = words(spoken(script)) - words(quotes.join(" "));
+    const written = words([...rules.map((rule) => rule.text), ...mod.lessons.map((lesson) => lesson.text)].join(" "));
+    assert.ok(narrated < written / 2, `${id}: ${narrated} gesprochene Wörter bei ${written} im Bild`);
+  }
 });
 
 test("Drehbuch: Beispielsätze in Anführungszeichen, nur bekannte Platzhalter", () => {
