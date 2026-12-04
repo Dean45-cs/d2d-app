@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PendingSales } from "@/components/PendingSales";
 import { CardQrSheet, ConfirmSheet, useCardUrl, type Sender } from "@/components/BusinessCard";
 import { useToast } from "@/components/Toast";
+import { Sheet } from "@/components/Sheet";
 import { usePrefs } from "@/components/PrefsSync";
 import { EmptyState, OutcomeGlyph } from "@/components/ui";
 import { IconBan, IconBell, IconBuilding, IconHome, IconMap, IconPlus } from "@/components/icons";
@@ -58,7 +59,8 @@ import { BuildingHeader } from "./BuildingHeader";
 import { DoorFilter, DoorTable, DoorTableAction, type DoorRow } from "./DoorTable";
 import { OutcomeTray, TRAY_ICON, type TrayAction, type TrayTarget } from "./OutcomeTray";
 import { TourAppointments } from "./TourAppointments";
-import { TourHeader } from "./TourHeader";
+import { TourHeader, TourTools } from "./TourHeader";
+import { HouseFacts, HouseHeader, MapOverlay } from "./MapScreens";
 import { TourMap, type MapDoor, type MapStreet } from "./TourMap";
 import { TourNearby } from "./TourNearby";
 import {
@@ -563,6 +565,8 @@ export function TourClient({
 
   /** Eine Hausnummer der Strasse waehlen - ein Mehrfamilienhaus oeffnet sich. */
   function pickHouse(number: string, mfh = false) {
+    // Aus der Liste ueber der Karte: das Haus oeffnet sich, die Liste geht zu.
+    setSheet((open) => (open === "houses" ? null : open));
     setHouseNumber(number);
     setBellLabel("");
     setInside(mfh);
@@ -1119,7 +1123,13 @@ export function TourClient({
       if (!inTerritory.has(house.street_id)) continue;
       const spot = spots.get(house.id);
       if (!spot || spot.approx) continue;
-      out.push({ id: house.id, point: spot.point, state: mapState(house, states), inStreet: house.street_id === streetId });
+      out.push({
+        id: house.id,
+        point: spot.point,
+        state: mapState(house, states),
+        label: house.number,
+        inStreet: house.street_id === streetId,
+      });
     }
     return out;
   }, [showMap, streetsOfTerritory, houseNumbers, spots, streetId, factsOf, lastOf, typeOf, bellsOf, isBellOpen]);
@@ -1133,6 +1143,10 @@ export function TourClient({
       return [{ id: s.id, point: [s.lat, s.lng], state: s.visit_count > 0 ? "active" : "open" }];
     });
   }, [showMap, streetsOfTerritory, houseNumbers, spots]);
+  /** Das zuletzt geoeffnete Haus - beim Zurueckkommen mit Ring auf der Karte. */
+  const [lastEntered, setLastEntered] = useState<number | null>(null);
+  if (currentHouse && currentHouse.id !== lastEntered) setLastEntered(currentHouse.id);
+
   const mapFocus = useMemo(() => {
     const own = mapDoors.filter((door) => door.inStreet).map((door) => door.point);
     const streetPoint: LatLng[] = street?.lat != null && street.lng != null ? [[street.lat, street.lng]] : [];
@@ -1503,17 +1517,78 @@ export function TourClient({
     .filter(Boolean)
     .join(" · ");
 
+  /** Die Haeuser der Strasse - in der Spalte, auf dem iPad im Arbeitsmodus als Liste ueber der Karte. */
+  const streetList = (
+    <>
+      <DoorFilter
+        value={houseFilter}
+        onChange={setHouseFilter}
+        onSubmit={submitHouseFilter}
+        placeholder={houses.length > 0 ? "Nr. filtern" : "Nr. eingeben"}
+        label={houses.length > 0 ? "Hausnummer filtern" : "Hausnummer eingeben"}
+        onlyOpen={onlyOpen}
+        onToggleOpen={() => setOnlyOpen((value) => !value)}
+        nearby={{ busy: locating, onClick: () => void goNearby() }}
+      />
+      <DoorTable
+        label="Häuser der Straße"
+        columns={["Nr.", "Stand"]}
+        count={
+          houses.length === 0
+            ? undefined
+            : streetDone
+              ? `Alle ${houses.length} angetroffen`
+              : `${openHouses.length} von ${houses.length} offen`
+        }
+        rows={houseRows}
+        empty={houses.length === 0 ? "Keine Hausnummern hinterlegt" : "Keine Hausnummer passt"}
+        footer={
+          typedKnown ? undefined : (
+            <DoorTableAction
+              icon={<IconPlus className="h-5 w-5" />}
+              label={`Nr. ${typed} öffnen`}
+              onClick={openTyped}
+            />
+          )
+        }
+      />
+    </>
+  );
+
+  /** Was an der Tuer nur ab und zu gebraucht wird - hinter einem Knopf. */
+  const tools = (
+    <TourTools
+      dueCount={dueAppointments.length}
+      onCard={sender.cardToken ? () => setSheet("card") : undefined}
+      onCompare={() => setSheet("compare")}
+      onPrices={() => setSheet("prices")}
+      inWork={mode === "work"}
+    />
+  );
+
+  /** iPad im Arbeitsmodus: ein Haus ist offen - die Karte ruht dahinter. */
+  const houseScreen = showMap && Boolean(currentNumber);
+
+  /** Aus dem Haus zurueck auf die Karte. */
+  function leaveHouse() {
+    setInside(false);
+    setBellLabel("");
+    setHouseNumber("");
+    window.scrollTo({ top: 0 });
+  }
+
   // Aufbau je Geraet (Handy, iPad hochkant/quer): globals.css, "Klinken".
   return (
-    <div className="tour" data-map={showMap ? "" : undefined}>
+    <div className="tour" data-map={showMap ? (houseScreen ? "house" : "map") : undefined}>
       {showMap && (
         <TourMap
           area={territory?.area ?? null}
           doors={mapDoors}
           streets={mapStreets}
-          selected={currentHouse?.id ?? null}
           focus={mapFocus}
-          onPickDoor={(id) => {
+          hidden={houseScreen}
+          lastId={lastEntered}
+          onEnter={(id) => {
             const house = houseNumbers.find((h) => h.id === id);
             if (house) goToHouse(house);
           }}
@@ -1522,142 +1597,180 @@ export function TourClient({
             if (target) setTerritoryId(target.territory_id);
             chooseStreet(id);
           }}
-        />
+        >
+          <MapOverlay
+            territory={territory?.name ?? ""}
+            street={street?.name ?? null}
+            open={openHouses.length}
+            total={houses.length}
+            onStreet={() => setSheet("street")}
+            appointment={
+              dueAppointments[0]
+                ? {
+                    label: `${slotLabel(dueAppointments[0].follow_up_at, now ?? undefined)} · ${[dueAppointments[0].street_name, dueAppointments[0].house_number].filter(Boolean).join(" ")}`,
+                    onClick: () => goToAppointment(dueAppointments[0]),
+                  }
+                : null
+            }
+            online={online}
+            pendingCount={pending.length}
+            onDay={() => setSheet("day")}
+            tools={tools}
+            next={
+              housesPending
+                ? null
+                : nextStreet
+                  ? {
+                      label: `Weiter: ${nextStreet.name}`,
+                      icon: "street",
+                      onClick: () => chooseStreet(nextStreet.id),
+                    }
+                  : {
+                      label: "Nächste offene Tür",
+                      icon: "nearby",
+                      busy: locating,
+                      onClick: () => void goNearby(),
+                    }
+            }
+            onList={street && !housesPending ? () => setSheet("houses") : null}
+          />
+        </TourMap>
       )}
-      <div className="tour-grid">
-        <div className="tour-head">
-          {inBuilding ? (
-            <BuildingHeader
-              street={street?.name ?? ""}
-              number={currentNumber}
-              detail={buildingDetail}
-              pendingCount={pending.length}
-              online={online}
-              onBack={leaveBuilding}
-              onEdit={() => setSheet("house")}
-              onDay={() => setSheet("day")}
-              dueCount={dueAppointments.length}
-              onCard={sender.cardToken ? () => setSheet("card") : undefined}
-              onCompare={() => setSheet("compare")}
-              onPrices={() => setSheet("prices")}
-              inWork={mode === "work"}
-            />
-          ) : (
-            <TourHeader
-              street={street}
-              territory={territory}
-              todayDoors={(todayTotals.doors ?? 0) + queuedToday}
-              dueCount={dueAppointments.length}
-              pendingCount={pending.length}
-              online={online}
-              onStreet={() => setSheet("street")}
-              onDay={() => setSheet("day")}
-              onCard={sender.cardToken ? () => setSheet("card") : undefined}
-              onCompare={() => setSheet("compare")}
-              onPrices={() => setSheet("prices")}
-              inWork={mode === "work"}
-            />
-          )}
-        </div>
+      {(!showMap || houseScreen) && (
+        <div className="tour-grid">
+          <div className="tour-head">
+            {houseScreen ? (
+              <HouseHeader
+                street={street?.name ?? ""}
+                number={currentNumber}
+                detail={currentType === "MFH" ? buildingDetail : currentType === "EFH" ? "Einfamilienhaus" : ""}
+                onBack={leaveHouse}
+                onEdit={() => setSheet("house")}
+                online={online}
+                pendingCount={pending.length}
+                onDay={() => setSheet("day")}
+                tools={tools}
+              />
+            ) : inBuilding ? (
+              <BuildingHeader
+                street={street?.name ?? ""}
+                number={currentNumber}
+                detail={buildingDetail}
+                pendingCount={pending.length}
+                online={online}
+                onBack={leaveBuilding}
+                onEdit={() => setSheet("house")}
+                onDay={() => setSheet("day")}
+                dueCount={dueAppointments.length}
+                onCard={sender.cardToken ? () => setSheet("card") : undefined}
+                onCompare={() => setSheet("compare")}
+                onPrices={() => setSheet("prices")}
+                inWork={mode === "work"}
+              />
+            ) : (
+              <TourHeader
+                street={street}
+                territory={territory}
+                todayDoors={(todayTotals.doors ?? 0) + queuedToday}
+                dueCount={dueAppointments.length}
+                pendingCount={pending.length}
+                online={online}
+                onStreet={() => setSheet("street")}
+                onDay={() => setSheet("day")}
+                onCard={sender.cardToken ? () => setSheet("card") : undefined}
+                onCompare={() => setSheet("compare")}
+                onPrices={() => setSheet("prices")}
+                inWork={mode === "work"}
+              />
+            )}
+          </div>
 
-        {/* Im Daumenbereich - wo genau, regelt globals.css je Geraet. */}
-        <OutcomeTray
-          disabled={busy}
-          target={target}
-          hint={trayHint}
-          setupActions={setupActions}
-          onNotHome={() => void notHome()}
-          onMet={() => setSheet("reason")}
-          onAppointment={() => setSheet("appointment")}
-          onSale={() => setSheet("sale")}
-        />
+          {/* Im Daumenbereich - wo genau, regelt globals.css je Geraet. */}
+          <OutcomeTray
+            disabled={busy}
+            target={target}
+            hint={trayHint}
+            setupActions={setupActions}
+            onNotHome={() => void notHome()}
+            onMet={() => setSheet("reason")}
+            onAppointment={() => setSheet("appointment")}
+            onSale={() => setSheet("sale")}
+          />
 
-        <div className="tour-lists space-y-4">
-          {!inBuilding && prefs.tourAppointments && (
-            <TourAppointments appointments={dueAppointments} now={now} onPick={goToAppointment} />
-          )}
+          <div className="tour-lists space-y-4">
+            {!inBuilding && !houseScreen && prefs.tourAppointments && (
+              <TourAppointments appointments={dueAppointments} now={now} onPick={goToAppointment} />
+            )}
 
-          {!inBuilding && nearbyHint && prefs.tourNearbyHint && (
-            <TourNearby
-              place={nearbyHint.place}
-              distance={nearbyHint.distance}
-              context={nearbyHint.context}
-              route={nearbyHint.route}
-              onGo={nearbyHint.go}
-              onDismiss={() => near && setDismissedNearby({ at: near.point, door: currentKey })}
-            />
-          )}
+            {!inBuilding && !houseScreen && nearbyHint && prefs.tourNearbyHint && (
+              <TourNearby
+                place={nearbyHint.place}
+                distance={nearbyHint.distance}
+                context={nearbyHint.context}
+                route={nearbyHint.route}
+                onGo={nearbyHint.go}
+                onDismiss={() => near && setDismissedNearby({ at: near.point, door: currentKey })}
+              />
+            )}
 
-          <PendingSales userId={userId} />
+            <PendingSales userId={userId} />
 
-          {inBuilding ? (
-            <>
-              {bigBoard && (
-                <DoorFilter
-                  value={bellFilter}
-                  onChange={setBellFilter}
-                  onSubmit={submitBellFilter}
-                  placeholder="Name filtern"
-                  label="Klingel nach Name oder Etage filtern"
-                  onlyOpen={onlyOpen}
-                  onToggleOpen={() => setOnlyOpen((value) => !value)}
-                />
-              )}
-              <DoorTable
-                label="Klingeln"
-                columns={["Nr.", "Klingel"]}
-                count={currentBells.length > 0 ? `${openBells} von ${currentBells.length} offen` : undefined}
-                rows={bellRows}
-                empty={currentBells.length === 0 ? "Noch keine Klingelschilder" : "Keine Klingel passt"}
-                footer={
-                  <DoorTableAction
-                    icon={<IconPlus className="h-5 w-5" />}
-                    label="Klingelschilder anlegen"
-                    onClick={() => setSheet("house")}
+            {inBuilding ? (
+              <>
+                {bigBoard && (
+                  <DoorFilter
+                    value={bellFilter}
+                    onChange={setBellFilter}
+                    onSubmit={submitBellFilter}
+                    placeholder="Name filtern"
+                    label="Klingel nach Name oder Etage filtern"
+                    onlyOpen={onlyOpen}
+                    onToggleOpen={() => setOnlyOpen((value) => !value)}
                   />
+                )}
+                <DoorTable
+                  label="Klingeln"
+                  columns={["Nr.", "Klingel"]}
+                  count={currentBells.length > 0 ? `${openBells} von ${currentBells.length} offen` : undefined}
+                  rows={bellRows}
+                  empty={currentBells.length === 0 ? "Noch keine Klingelschilder" : "Keine Klingel passt"}
+                  footer={
+                    <DoorTableAction
+                      icon={<IconPlus className="h-5 w-5" />}
+                      label="Klingelschilder anlegen"
+                      onClick={() => setSheet("house")}
+                    />
+                  }
+                />
+              </>
+            ) : housesPending ? (
+              <p className="py-8 text-center text-subhead text-muted" role="status">
+                {pendingText}
+              </p>
+            ) : houseScreen ? (
+              <HouseFacts
+                status={currentText.title}
+                who={currentText.meta}
+                attempts={houseFacts.not_home_count}
+                route={
+                  currentHouse?.lat != null && currentHouse?.lng != null
+                    ? routeUrl(currentHouse.lat, currentHouse.lng, "walk")
+                    : null
                 }
               />
-            </>
-          ) : housesPending ? (
-            <p className="py-8 text-center text-subhead text-muted" role="status">
-              {pendingText}
-            </p>
-          ) : street ? (
-            <>
-              <DoorFilter
-                value={houseFilter}
-                onChange={setHouseFilter}
-                onSubmit={submitHouseFilter}
-                placeholder={houses.length > 0 ? "Nr. filtern" : "Nr. eingeben"}
-                label={houses.length > 0 ? "Hausnummer filtern" : "Hausnummer eingeben"}
-                onlyOpen={onlyOpen}
-                onToggleOpen={() => setOnlyOpen((value) => !value)}
-                nearby={{ busy: locating, onClick: () => void goNearby() }}
-              />
-              <DoorTable
-                label="Häuser der Straße"
-                columns={["Nr.", "Stand"]}
-                count={
-                  houses.length === 0
-                    ? undefined
-                    : streetDone
-                      ? `Alle ${houses.length} angetroffen`
-                      : `${openHouses.length} von ${houses.length} offen`
-                }
-                rows={houseRows}
-                empty={houses.length === 0 ? "Keine Hausnummern hinterlegt" : "Keine Hausnummer passt"}
-                footer={
-                  typedKnown ? undefined : (
-                    <DoorTableAction icon={<IconPlus className="h-5 w-5" />} label={`Nr. ${typed} öffnen`} onClick={openTyped} />
-                  )
-                }
-              />
-            </>
-          ) : null}
-          <div className="tray-space" aria-hidden="true" />
+            ) : street ? (
+              streetList
+            ) : null}
+            <div className="tray-space" aria-hidden="true" />
+          </div>
         </div>
-      </div>
+      )}
 
+      {sheet === "houses" && street && (
+        <Sheet title={street.name} subtitle={territory?.name} onClose={() => setSheet(null)} width="lg">
+          <div className="space-y-4">{streetList}</div>
+        </Sheet>
+      )}
       {sheet === "street" && (
         <StreetSheet
           territories={territories}

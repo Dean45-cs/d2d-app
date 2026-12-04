@@ -311,11 +311,16 @@ ohne Reiter- und Seitenleiste, nur mit dem, was man an der Tür braucht.
 - **Während der Schicht:** oben die Schichtleiste aus Glas – Uhr (ohne Pausen), Abschlüsse
   heute mit Ring zum Tagesziel und Platz im Team, rechts die Kollegen im Einsatz und das
   Menü (Mein Stand, Pause, Schicht beenden). Darunter die Tür genau wie beim Klinken.
-- **iPad (ab 744 px):** Hauptfläche ist eine interaktive Karte des Gebiets – jede Tür in
-  ihrem Stand (offen hohl, Nochmal grau, Termin dunkel, Abschluss grün, auch eigene Einträge
-  ohne Netz), der eigene Standort, die gewählte Tür mit Ring. Antippen wählt die Tür, die
-  Spalte rechts (Kopf, Hausliste, Ergebnisleiste) steht sofort darauf; beim Wechsel der
-  Straße holt die Karte deren Häuser ins Bild. Code: `src/app/(app)/tour/TourMap.tsx`.
+- **iPad (ab 744 px): Karte und Haus.** Hauptfläche ist eine leicht gekippte 3D-Karte des
+  Gebiets (OpenFreeMap; ist Apple Karten eingestellt, nimmt diese Karte trotzdem OpenFreeMap,
+  weil nur sie Gebäude in 3D kann). Jede Tür der Straße steht mit ihrer Hausnummer im Kreis
+  darauf – offen hohl, Nochmal grau, Termin dunkel, Abschluss grün, auch eigene Einträge ohne
+  Netz; andere Straßen als kleine Punkte. Oben links Straße und „x von y offen“ (Tipp wechselt
+  die Straße) und der nächste fällige Termin, unten „Nächste offene Tür“ und „Liste“.
+  Ein Tipp auf die Nummer oder das Gebäude fährt heran und **betritt das Haus**: ein eigener,
+  ruhiger Bildschirm mit „‹ Karte“, Adresse, Stand bzw. den Klingeln und unten den vier
+  Ergebnissen. Zurück steht die Karte am selben Ort, das zuletzt betretene Haus mit Ring.
+  Code: `src/app/(app)/tour/TourMap.tsx`, `MapScreens.tsx`, 3D in `maplibre-engine.ts` (`setTilt`).
 - **Mein Stand:** Türen, Gespräche, Termine, Abschlüsse; Tempo der Schicht (Türen/Std.),
   Quoten, Tagesziele, Platz bei den Abschlüssen mit „Noch 1 Abschluss und du überholst …“
   und der Vergleich mit dem eigenen Durchschnittstag.

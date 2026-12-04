@@ -51,6 +51,11 @@ interface Props {
   autoLocate?: boolean;
   /** Meldet jede neue Position. */
   onLocation?: (location: UserLocation | null) => void;
+  /**
+   * Gekippte Karte mit Gebaeuden in 3D (Grad, z. B. 45). Das kann nur
+   * OpenFreeMap - ist Apple Karten eingestellt, nimmt diese Karte OpenFreeMap.
+   */
+  tilt?: number;
 }
 
 const TYPE_KEY = "d2d.mapType";
@@ -97,6 +102,7 @@ export function MapView({
   children,
   autoLocate = false,
   onLocation,
+  tilt = 0,
 }: Props) {
   const config = useMapConfig();
   const saving = usePowerSaving();
@@ -110,11 +116,12 @@ export function MapView({
 
   const [provider, setProvider] = useState<MapProvider>(() =>
     config.provider === "apple"
-      ? mapKitFailure()
+      ? mapKitFailure() || tilt > 0
         ? "openfreemap"
         : "apple"
       : config.provider,
   );
+  const tiltRef = useRef(tilt);
   const [engine, setEngine] = useState<MapEngine | null>(null);
   const [mapType, setMapType] = useState<MapType>("standard");
   const [fallbackNote, setFallbackNote] = useState<string | null>(null);
@@ -172,6 +179,7 @@ export function MapView({
       // Satellitenbilder sind die schwersten Kacheln - im Energiesparmodus nie.
       const type = savingNow ? "standard" : readMapType();
       if (created.canSwitchType) created.setMapType(type);
+      if (tiltRef.current > 0) created.setTilt?.(tiltRef.current);
       setMapType(type);
       engineRef.current = created;
       setEngine(created);

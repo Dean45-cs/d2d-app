@@ -27,6 +27,32 @@ export function badgeMarker(color: string, label: string, size = 28) {
 }
 
 /**
+ * Eine Tuer mit Hausnummer - fuer die 3D-Karte im Arbeitsmodus. Der Stand
+ * steckt in Form und Flaeche (globals.css, ".map-door"), die Nummer steht
+ * darin: so findet man das Haus, ohne die Legende zu lesen.
+ */
+export function doorMarker(state: string, label: string, size = 34) {
+  // Unsichtbarer Rand drumherum: 44 Punkte zum Antippen, auch im Gehen.
+  const box = Math.max(size, 44);
+  return {
+    size: [box, box] as [number, number],
+    element: () => {
+      const hit = el("span", "map-door-hit");
+      hit.style.width = `${box}px`;
+      hit.style.height = `${box}px`;
+      const door = el("span", "map-door", label);
+      door.dataset.state = state;
+      door.style.width = `${size}px`;
+      door.style.height = `${size}px`;
+      if (label.length > 3) door.style.fontSize = "10px";
+      else if (label.length > 2) door.style.fontSize = "11px";
+      hit.appendChild(door);
+      return hit;
+    },
+  };
+}
+
+/**
  * Profilbild auf einer Flaeche: wer das Gebiet bearbeitet. Der Ring traegt
  * die Farbe des Gebietsstands. Ohne Bild (oder wenn es nicht laedt) stehen
  * die Anfangsbuchstaben im Ton der Person da - wie ueberall in der App.

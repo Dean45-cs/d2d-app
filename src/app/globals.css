@@ -2831,10 +2831,11 @@
 }
 
 /*
- * iPad im Arbeitsmodus: die Karte ist die Hauptflaeche. Sie steht fest
- * links und fuellt die Hoehe; rechts die Spalte der Tuer (Kopf, Liste,
- * Leiste) - sie rollt, die Karte bleibt. Die Spalte ist schmaler als ein
- * Container von 800 px: die Leiste bleibt zwei mal zwei.
+ * iPad im Arbeitsmodus: zwei Bildschirme statt einer Spalte.
+ *   Karte  - fuellt alles unter der Schichtleiste, die Bedienung schwebt darauf.
+ *   Haus   - eine ruhige Spalte: Kopf, Stand oder Klingeln, unten die Leiste.
+ * Die Karte bleibt im Haus im Hintergrund stehen (versteckt) - zurueck ist
+ * sie sofort da, am selben Ort.
  */
 .tour-map {
   display: none;
@@ -2843,66 +2844,141 @@
   .work-shell:has(.tour[data-map]) .work-bar-row {
     max-width: none;
   }
-  .work-main:has(.tour[data-map]) {
-    padding-top: 16px;
+  .work-main:has(.tour[data-map="map"]) {
+    padding: 0;
   }
   .tour[data-map] {
     container-type: normal;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(330px, 40vw, 440px);
-    gap: 16px;
-    align-items: start;
-  }
-  .tour[data-map] .tour-grid {
-    max-width: none;
-    margin: 0;
-    min-height: calc(100dvh - var(--work-bar-h) - 16px - var(--tray-dock));
   }
   .tour-map {
     display: block;
-    position: sticky;
-    top: calc(var(--work-bar-h) + 16px);
-    height: calc(100dvh - var(--work-bar-h) - 16px - var(--tray-dock));
-    border-radius: var(--radius-2xl);
-    overflow: hidden;
-    box-shadow: var(--elev-card);
+    position: relative;
+    height: calc(100dvh - var(--work-bar-h));
+  }
+  .tour-map[hidden] {
+    display: none;
   }
   .tour-map .map-view {
     height: 100%;
   }
-}
-/* iPad hochkant: die Spalte ist schmal - die Leiste spricht eine Stufe kleiner, sonst brechen die Woerter. */
-@media (min-width: 744px) and (orientation: portrait) {
-  .tour[data-map] .tray-btn {
-    gap: 8px;
-    min-height: 68px;
-    padding-inline: 10px;
-    font-size: var(--text-headline);
-    line-height: var(--text-headline--line-height);
-    letter-spacing: var(--text-headline--letter-spacing);
+  /* Das Haus: schmal und mittig, wie eine Seite - der Blick bleibt bei der Tuer. */
+  .tour[data-map="house"] .tour-grid {
+    max-width: 640px;
+    min-height: calc(100dvh - var(--work-bar-h) - 24px - var(--tray-dock));
+    animation: house-enter var(--dur-3) var(--ease-out) both;
   }
 }
-/* Legende: schwebt oben links, aus Glas wie die Knoepfe der Karte - unten stehen Hinweise und Quelle. */
-.tour-map-legend {
+@keyframes house-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour[data-map="house"] .tour-grid {
+    animation: none;
+  }
+}
+
+/* Bedienung auf der Karte: Glas wie die Kartenknoepfe, nur wo die Hand hinfasst. */
+.map-overlay-top,
+.map-overlay-bottom {
   position: absolute;
-  left: 12px;
-  top: 12px;
   z-index: 500;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  max-width: calc(100% - 80px);
-  padding: 8px 14px;
-  border-radius: var(--radius-full);
-  background-color: var(--glass-bg);
+  gap: 12px;
+  pointer-events: none;
+}
+.map-overlay-top > *,
+.map-overlay-bottom > * {
+  pointer-events: auto;
+}
+.map-overlay-top {
+  top: 16px;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.map-overlay-bottom {
+  left: 50%;
+  /* Darunter bleibt Platz fuer Hinweise der Karte (Standort) und die Quellenangabe. */
+  bottom: max(64px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  align-items: center;
+}
+.map-panel {
+  background-color: var(--glass-strong);
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-edge), var(--elev-glass);
+  color: var(--ink);
+}
+.map-street {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 240px;
+  max-width: min(420px, 60vw);
+  padding: 12px 18px;
+  border-radius: var(--radius-2xl);
+  text-align: left;
+  transition: transform var(--dur-1) var(--ease-spring);
+}
+.map-street:active,
+.map-pill:active {
+  transform: scale(0.97);
+}
+.map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  max-width: min(420px, 60vw);
+  padding: 0 18px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  transition: transform var(--dur-1) var(--ease-spring);
+}
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 12px 0 8px;
+  border-radius: var(--radius-full);
+}
+.map-next {
+  min-height: 56px;
+  padding-inline: 28px;
+  box-shadow: var(--elev-primary), var(--elev-float);
+}
+.house-head {
+  padding-bottom: 8px;
+}
+.map-legend {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-xl);
   font-size: var(--text-footnote);
   line-height: var(--text-footnote--line-height);
-  color: var(--ink);
   pointer-events: none;
+}
+.map-legend-door {
+  width: 14px;
+  height: 14px;
+  box-shadow: none;
+}
+.map-legend-door[data-state="open"] {
+  border-width: 2px;
 }
 
 /* Vor und nach der Schicht: eine schmale Spalte, der Knopf unten im Daumenbereich. */
@@ -3035,6 +3111,67 @@
   border: 2px solid #ffffff;
   font: 700 12px/1 var(--font-rounded);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 4px 10px -2px rgb(0 0 0 / 0.35);
+}
+
+/*
+ * Tuer auf der 3D-Karte (Arbeitsmodus): Nummer im Kreis, der Stand in Form
+ * und Flaeche - offen hohl, Nochmal grau, Termin dunkel, Abschluss gruen,
+ * erledigt klein und blass. Wie die Punkte im Gebiet, nur mit Nummer.
+ */
+.map-door-hit {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.map-door {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  font: 700 13px/1 var(--font-rounded);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 10px -3px rgb(0 0 0 / 0.35);
+  transition: transform var(--dur-1) var(--ease-spring);
+}
+.map-door-hit:active .map-door {
+  transform: scale(0.9);
+}
+.map-door[data-state="open"] {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+}
+.map-door[data-state="retry"] {
+  background: #8e8e93;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+.map-door[data-state="appointment"] {
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--surface);
+}
+.map-door[data-state="sale"] {
+  background: var(--accent);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+.map-door[data-state="done"] {
+  background: #aeaeb2;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  scale: 0.8;
+}
+.map-door[data-state="blocked"] {
+  background: var(--danger);
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  scale: 0.8;
+}
+/* Wo man zuletzt war: ein Ring drumherum - beim Herauskommen sofort wiederzufinden. */
+.map-door[data-last] {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Profilbild auf einem Gebiet - wer es bearbeitet. Ring in der Farbe des Stands. */
