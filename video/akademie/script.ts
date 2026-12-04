@@ -9,6 +9,7 @@ import {
   type Rule,
 } from "../../src/lib/academy/content";
 import { RED_LINES_VIDEO } from "../../src/lib/academy/videos";
+import { NARRATION } from "./narration";
 import { sentences, speakable } from "./speech";
 
 /**
@@ -46,9 +47,11 @@ export type Visual =
   | { kind: "lesson"; eyebrow: string; title: string; text: string; number: number }
   | { kind: "rule"; eyebrow: string; rule: RuleKind; text: string; tag: string | null; quote?: string; art?: string }
   | { kind: "example"; situation: string; wrong: string; right: string; art?: string }
-  | { kind: "points"; eyebrow: string; title: string; points: string[] }
+  | { kind: "points"; eyebrow: string; title: string; points: string[]; compact?: boolean }
   | { kind: "redline"; number: number; total: number; text: string; tag: string | null; art?: string }
-  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[]; art: string };
+  | { kind: "outro"; eyebrow: string; title: string; text: string; icon: "graduation" | "x"; chips: string[]; art: string }
+  /** Abspann nur mit Logo: Es waechst aus einem Lichtpunkt, der Schriftzug gleitet heraus, dann Abblende. Ohne Text und Stimme. */
+  | { kind: "logo" };
 
 /** Titelbild je Modul (video/akademie/js/arts). */
 const HERO: Record<string, string> = {
@@ -91,6 +94,14 @@ export interface VideoScript {
   chip: { badge: string; label: string; tone: "green" | "red" };
   /** Hintergrundlicht: gruen fuer die Module, rot fuer die roten Linien. */
   mood: "green" | "red";
+  /**
+   * Takt: ohne Angabe ruhig, mit Luft zwischen den Absaetzen (zum Vorlesen).
+   * "brisk" fuer Videos mit eigenem Sprechtext (narration.ts): kuerzere
+   * Pausen - die Stimme erklaert, der Text steht im Bild.
+   */
+  pace?: "brisk";
+  /** Tempo der Stimme (VOICE.lengthScale, wenn nicht gesetzt). */
+  lengthScale?: number;
   scenes: Scene[];
 }
 
@@ -110,6 +121,9 @@ const COUNT_WORDS = ["null", "ein", "zwei", "drei", "vier", "fünf", "sechs", "s
 const ORDINALS = ["Erstens", "Zweitens", "Drittens", "Viertens", "Fünftens", "Sechstens", "Siebtens", "Achtens", "Neuntens", "Zehntens", "Elftens", "Zwölftens"];
 
 function moduleVideo(mod: AcademyModule, index: number): VideoScript {
+  // Eigener Sprechtext: Die Stimme erklaert, statt vorzulesen, was im Bild steht.
+  const narration = NARRATION[mod.id];
+  const line = (art: string | undefined) => (narration && art ? narration.rules[art] : undefined);
   let lawCount = 0;
   const lawPhrase = () => LAW_PHRASES[lawCount++ % LAW_PHRASES.length];
   let quoteCount = 0;
@@ -128,7 +142,7 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
         chips: [`${mod.lessons.length} Lektionen`, `${mod.quiz.length} Fragen`, `ab ${PASS_PERCENT} % bestanden`],
         art: HERO[mod.id] ?? "fallback",
       },
-      beats: [`Modul ${index + 1}: ${mod.title}.`, mod.summary],
+      beats: narration ? [...narration.intro] : [`Modul ${index + 1}: ${mod.title}.`, mod.summary],
     },
   ];
 
@@ -139,26 +153,31 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
         kind: "lesson",
         eyebrow: `Lektion ${l + 1} von ${mod.lessons.length}`,
         title: lesson.title,
-        text: lesson.text,
+        text: narration ? narration.lessons[l].show : lesson.text,
         number: l + 1,
       },
-      beats: [`Lektion ${l + 1}: ${lesson.title}.`, lesson.text],
+      beats: narration ? [...narration.lessons[l].say] : [`Lektion ${l + 1}: ${lesson.title}.`, lesson.text],
     });
     lesson.rules.forEach((rule, r) => {
       const fromLaw = rule.basis === "law";
       // Ein Beispielsatz kommt als eigener Takt nach der Regel - im Bild spricht ihn die Figur.
       const quote = rule.quote ? fillPlaceholders(rule.quote) : undefined;
+      // Eigener Sprechtext: im Bild die Kernaussage, die Stimme erklaert.
+      const own = line(rule.art);
       scenes.push({
         visual: {
           kind: "rule",
           eyebrow: `Lektion ${l + 1} · Punkt ${r + 1} von ${lesson.rules.length}`,
           rule: rule.kind,
-          text: rule.text,
+          text: own ? own.show : rule.text,
           tag: tagFor(rule.basis, rule.ref),
           quote,
           art: rule.art,
         },
-        beats: [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text, ...(quote ? [`${quotePhrase()} ${quote}`] : [])],
+        beats: own
+          ? // Erklaerung, dann spricht Tom den Beispielsatz - ohne Ueberleitung.
+            [own.say, ...(quote ? [quote] : [])]
+          : [fromLaw ? `${rule.text} ${lawPhrase()}` : rule.text, ...(quote ? [`${quotePhrase()} ${quote}`] : [])],
       });
     });
     if (lesson.example) {
@@ -169,17 +188,26 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
       };
       scenes.push({
         visual: { kind: "example", ...example, art: lesson.example.art },
-        beats: [`Ein Beispiel. ${example.situation}`, `So nicht: ${example.wrong}`, `So geht’s: ${example.right}`],
+        beats: [
+          (lesson.example.art && narration?.example?.[lesson.example.art]) || `Ein Beispiel. ${example.situation}`,
+          `So nicht: ${example.wrong}`,
+          `So geht’s: ${example.right}`,
+        ],
       });
     }
   });
 
   scenes.push({
     chapter: "Das Wichtigste",
-    visual: { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: mod.keyPoints },
-    beats: ["Das Wichtigste in Kürze.", ...mod.keyPoints],
+    visual: narration
+      ? { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: narration.keyPoints, compact: true }
+      : { kind: "points", eyebrow: "Das Wichtigste", title: "In Kürze", points: mod.keyPoints },
+    beats: [narration ? "Kurz gesagt:" : "Das Wichtigste in Kürze.", ...(narration ? narration.keyPoints : mod.keyPoints)],
   });
-  scenes.push({
+  if (narration) {
+    // Abspann nur mit Logo statt Quiz-Folie - ohne Text, ohne Stimme.
+    scenes.push({ visual: { kind: "logo" }, beats: [] });
+  } else scenes.push({
     visual: {
       kind: "outro",
       eyebrow: "Jetzt bist du dran",
@@ -200,6 +228,9 @@ function moduleVideo(mod: AcademyModule, index: number): VideoScript {
     title: mod.title,
     chip: { badge: number, label: mod.title, tone: "green" },
     mood: "green",
+    // Nur bei eigenem Sprechtext gesetzt - die Fingerabdruecke der anderen Videos bleiben.
+    ...(narration ? { pace: "brisk" as const } : {}),
+    ...(narration?.lengthScale ? { lengthScale: narration.lengthScale } : {}),
     scenes,
   };
 }

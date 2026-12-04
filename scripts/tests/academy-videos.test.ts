@@ -5,19 +5,28 @@ import path from "node:path";
 import vm from "node:vm";
 import { ACADEMY_MODULES, RED_LINES } from "../../src/lib/academy/content";
 import { RED_LINES_VIDEO, academyVideo, videoLength } from "../../src/lib/academy/videos";
+import { NARRATION } from "../../video/akademie/narration";
 import { PLACEHOLDERS, buildVideoScripts, fillPlaceholders, scriptHash, type VideoScript } from "../../video/akademie/script";
 import { captionChunks, sentences, speakable } from "../../video/akademie/speech";
 
 const scripts = buildVideoScripts();
 const spoken = (script: VideoScript) => script.scenes.flatMap((scene) => scene.beats).join(" ");
-
-test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
+test("Drehbuch: jedes Video sagt alles, was im Modul steht (oder erklärt es, siehe Sprechtext)", () => {
   assert.deepEqual(
     scripts.map((script) => script.id),
     [RED_LINES_VIDEO, ...ACADEMY_MODULES.map((mod) => mod.id)],
   );
   for (const mod of ACADEMY_MODULES) {
     const script = scripts.find((entry) => entry.id === mod.id)!;
+    // Kapitel: Einstieg, jede Lektion, das Wichtigste.
+    assert.deepEqual(
+      script.scenes.filter((scene) => scene.chapter).map((scene) => scene.chapter),
+      ["Einstieg", ...mod.lessons.map((lesson) => lesson.title), "Das Wichtigste"],
+    );
+    // Mit eigenem Sprechtext (narration.ts) zeigt das Bild die Kernaussage und
+    // die Stimme erklaert - den vollen Text hat die App unter dem Video. Das
+    // prueft der Test "Sprechtext" unten.
+    if (NARRATION[mod.id]) continue;
     const text = spoken(script);
     for (const lesson of mod.lessons) {
       assert.ok(text.includes(lesson.title), `${mod.id}: Lektion „${lesson.title}“ fehlt`);
@@ -34,14 +43,50 @@ test("Drehbuch: jedes Video sagt alles, was im Modul steht", () => {
       }
     }
     for (const point of mod.keyPoints) assert.ok(text.includes(point), `${mod.id}: Kurzfassung fehlt: ${point}`);
-    // Kapitel: Einstieg, jede Lektion, das Wichtigste.
-    assert.deepEqual(
-      script.scenes.filter((scene) => scene.chapter).map((scene) => scene.chapter),
-      ["Einstieg", ...mod.lessons.map((lesson) => lesson.title), "Das Wichtigste"],
-    );
   }
   const red = spoken(scripts.find((script) => script.id === RED_LINES_VIDEO)!);
   for (const line of RED_LINES) assert.ok(red.includes(line.text), `rote Linie fehlt: ${line.text}`);
+});
+
+test("Sprechtext: zu jeder Szene eine Kernaussage im Bild und eine Erklärung, kein Vorlesen", () => {
+  for (const [id, narration] of Object.entries(NARRATION)) {
+    const mod = ACADEMY_MODULES.find((entry) => entry.id === id);
+    assert.ok(mod, `narration.ts: Modul ${id} gibt es nicht`);
+    const script = scripts.find((entry) => entry.id === id)!;
+    assert.equal(script.pace, "brisk");
+    const rules = mod.lessons.flatMap((lesson) => lesson.rules);
+    const arts = new Set(rules.map((rule) => rule.art));
+    for (const art of Object.keys(narration.rules)) assert.ok(arts.has(art), `${id}: Sprechtext zu unbekanntem Bild ${art}`);
+    for (const rule of rules) {
+      const line = narration.rules[rule.art ?? ""];
+      assert.ok(line, `${id}: kein Sprechtext zu ${rule.art}`);
+      assert.ok(line.show.length < rule.text.length, `${id}: ${rule.art} – Kernaussage nicht kürzer als der Text`);
+      assert.notEqual(line.say, rule.text, `${id}: ${rule.art} liest nur vor`);
+      assert.ok(!line.say.includes(rule.text), `${id}: ${rule.art} liest nur vor`);
+      // Im Bild steht die Kernaussage.
+      assert.ok(script.scenes.some((scene) => scene.visual.kind === "rule" && scene.visual.art === rule.art && scene.visual.text === line.show));
+    }
+    assert.equal(narration.lessons.length, mod.lessons.length, `${id}: je Lektion ein Eintrag`);
+    mod.lessons.forEach((lesson, index) => {
+      assert.ok(narration.lessons[index].say[0].startsWith(lesson.title), `${id}: Lektion ${index + 1} heißt ${lesson.title}`);
+      assert.ok(narration.lessons[index].show.length <= lesson.text.length, `${id}: Lektion ${index + 1} – Kernaussage zu lang`);
+    });
+    assert.equal(narration.keyPoints.length, mod.keyPoints.length, `${id}: je Punkt der Kurzfassung ein Satz`);
+    // Kurze Kurzfassung, danach der Abspann mit Logo.
+    for (const point of narration.keyPoints) assert.ok(point.split(/\s+/).length <= 5, `${id}: Kurzfassung zu lang: ${point}`);
+    assert.equal(script.scenes.at(-1)?.visual.kind, "logo", `${id}: endet nicht mit dem Logo`);
+    // Beispielsaetze spricht Tom ganz - das ist der Pitch selbst. Die Beispiele an der Tuer auch.
+    const text = spoken(script);
+    for (const rule of rules) {
+      if (rule.quote) assert.ok(text.includes(fillPlaceholders(rule.quote)), `${id}: Beispielsatz nicht gesprochen: ${rule.quote}`);
+    }
+    for (const lesson of mod.lessons) {
+      if (!lesson.example) continue;
+      for (const part of [lesson.example.wrong, lesson.example.right]) {
+        assert.ok(text.includes(fillPlaceholders(part)), `${id}: Beispiel fehlt: ${part}`);
+      }
+    }
+  }
 });
 
 test("Drehbuch: Beispielsätze in Anführungszeichen, nur bekannte Platzhalter", () => {
