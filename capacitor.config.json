@@ -11,7 +11,7 @@
   "appendUserAgent": "CarlssonSalesApp",
   "backgroundColor": "#f2f2f7",
   "server": {
-    "url": "https://d2d-app.fly.dev",
+    "url": "https://ep24-vertrieb.fly.dev",
     "cleartext": false,
     "errorPath": "offline.html"
   },

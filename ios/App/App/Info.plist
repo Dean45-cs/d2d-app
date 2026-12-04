@@ -38,7 +38,7 @@
 	<string>Beim Klinken und auf der Gebietskarte zeigt die App, wo du stehst, und ordnet erfasste Türen dem richtigen Haus zu. Die Ortung läuft nur, solange die App offen ist und bedient wird.</string>
 	<key>WKAppBoundDomains</key>
 	<array>
-		<string>d2d-app.fly.dev</string>
+		<string>ep24-vertrieb.fly.dev</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
