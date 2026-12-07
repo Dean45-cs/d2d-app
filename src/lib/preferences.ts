@@ -20,6 +20,8 @@ export type ThemeChoice = "system" | "light" | "dark";
 export type TextSize = "m" | "l" | "xl";
 export type ToastSpeed = "short" | "normal" | "long";
 export type TourLocation = "auto" | "tap";
+/** Was der Arbeitsmodus zuerst zeigt. */
+export type TourView = "list" | "map";
 /** Bereiche, die sich ausblenden lassen (Reiterleiste und Seitenleiste). */
 export type AreaId = "start" | "map" | "team";
 /** Abschnitte der Uebersicht bzw. "Meine Zahlen". */
@@ -67,6 +69,7 @@ export interface Preferences {
   tourCard: boolean;
   tourConfirm: boolean;
   tourLocation: TourLocation;
+  tourView: TourView;
 
   /* Karte */
   mapAutoLocate: boolean;
@@ -104,6 +107,7 @@ const DEFAULTS: Preferences = {
   tourCard: true,
   tourConfirm: true,
   tourLocation: "auto",
+  tourView: "list",
   mapAutoLocate: true,
   mapDark: true,
   goalDoors: 20,
@@ -161,6 +165,7 @@ const CHOICES: { [K in keyof Preferences]?: readonly string[] } = {
   textSize: ["m", "l", "xl"],
   toastSpeed: ["short", "normal", "long"],
   tourLocation: ["auto", "tap"],
+  tourView: ["list", "map"],
 };
 
 function clampGoal(key: keyof typeof GOAL_LIMITS, value: unknown): number {

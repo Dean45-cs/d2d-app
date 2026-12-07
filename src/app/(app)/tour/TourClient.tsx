@@ -62,7 +62,7 @@ import { OutcomeTray, TRAY_ICON, type TrayAction, type TrayTarget } from "./Outc
 import { TourAppointments } from "./TourAppointments";
 import { TourHeader, TourTools } from "./TourHeader";
 import { HouseFacts, HouseHeader, MapOverlay } from "./MapScreens";
-import { TourMap, type MapDoor, type MapStreet } from "./TourMap";
+import { TourMap, type MapDoor, type MapPerson, type MapStreet } from "./TourMap";
 import { TourNearby } from "./TourNearby";
 import {
   AppointmentSheet,
@@ -121,7 +121,21 @@ export interface TourProps {
   compareTariffs: CompareTariffOption[];
   /** Wer Terminbestaetigungen unterschreibt, samt Visitenkarte (falls eingeschaltet). */
   sender: Sender;
+  /** Arbeitsmodus: Kollegen in der Schicht, mit ihrer zuletzt erfassten Tuer - fuer die Karte. */
+  colleagues?: Colleague[];
 }
+
+export interface Colleague {
+  id: number;
+  name: string;
+  avatar: string;
+  paused: boolean;
+  street_id: number;
+  house_number: string;
+}
+
+/** Was sich in der Legende der Karte ein- und ausblenden laesst. */
+export type LegendState = "open" | "retry" | "appointment" | "sale";
 
 /** Merker im Geraet lesen - im privaten Modus oder bei gesperrtem Speicher eben keiner. */
 function recall(key: string): string | null {
@@ -229,6 +243,7 @@ export function TourClient({
   tarifrechnerUrl,
   compareTariffs,
   sender,
+  colleagues = [],
 }: TourProps) {
   const router = useRouter();
   const toast = useToast();
@@ -1118,8 +1133,9 @@ export function TourClient({
     () => window.matchMedia(WIDE).matches,
     () => false,
   );
-  /* Die Liste ist die Hauptsache - die Karte kommt auf Wunsch (Knopf "Karte"). */
-  const [mapOpen, setMapOpen] = useState(false);
+  /* Liste oder Karte zuerst - je nach Einstellung; "Karte" und "Liste" wechseln jederzeit. */
+  const [mapChoice, setMapOpen] = useState<boolean | null>(null);
+  const mapOpen = mapChoice ?? prefs.tourView === "map";
   const showMap = mode === "work" && wide && mapOpen;
   const { factsOf, lastOf, typeOf, bellsOf, isBellOpen } = book;
   const mapDoors = useMemo<MapDoor[]>(() => {
@@ -1151,6 +1167,33 @@ export function TourClient({
       return [{ id: s.id, point: [s.lat, s.lng], state: s.visit_count > 0 ? "active" : "open" }];
     });
   }, [showMap, streetsOfTerritory, houseNumbers, spots]);
+  /* Legende als Filter: was ausgeblendet ist, verschwindet von der Karte (die Liste bleibt, wie sie ist). */
+  const [hiddenStates, setHiddenStates] = useState<ReadonlySet<LegendState>>(() => new Set());
+  const visibleDoors = useMemo(
+    () =>
+      hiddenStates.size === 0 ? mapDoors : mapDoors.filter((door) => !hiddenStates.has(door.state as LegendState)),
+    [mapDoors, hiddenStates],
+  );
+  const toggleLegend = (state: LegendState) =>
+    setHiddenStates((before) => {
+      const next = new Set(before);
+      if (next.has(state)) next.delete(state);
+      else next.add(state);
+      return next;
+    });
+  /* Kollegen an ihrer letzten Tuer - nur wo die Tuer eine eigene Lage hat, nie man selbst. */
+  const mapPeople = useMemo<MapPerson[]>(() => {
+    if (!showMap || colleagues.length === 0) return [];
+    return colleagues.flatMap((person): MapPerson[] => {
+      if (person.id === userId) return [];
+      const house = houseNumbers.find(
+        (h) => h.street_id === person.street_id && h.number === person.house_number,
+      );
+      const spot = house ? spots.get(house.id) : undefined;
+      if (!spot || spot.approx) return [];
+      return [{ id: person.id, name: person.name, avatar: person.avatar, paused: person.paused, point: spot.point }];
+    });
+  }, [showMap, colleagues, userId, houseNumbers, spots]);
   /** Das zuletzt geoeffnete Haus - beim Zurueckkommen mit Ring auf der Karte. */
   const [lastEntered, setLastEntered] = useState<number | null>(null);
   if (currentHouse && currentHouse.id !== lastEntered) setLastEntered(currentHouse.id);
@@ -1591,8 +1634,9 @@ export function TourClient({
       {showMap && (
         <TourMap
           area={territory?.area ?? null}
-          doors={mapDoors}
+          doors={visibleDoors}
           streets={mapStreets}
+          people={mapPeople}
           focus={mapFocus}
           hidden={houseScreen}
           lastId={lastEntered}
@@ -1612,6 +1656,8 @@ export function TourClient({
             open={openHouses.length}
             total={houses.length}
             onStreet={() => setSheet("street")}
+            hiddenStates={hiddenStates}
+            onToggleState={toggleLegend}
             appointment={
               dueAppointments[0]
                 ? {

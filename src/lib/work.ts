@@ -39,6 +39,11 @@ export interface LivePerson {
   since: string | null;
   /** Letzte Tuer heute. */
   last_visit_at: string | null;
+  /**
+   * Wo die letzte Tuer heute war - nur waehrend der Schicht, fuer die Karte
+   * der Kollegen. Keine Ortung: die zuletzt erfasste Adresse.
+   */
+  last_door: { street_id: number; house_number: string } | null;
   doors: number;
   met: number;
   appointments: number;
@@ -264,6 +269,19 @@ export function workLive(user: User, now = Date.now()): WorkLive {
     ).map((row) => [row.user_id, row.at]),
   );
 
+  // Die letzte erfasste Tuer heute je Person (hoechste id = zuletzt erfasst).
+  const lastDoor = new Map(
+    (
+      db
+        .prepare(
+          `SELECT v.user_id, v.street_id, v.house_number FROM visits v
+            WHERE v.id IN (SELECT MAX(id) FROM visits WHERE +team_id = ? AND created_at >= ? GROUP BY user_id)
+              AND v.street_id IS NOT NULL`,
+        )
+        .all(user.team_id, midnight) as Array<{ user_id: number; street_id: number; house_number: string }>
+    ).map((row) => [row.user_id, { street_id: row.street_id, house_number: row.house_number }]),
+  );
+
   const order: Record<PersonState, number> = { live: 0, pause: 1, off: 2 };
   const people: LivePerson[] = board
     // Wer heute weder draussen war noch eine Schicht hat, gehoert nicht in "heute" - ausser er ist man selbst.
@@ -277,6 +295,7 @@ export function workLive(user: User, now = Date.now()): WorkLive {
         state: personState(open),
         since: open?.started_at ?? null,
         last_visit_at: lastVisit.get(p.user_id) ?? null,
+        last_door: open ? (lastDoor.get(p.user_id) ?? null) : null,
         doors: p.doors,
         met: p.met,
         appointments: p.appointments,

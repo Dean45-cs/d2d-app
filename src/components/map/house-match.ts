@@ -1,0 +1,140 @@
+import type { HouseShape } from "./types";
+
+/*
+ * Welches Gebaeude gehoert zu welcher Tuer? Die Karte kennt Grundrisse
+ * (Kacheln von OpenFreeMap), die App kennt Punkte je Hausnummer. Eine Tuer
+ * gehoert zu dem Grundriss, in dem ihr Punkt liegt - oder, wenn der Punkt
+ * knapp davor auf dem Gehweg sitzt, zum naechsten bis REACH_M.
+ *
+ * Reine Rechnung ohne Karte, damit sie sich testen laesst.
+ */
+
+/** Ein Grundriss aus den Kacheln, in [lng, lat] wie GeoJSON. */
+export interface BuildingPiece {
+  key: string;
+  /** Aussenring zuerst, dann Loecher. */
+  rings: Array<Array<[number, number]>>;
+  height: number;
+  base: number;
+}
+
+export interface MatchedBuilding {
+  piece: BuildingPiece;
+  houses: HouseShape[];
+}
+
+/** So weit darf ein Punkt vor dem Haus liegen (Adresspunkt auf dem Gehweg). */
+export const REACH_M = 12;
+
+const M_PER_DEG = 111_320;
+
+export function matchHouses(
+  houses: readonly HouseShape[],
+  pieces: readonly BuildingPiece[],
+  reach = REACH_M,
+): Map<string, MatchedBuilding> {
+  const out = new Map<string, MatchedBuilding>();
+  if (pieces.length === 0) return out;
+  const boxes = pieces.map(box);
+
+  for (const house of houses) {
+    const [lat, lng] = house.point;
+    const cos = Math.cos((lat * Math.PI) / 180);
+    const padLat = reach / M_PER_DEG;
+    const padLng = reach / (M_PER_DEG * cos);
+    let best: BuildingPiece | null = null;
+    let bestDistance = reach;
+
+    for (let i = 0; i < pieces.length; i += 1) {
+      const b = boxes[i];
+      if (lng < b.west - padLng || lng > b.east + padLng || lat < b.south - padLat || lat > b.north + padLat) continue;
+      const piece = pieces[i];
+      if (inside(piece.rings, lng, lat)) {
+        best = piece;
+        bestDistance = 0;
+        break;
+      }
+      const d = distanceToRing(piece.rings[0], lng, lat, cos);
+      if (d < bestDistance) {
+        best = piece;
+        bestDistance = d;
+      }
+    }
+
+    if (!best) continue;
+    const entry = out.get(best.key);
+    if (entry) entry.houses.push(house);
+    else out.set(best.key, { piece: best, houses: [house] });
+  }
+  return out;
+}
+
+/** Mitte eines Grundrisses fuer die Nummer: Mittel der Ecken des Aussenrings. */
+export function centerOf(piece: BuildingPiece): [number, number] {
+  const ring = piece.rings[0];
+  const n = ring.length > 1 && same(ring[0], ring[ring.length - 1]) ? ring.length - 1 : ring.length;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < n; i += 1) {
+    x += ring[i][0];
+    y += ring[i][1];
+  }
+  return [x / n, y / n];
+}
+
+/** Mehrere Nummern an einem Haus: "12", "12, 14", "12–16". */
+export function joinLabels(labels: string[]): string {
+  const unique = [...new Set(labels)].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+  if (unique.length <= 2) return unique.join(", ");
+  return `${unique[0]}–${unique[unique.length - 1]}`;
+}
+
+function same(a: [number, number], b: [number, number]): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+function box(piece: BuildingPiece) {
+  let west = Infinity;
+  let east = -Infinity;
+  let south = Infinity;
+  let north = -Infinity;
+  for (const [x, y] of piece.rings[0] ?? []) {
+    west = Math.min(west, x);
+    east = Math.max(east, x);
+    south = Math.min(south, y);
+    north = Math.max(north, y);
+  }
+  return { west, east, south, north };
+}
+
+/** Gerade-Ungerade-Regel: im Aussenring und in keinem Loch. */
+function inside(rings: BuildingPiece["rings"], x: number, y: number): boolean {
+  let within = false;
+  for (const ring of rings) {
+    let crossing = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) crossing = !crossing;
+    }
+    if (crossing) within = !within;
+  }
+  return within;
+}
+
+/** Kleinster Abstand in Metern vom Punkt zur Kante des Rings. */
+function distanceToRing(ring: Array<[number, number]>, x: number, y: number, cos: number): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < ring.length; i += 1) {
+    const ax = (ring[i][0] - x) * cos * M_PER_DEG;
+    const ay = (ring[i][1] - y) * M_PER_DEG;
+    const bx = (ring[i + 1][0] - x) * cos * M_PER_DEG;
+    const by = (ring[i + 1][1] - y) * M_PER_DEG;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const length = dx * dx + dy * dy;
+    const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}

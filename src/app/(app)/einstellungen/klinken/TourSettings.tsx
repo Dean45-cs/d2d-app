@@ -33,6 +33,19 @@ export function TourSettings() {
     <div className="page-narrow">
       <PageHeader title="Arbeitsmodus" />
 
+      <ListLabel>Beim Öffnen</ListLabel>
+      <ul className="list" role="radiogroup" aria-label="Ansicht beim Öffnen">
+        <PrefChoice
+          name="tourView"
+          label="Ansicht beim Öffnen"
+          choices={[
+            { value: "list", label: "Liste", subtitle: "Die Türen der Straße als Tabelle" },
+            { value: "map", label: "Karte", subtitle: "Das Gebiet in 3D, jede Tür mit ihrer Nummer" },
+          ]}
+        />
+      </ul>
+      <p className="list-footer">„Karte“ und „Liste“ wechseln jederzeit.</p>
+
       <ListLabel>Liste</ListLabel>
       <ul className="list list-icons">
         <PrefSwitch

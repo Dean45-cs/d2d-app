@@ -7,6 +7,8 @@ import type {
 } from "maplibre-gl";
 import type {
   DotOptions,
+  HouseHandlers,
+  HouseShape,
   LatLng,
   MapAction,
   MapEngine,
@@ -17,6 +19,7 @@ import type {
   ShapeOptions,
 } from "./types";
 import { ringsOf } from "./types";
+import { centerOf, joinLabels, matchHouses, type BuildingPiece } from "./house-match";
 
 /*
  * OpenFreeMap ueber MapLibre GL: Vektorkarten, kostenlos, ohne Schluessel
@@ -196,6 +199,12 @@ export async function createMapLibreEngine(
   }
 
   map.on("click", (event) => {
+    const house = houseAt(event);
+    if (house !== null) {
+      popup?.remove();
+      houseHandlers?.onTap(house);
+      return;
+    }
     const target = hit(event);
     if (target) {
       target.handler.onClick?.();
@@ -215,7 +224,7 @@ export async function createMapLibreEngine(
   });
 
   map.on("mousemove", (event) => {
-    map.getCanvas().style.cursor = hit(event) ? "pointer" : "";
+    map.getCanvas().style.cursor = houseAt(event) !== null || hit(event) ? "pointer" : "";
   });
 
   /* -------------------------------- Ebenen -------------------------------- */
@@ -417,7 +426,15 @@ export async function createMapLibreEngine(
   function ensureBuildings() {
     if (tilt === 0 || destroyed) return;
     const style = map.getStyle();
-    if (style.layers.some((entry) => entry.type === "fill-extrusion")) return;
+    const own = style.layers.filter((entry) => entry.type === "fill-extrusion" && !entry.id.startsWith("d2d-houses"));
+    if (own.length > 0) {
+      // Die Nachbarn treten zurueck: hell und leicht durchscheinend - Farbe tragen nur die eigenen Haeuser.
+      for (const entry of own) {
+        map.setPaintProperty(entry.id, "fill-extrusion-color", "#e9e9ee");
+        map.setPaintProperty(entry.id, "fill-extrusion-opacity", 0.75);
+      }
+      return;
+    }
     if (!map.getSource("openmaptiles")) return;
     const darkStyle = currentStyle === styles.dark;
     const below = layers.length > 0 ? `${layers[0].id}-fill` : undefined;
@@ -429,10 +446,10 @@ export async function createMapLibreEngine(
         "source-layer": "building",
         minzoom: 14,
         paint: {
-          "fill-extrusion-color": darkStyle ? "#3a3a40" : "#dedbd5",
+          "fill-extrusion-color": darkStyle ? "#3a3a40" : "#e9e9ee",
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.85,
+          "fill-extrusion-opacity": 0.75,
         },
       },
       below && map.getLayer(below) ? below : undefined,
@@ -445,6 +462,140 @@ export async function createMapLibreEngine(
     if (destroyed) return;
     layers.forEach((l) => l.refresh());
     ensureBuildings();
+    installHouses();
+    drawHouses();
+  });
+
+  /* ------------------------- Eingefaerbte Haeuser ------------------------- */
+
+  /*
+   * Die Haeuser der Strasse, in der man arbeitet: das Gebaeude selbst steht in
+   * der Farbe seines Stands auf, ein Stueck hoeher als die Nachbarn, der
+   * Grundriss am Boden in der Randfarbe, die Nummer darauf. Grundrisse kommen
+   * aus den Kacheln - sobald neue geladen sind, wird neu zugeordnet.
+   */
+  const HOUSES = "d2d-houses";
+  let houseList: HouseShape[] = [];
+  let houseHandlers: HouseHandlers | null = null;
+  let houseTimer: number | undefined;
+
+  function installHouses() {
+    if (destroyed || map.getSource(HOUSES)) return;
+    map.addSource(HOUSES, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    const polygon = ["==", ["geometry-type"], "Polygon"];
+    map.addLayer({
+      id: `${HOUSES}-edge`,
+      type: "line",
+      source: HOUSES,
+      filter: polygon as never,
+      paint: { "line-color": ["get", "edge"], "line-width": 2.5 },
+    });
+    map.addLayer({
+      id: `${HOUSES}-3d`,
+      type: "fill-extrusion",
+      source: HOUSES,
+      filter: polygon as never,
+      paint: {
+        "fill-extrusion-color": ["get", "fill"],
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-opacity": 0.95,
+        "fill-extrusion-vertical-gradient": false,
+      },
+    });
+    map.addLayer({
+      id: `${HOUSES}-label`,
+      type: "symbol",
+      source: HOUSES,
+      filter: ["==", ["geometry-type"], "Point"] as never,
+      layout: {
+        "text-field": ["get", "label"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["case", ["get", "strong"], 17, 14],
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "symbol-sort-key": ["case", ["get", "strong"], 0, 1],
+      },
+      paint: {
+        "text-color": ["case", ["get", "strong"], "#0043dd", "#21232e"],
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 2.2,
+      },
+    });
+  }
+
+  function houseAt(event: MapMouseEvent): number | null {
+    if (!houseHandlers || !map.getLayer(`${HOUSES}-3d`)) return null;
+    const found = map.queryRenderedFeatures(event.point, { layers: [`${HOUSES}-3d`, `${HOUSES}-label`] });
+    const id = found[0]?.properties?.house;
+    return typeof id === "number" ? id : null;
+  }
+
+  function buildingPieces(): BuildingPiece[] {
+    if (!map.getSource("openmaptiles")) return [];
+    const pieces: BuildingPiece[] = [];
+    const seen = new Set<string>();
+    for (const feature of map.querySourceFeatures("openmaptiles", { sourceLayer: "building" })) {
+      const geometry = feature.geometry;
+      const polygons =
+        geometry.type === "Polygon"
+          ? [geometry.coordinates]
+          : geometry.type === "MultiPolygon"
+            ? geometry.coordinates
+            : [];
+      const props = feature.properties ?? {};
+      const height = Number(props.render_height) || 8;
+      const base = Number(props.render_min_height) || 0;
+      polygons.forEach((rings, index) => {
+        const first = rings[0]?.[0];
+        if (!first) return;
+        // Dieselbe Flaeche steht in mehreren Kacheln - einmal reicht.
+        const key = `${feature.id ?? ""}:${first[0].toFixed(7)},${first[1].toFixed(7)}:${index}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        pieces.push({ key, rings: rings as Array<Array<[number, number]>>, height, base });
+      });
+    }
+    return pieces;
+  }
+
+  function drawHouses() {
+    houseTimer = undefined;
+    if (destroyed) return;
+    const source = map.getSource(HOUSES) as GeoJSONSource | undefined;
+    if (!source) return;
+    const matched = houseList.length > 0 && tilt > 0 ? matchHouses(houseList, buildingPieces()) : new Map();
+    const features: GeoJSON.Feature[] = [];
+    const ids = new Set<number>();
+    for (const { piece, houses } of matched.values()) {
+      // Mehrere Tueren an einem Haus: die wichtigste bestimmt die Farbe (die erste der Liste).
+      const lead = houses[0];
+      houses.forEach((house: HouseShape) => ids.add(house.id));
+      const strong = houses.some((house: HouseShape) => house.strong);
+      features.push({
+        type: "Feature",
+        properties: { house: lead.id, fill: lead.fill, edge: lead.edge, height: piece.height + 1.5, base: piece.base },
+        geometry: { type: "Polygon", coordinates: piece.rings },
+      });
+      features.push({
+        type: "Feature",
+        properties: { house: lead.id, label: joinLabels(houses.map((house: HouseShape) => house.label)), strong },
+        geometry: { type: "Point", coordinates: centerOf(piece) },
+      });
+    }
+    source.setData({ type: "FeatureCollection", features });
+    houseHandlers?.onMatch(ids);
+  }
+
+  function scheduleHouses(delay = 0) {
+    if (houseTimer !== undefined) return;
+    houseTimer = window.setTimeout(drawHouses, delay);
+  }
+
+  // Neue Kacheln: es kann Grundrisse geben, die vorher fehlten.
+  map.on("sourcedata", (event) => {
+    if (houseList.length === 0 || event.sourceId !== "openmaptiles" || !event.isSourceLoaded) return;
+    scheduleHouses(150);
   });
 
   function setView(center: LatLng, zoom: number, animate = true) {
@@ -504,7 +655,14 @@ export async function createMapLibreEngine(
     setTilt(degrees) {
       tilt = Math.max(0, Math.min(degrees, 60));
       ensureBuildings();
+      if (houseList.length > 0) scheduleHouses();
       map.jumpTo({ pitch: tilt });
+    },
+    houses(list, handlers) {
+      houseList = list;
+      houseHandlers = handlers;
+      installHouses();
+      scheduleHouses();
     },
     setDark(isDark) {
       const next = isDark ? styles.dark : styles.light;
@@ -515,6 +673,7 @@ export async function createMapLibreEngine(
     resize: () => map.resize(),
     destroy() {
       destroyed = true;
+      window.clearTimeout(houseTimer);
       popup?.remove();
       map.remove();
     },

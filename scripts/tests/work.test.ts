@@ -222,3 +222,28 @@ test("Funk: Nachricht an alle in der Schicht, Anfeuern mit Pause dazwischen, nur
   assert.deepEqual(messagePush(hans, sent.message), { title: "Funk · Hans", body: "Straße fertig" });
   assert.equal(workLive(fremd, now).messages.length, 0, "andere Teams hoeren nichts");
 });
+
+test("Karte der Kollegen: die zuletzt erfasste Tuer - nur waehrend der Schicht", () => {
+  const t = team("Karte");
+  const hanna = person(t, "Hanna Karte");
+  const ida = person(t, "Ida Karte");
+  const now = Date.now();
+  const territory = db.prepare("INSERT INTO territories(team_id, name) VALUES (?, 'Nord')").run(t).lastInsertRowid;
+  const street = Number(
+    db.prepare("INSERT INTO streets(territory_id, name) VALUES (?, 'Ringstraße')").run(territory).lastInsertRowid,
+  );
+  const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  const door = (user: User, number: string, at: number) =>
+    db
+      .prepare("INSERT INTO visits(team_id, user_id, street_id, outcome, house_number, created_at) VALUES (?, ?, ?, 'NOT_HOME', ?, ?)")
+      .run(t, user.id, street, number, stamp(at));
+
+  startShift(hanna, now - 5 * MIN);
+  door(hanna, "3", now - 4 * MIN);
+  door(hanna, "7", now - 2 * MIN);
+  door(ida, "9", now - 3 * MIN); // Ida ohne Schicht
+
+  const live = workLive(hanna, now);
+  assert.deepEqual(live.people.find((p) => p.id === hanna.id)?.last_door, { street_id: street, house_number: "7" });
+  assert.equal(live.people.find((p) => p.id === ida.id)?.last_door, null, "ohne Schicht nicht auf der Karte");
+});

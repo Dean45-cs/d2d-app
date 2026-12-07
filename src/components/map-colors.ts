@@ -33,7 +33,7 @@ export type DoorState = "open" | "retry" | "appointment" | "sale" | "done" | "bl
  *   offen        hohl (Flaeche, kraeftiger Rand)
  *   nochmal      grau gefuellt
  *   Termin       dunkel gefuellt
- *   Abschluss    gruen gefuellt - das Ergebnis
+ *   Abschluss    Mandarine gefuellt - das Ergebnis
  *   erledigt     klein und blass
  *   gesperrt     klein, rot
  */
@@ -42,13 +42,13 @@ export function doorStyle(state: DoorState): { color: string; ringColor: string;
   const ink = cssColor("--ink", "#0b0b0d");
   switch (state) {
     case "open":
-      return { color: surface, ringColor: ink, ringWidth: 2.5, radius: 6 };
+      return { color: surface, ringColor: cssColor("--accent", "#105bff"), ringWidth: 2.5, radius: 6 };
     case "retry":
       return { color: "#8e8e93", ringColor: surface, ringWidth: 1.5, radius: 6 };
     case "appointment":
       return { color: ink, ringColor: surface, ringWidth: 1.5, radius: 7 };
     case "sale":
-      return { color: cssColor("--accent", "#1f9d4c"), ringColor: surface, ringWidth: 1.5, radius: 7 };
+      return { color: cssColor("--result", "#fe8500"), ringColor: surface, ringWidth: 1.5, radius: 7 };
     case "blocked":
       return { color: cssColor("--danger", "#c9182a"), ringColor: surface, ringWidth: 1.5, radius: 4 };
     case "done":

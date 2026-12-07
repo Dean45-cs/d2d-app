@@ -239,3 +239,9 @@ test("das Skript ueberlebt kaputten oder gesperrten Speicher - die Marke steht t
   install("localStorage", undefined);
   assert.doesNotThrow(() => new Function(PREFS_SCRIPT)());
 });
+
+test("Arbeitsmodus beginnt mit der Liste, auf Wunsch mit der Karte", () => {
+  assert.equal(DEFAULT_PREFS.tourView, "list");
+  assert.equal(sanitizePrefs({ tourView: "map" }).tourView, "map");
+  assert.equal(sanitizePrefs({ tourView: "globus" }).tourView, "list");
+});

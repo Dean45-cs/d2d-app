@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TourClient } from "@/app/(app)/tour/TourClient";
+import { TourClient, type Colleague } from "@/app/(app)/tour/TourClient";
 import type { TourData } from "@/app/(app)/tour/load";
 import { useToast } from "@/components/Toast";
 import { buzz } from "@/lib/preferences";
@@ -214,6 +214,26 @@ export function WorkMode({
     [fail, refresh],
   );
 
+  /* Kollegen in der Schicht, an ihrer letzten Tuer heute - fuer die Karte. */
+  const colleagues = useMemo<Colleague[]>(
+    () =>
+      live.people.flatMap((person): Colleague[] =>
+        person.state !== "off" && person.last_door
+          ? [
+              {
+                id: person.id,
+                name: person.name,
+                avatar: person.avatar,
+                paused: person.state === "pause",
+                street_id: person.last_door.street_id,
+                house_number: person.last_door.house_number,
+              },
+            ]
+          : [],
+      ),
+    [live.people],
+  );
+
   /* ------------------------------------- Ansicht ----------------------------------- */
 
   if (done) {
@@ -254,7 +274,7 @@ export function WorkMode({
         onEnd={() => void end()}
       />
       <main className="work-main">
-        <TourClient {...tour} basePath="/arbeit" mode="work" />
+        <TourClient {...tour} basePath="/arbeit" mode="work" colleagues={colleagues} />
       </main>
       {sheet === "stand" && shift && (
         <StandSheet

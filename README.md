@@ -326,8 +326,15 @@ Gebaut fürs iPad – hochkant wie quer – und den Mac.
   (und Platz im Team), rechts „Team“ und „⋯“ (Mein Stand, Pause, Schicht beenden).
 - **Darunter die Straße:** Name (Tipp wählt eine andere Straße aus der Liste), fett
   „x von y offen“, Versorger und Preis, rechts **Karte** und die Werkzeuge hinter „⋯“.
-  Hauptansicht ist die **Liste** der Türen; die Karte gibt es auf Wunsch und „‹ Liste“
-  führt zurück.
+  Was zuerst kommt – **Liste** oder **Karte** – stellt jeder unter Einstellungen ›
+  Arbeitsmodus › Beim Öffnen ein (Standard: Liste); „Karte“ und „‹ Liste“ wechseln jederzeit.
+- **Die Karte:** das Gebiet in 3D. Die Häuser der Straße stehen **in der Farbe ihres Stands**
+  auf (offen blau, Nochmal grau, Termin schwarz, Abschluss Mandarine), die Nachbarn treten hell
+  zurück, die Nummer steht auf dem Dach – mehrere Türen an einem Haus als „12, 14“. Findet die
+  Karte kein Gebäude zur Tür, steht sie als Kreis da. Die **Legende ist ein Filter**: antippen
+  blendet einen Stand aus und ein. **Kollegen in der Schicht** stehen mit ihrem Bild an der
+  zuletzt erfassten Tür (keine Ortung). Läden und Orte der Karte bleiben sichtbar.
+  Code: `TourMap.tsx`, Zuordnung Tür → Gebäude in `src/components/map/house-match.ts`.
 - **Unten die vier Knöpfe wie gewohnt:** Nicht da, Ohne Abschluss, Termin, Auftrag starten
   (öffnet den Tarifrechner des Partners wie bisher).
 - **Die Schicht läuft von selbst:** Der erste Eintrag des Tages startet sie (nur wenn er

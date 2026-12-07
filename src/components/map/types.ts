@@ -131,6 +131,26 @@ export interface MapLayer {
   marker(point: LatLng, options: MarkerOptions): MarkerHandle;
 }
 
+/** Ein Haus, dessen Gebaeude die Karte in seinem Stand einfaerbt. */
+export interface HouseShape {
+  id: number;
+  point: LatLng;
+  /** Hausnummer - steht auf dem Gebaeude. */
+  label: string;
+  /** Farbe des Gebaeudes und seines Grundrisses am Boden. */
+  fill: string;
+  edge: string;
+  /** Zuletzt betreten: Nummer groesser und in der Akzentfarbe. */
+  strong?: boolean;
+}
+
+export interface HouseHandlers {
+  /** Tipp auf ein eingefaerbtes Gebaeude. */
+  onTap(id: number): void;
+  /** Welche Haeuser ein Gebaeude gefunden haben - die uebrigen zeichnet die Seite selbst. */
+  onMatch(ids: ReadonlySet<number>): void;
+}
+
 export interface FitOptions {
   maxZoom?: number;
   /** Rand in Pixeln */
@@ -166,6 +186,11 @@ export interface MapEngine {
    * OpenFreeMap und die native Apple-Karte koennen das - die anderen bleiben flach.
    */
   setTilt?(degrees: number): void;
+  /**
+   * Faerbt das Gebaeude unter jedem Haus ein und schreibt die Nummer darauf
+   * (nur OpenFreeMap in 3D). Ersetzt die vorige Liste.
+   */
+  houses?(list: HouseShape[], handlers: HouseHandlers): void;
   setDark(dark: boolean): void;
   resize(): void;
   destroy(): void;
