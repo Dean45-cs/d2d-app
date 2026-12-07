@@ -3071,6 +3071,11 @@
   .tour-map .map-view {
     height: 100%;
   }
+  /* Vollbild: die Knoepfe mit demselben Abstand zum Rand wie Legende und Strasse. */
+  .tour-map .map-controls {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(40px, env(safe-area-inset-bottom));
+  }
   /* Das Haus: schmal und mittig, wie eine Seite - der Blick bleibt bei der Tuer. */
   .tour[data-map="house"] .tour-grid {
     max-width: 640px;
@@ -3250,23 +3255,37 @@
  * Seite, das Glas der Knoepfe hat darunter nichts zum Weichzeichnen - darum
  * deckender, damit die Knoepfe auf jeder Karte lesbar bleiben.
  */
-.map-view[data-native] :is(.map-ctrl, .map-ctrl-group, .map-chip) {
+.map-view[data-native] :is(.map-ctrl-group, .map-chip) {
   background-color: rgb(var(--t-glass, 249 249 251) / 0.94);
 }
 @media (prefers-color-scheme: dark) {
-  .map-view[data-native] :is(.map-ctrl, .map-ctrl-group, .map-chip) {
+  .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
     background-color: rgb(var(--t-glass-d, 30 30 32) / 0.94);
   }
 }
-:root[data-theme="dark"] .map-view[data-native] :is(.map-ctrl, .map-ctrl-group, .map-chip) {
+:root[data-theme="dark"] .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
   background-color: rgb(var(--t-glass-d, 30 30 32) / 0.94);
 }
-:root[data-theme="light"] .map-view[data-native] :is(.map-ctrl, .map-ctrl-group, .map-chip) {
+:root[data-theme="light"] .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
   background-color: rgb(var(--t-glass, 249 249 251) / 0.94);
 }
 
-.map-ctrl,
+.map-controls {
+  right: 8px;
+  bottom: 32px;
+}
+
+/*
+ * Knoepfe der Karte: Kapseln aus Glas, die Knoepfe darin durch Haarlinien
+ * getrennt - wie in Karten-Apps. Gedrueckt gibt die Flaeche nach, nicht die Kapsel.
+ */
 .map-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  width: 44px;
+  padding: 2px 0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
   background-color: var(--glass-bg);
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -3274,36 +3293,58 @@
   box-shadow: var(--glass-edge), var(--elev-glass);
   color: var(--ink);
 }
-.map-ctrl {
+.map-ctrl-group button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-full);
+  height: 42px;
+  color: var(--ink-2);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-1) ease,
+    background-color var(--dur-1) ease;
+}
+.map-ctrl-group button + button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 0.5px;
+  background: var(--separator);
+}
+.map-ctrl-group button:active {
+  background-color: var(--fill);
+}
+.map-ctrl-group button:active svg {
+  transform: scale(0.88);
+}
+.map-ctrl-group svg {
   transition: transform var(--dur-1) var(--ease-spring);
 }
-.map-ctrl[aria-pressed="true"] {
+@media (hover: hover) {
+  .map-ctrl-group button:hover {
+    color: var(--ink);
+  }
+}
+.map-ctrl-group button[aria-pressed="true"] {
   color: var(--accent-ink);
 }
-.map-ctrl:active,
-.map-ctrl-group button:active {
-  transform: scale(0.92);
+
+/* Bis die Karte steht: ihr Grund mit ruhigem Puls - danach weich weg. */
+.map-cover {
+  background: var(--map-ground);
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    visibility 0s linear var(--dur-3);
 }
-.map-ctrl-group {
-  display: flex;
-  flex-direction: column;
-  width: 44px;
-  border-radius: var(--radius-full);
-  overflow: hidden;
+.map-cover[data-ready] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
-.map-ctrl-group button {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  transition: transform var(--dur-1) var(--ease-spring);
-}
-.map-ctrl-group button + button {
-  box-shadow: inset 0 1px 0 var(--separator);
+.map-cover[data-ready] .map-loading {
+  animation: none;
 }
 
 /* Kleine Plakette aus Glas ueber der Karte */
@@ -3627,13 +3668,36 @@
   color: var(--on-primary);
   box-shadow: var(--elev-primary);
 }
-.maplibregl-ctrl-attrib {
-  font-size: 10px;
-  background: var(--glass-strong) !important;
-  color: var(--ink-2);
+/* Quellenangabe: klein und leise in einer Glaskapsel - die Karte steht im Vordergrund. */
+.map-view .maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib {
+  margin: 0 8px 8px 0;
 }
-.maplibregl-ctrl-attrib a {
-  color: var(--ink-2) !important;
+.map-view .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 14px;
+}
+.map-view .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 22px;
+  padding: 0 22px 0 0;
+}
+.map-view .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 4px 26px 4px 10px;
+}
+.map-view .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  width: 22px;
+  height: 22px;
+  background-color: transparent;
+  opacity: 0.55;
+}
+.map-view .maplibregl-ctrl-attrib a {
+  color: var(--muted);
 }
 
 /* -------------------------- Rueckfall: Leaflet ------------------------- */

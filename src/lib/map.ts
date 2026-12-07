@@ -16,17 +16,18 @@ export interface MapConfig {
   provider: MapProvider;
   /** Kacheln fuer den OpenStreetMap-Rueckfall. */
   tileUrl: string;
-  /** Kartenstile fuer OpenFreeMap (hell/dunkel). */
+  /** Kartenstile fuer OpenFreeMap (hell/dunkel) - leer = eigener Stil der App. */
   styles: { light: string; dark: string };
 }
 
-/** Kartenstile von OpenFreeMap; eigene per NEXT_PUBLIC_MAP_STYLE_URL(_DARK). */
+/**
+ * Kartenstile fuer OpenFreeMap. Leer = der eigene Stil der App
+ * (src/components/map/style.ts); fremde per NEXT_PUBLIC_MAP_STYLE_URL(_DARK).
+ */
 export function mapStyles(): { light: string; dark: string } {
   return {
-    light:
-      process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty",
-    dark:
-      process.env.NEXT_PUBLIC_MAP_STYLE_URL_DARK || "https://tiles.openfreemap.org/styles/dark",
+    light: process.env.NEXT_PUBLIC_MAP_STYLE_URL || "",
+    dark: process.env.NEXT_PUBLIC_MAP_STYLE_URL_DARK || "",
   };
 }
 

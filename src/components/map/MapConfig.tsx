@@ -6,10 +6,8 @@ import type { MapConfig } from "@/lib/map";
 const DEFAULT: MapConfig = {
   provider: "openfreemap",
   tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  styles: {
-    light: "https://tiles.openfreemap.org/styles/liberty",
-    dark: "https://tiles.openfreemap.org/styles/dark",
-  },
+  // Leer = der eigene Stil der App (style.ts).
+  styles: { light: "", dark: "" },
 };
 
 const MapConfigContext = createContext<MapConfig>(DEFAULT);
