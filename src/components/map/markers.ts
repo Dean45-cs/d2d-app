@@ -29,9 +29,10 @@ export function badgeMarker(color: string, label: string, size = 28) {
 /**
  * Eine Tuer mit Hausnummer - fuer die 3D-Karte im Arbeitsmodus. Der Stand
  * steckt in Form und Flaeche (globals.css, ".map-door"), die Nummer steht
- * darin: so findet man das Haus, ohne die Legende zu lesen.
+ * darin: so findet man das Haus, ohne die Legende zu lesen. Nah dran steht
+ * darunter eine kurze Zeile ("2× nicht da · gestern").
  */
-export function doorMarker(state: string, label: string, size = 34, last = false) {
+export function doorMarker(state: string, label: string, size = 34, last = false, info?: string) {
   // Unsichtbarer Rand drumherum: 44 Punkte zum Antippen, auch im Gehen.
   const box = Math.max(size, 44);
   return {
@@ -48,6 +49,8 @@ export function doorMarker(state: string, label: string, size = 34, last = false
       if (label.length > 3) door.style.fontSize = "10px";
       else if (label.length > 2) door.style.fontSize = "11px";
       hit.appendChild(door);
+      // Darunter, nah dran: was man vor dem Klingeln wissen will (globals.css blendet sie weiter weg aus).
+      if (info) hit.appendChild(el("span", "map-door-info", info));
       return hit;
     },
   };

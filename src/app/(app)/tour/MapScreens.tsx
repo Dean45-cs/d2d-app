@@ -30,6 +30,7 @@ export function MapOverlay({
   total,
   onStreet,
   hiddenStates,
+  counts = {},
   onToggleState,
   appointment,
   online,
@@ -46,6 +47,8 @@ export function MapOverlay({
   onStreet: () => void;
   /** Legende als Filter: ausgeblendete Staende. */
   hiddenStates: ReadonlySet<LegendState>;
+  /** Tueren der Strasse je Stand - stehen rechts in der Legende. */
+  counts?: Partial<Record<LegendState, number>>;
   onToggleState: (state: LegendState) => void;
   /** Der naechste faellige Termin - ein Tipp oeffnet das Haus. */
   appointment: { label: string; onClick: () => void } | null;
@@ -102,6 +105,7 @@ export function MapOverlay({
               >
                 <span className="map-door map-legend-door" data-state={item.state} aria-hidden="true" />
                 {item.label}
+                {street && <span className="map-legend-count">{counts[item.state] ?? 0}</span>}
               </button>
             </li>
           );

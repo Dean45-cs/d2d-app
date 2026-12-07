@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MapView } from "@/components/map/MapView";
 import { avatarMarker, doorMarker } from "@/components/map/markers";
-import type { HouseShape, LatLng, MapEngine, MapLayer } from "@/components/map/types";
+import type { HouseBadge, HouseShape, LatLng, MapEngine, MapLayer } from "@/components/map/types";
 import { cssColor, doorStyle, progressColor, type DoorState } from "@/components/map-colors";
 import { personTone } from "@/components/ui";
 import { meters } from "@/lib/geo/route";
@@ -17,6 +17,8 @@ export interface MapDoor {
   label: string;
   /** In der gewaehlten Strasse - nur sie traegt Nummern, die anderen sind kleine Punkte. */
   inStreet: boolean;
+  /** Was man vor dem Klingeln wissen will, in wenigen Worten (door-info.ts) - steht ab Nahzoom darunter. */
+  info?: string;
 }
 
 /** Eine Strasse ohne Hausnummern mit Lage: ein Punkt, der die Strasse waehlt. */
@@ -38,24 +40,59 @@ export interface MapPerson {
 /** Reihenfolge, wenn mehrere Tueren an einem Gebaeude liegen: was noch Arbeit ist, faerbt. */
 const STATE_RANK: Record<DoorState, number> = { open: 0, retry: 1, appointment: 2, sale: 3, done: 4, blocked: 5 };
 
-/** Farbe eines eingefaerbten Gebaeudes - dieselbe Sprache wie die Kreise und die Legende. */
+/**
+ * Farbe eines eingefaerbten Gebaeudes - dieselbe Sprache wie die Kreise und
+ * die Legende, fuer grosse Flaechen eine Stufe weicher: Termin ein tiefes
+ * Schiefer statt Schwarz, Offen ein klares Hellblau. Die Kante am Boden
+ * traegt die volle Farbe.
+ */
 function houseColors(state: DoorState): { fill: string; edge: string } {
   const ink = cssColor("--ink", "#21232e");
   switch (state) {
     case "open":
-      return { fill: "#9dbcff", edge: cssColor("--accent", "#105bff") };
+      return { fill: "#8fb1ff", edge: cssColor("--accent", "#105bff") };
     case "retry":
-      return { fill: "#b4b6bf", edge: "#8e8e93" };
+      return { fill: "#babcc6", edge: "#8e8e93" };
     case "appointment":
-      return { fill: ink, edge: ink };
+      return { fill: "#3c3f52", edge: ink };
     case "sale":
       return { fill: cssColor("--result", "#fe8500"), edge: cssColor("--result-edge", "#e06a00") };
     case "blocked":
-      return { fill: "#f2c4c9", edge: cssColor("--danger", "#c9182a") };
+      return { fill: "#f4b8bf", edge: cssColor("--danger", "#c9182a") };
     case "done":
-      return { fill: "#e4e5ea", edge: "#aeaeb2" };
+      return { fill: "#dddee4", edge: "#aeaeb2" };
   }
 }
+
+/** Nummernschild auf dem Dach - genau wie der Kreis der Tuer (globals.css, ".map-door"). */
+function houseBadge(state: DoorState, last: boolean): HouseBadge {
+  const surface = cssColor("--surface", "#ffffff");
+  const ink = cssColor("--ink", "#21232e");
+  const outline = last ? cssColor("--accent", "#105bff") : undefined;
+  switch (state) {
+    case "open":
+      return { fill: surface, ink, ring: cssColor("--accent", "#105bff"), ringWidth: 2.5, outline };
+    case "retry":
+      return { fill: "#8e8e93", ink: "#ffffff", ring: "#ffffff", ringWidth: 2, outline };
+    case "appointment":
+      return { fill: ink, ink: surface, ring: surface, ringWidth: 2, outline };
+    case "sale":
+      return {
+        fill: cssColor("--result", "#fe8500"),
+        ink: cssColor("--result-label", "#21232e"),
+        ring: "#ffffff",
+        ringWidth: 2,
+        outline,
+      };
+    case "done":
+      return { fill: "#aeaeb2", ink: "#ffffff", ring: "#ffffff", ringWidth: 1.5, small: true, outline };
+    case "blocked":
+      return { fill: cssColor("--danger", "#c9182a"), ink: "#ffffff", ring: "#ffffff", ringWidth: 1.5, small: true, outline };
+  }
+}
+
+/** Ab hier (Zoom der Seiten) stehen die Zeilen unter den Nummern - weiter weg waere es nur Gewimmel. */
+const NEAR_ZOOM = 17.4;
 
 /** Wie stark die Karte kippt: genug fuer Gebaeude, nicht so viel, dass man sich verliert. */
 const TILT = 45;
@@ -225,7 +262,7 @@ export function TourMap({
     if (!layer) return;
     for (const door of doors) {
       if (!door.inStreet || colored.has(door.id)) continue;
-      const marker = doorMarker(door.state, door.label, 34, door.id === lastId);
+      const marker = doorMarker(door.state, door.label, 34, door.id === lastId, door.info);
       layer.marker(door.point, {
         size: marker.size,
         element: () => {
@@ -248,7 +285,15 @@ export function TourMap({
       doors
         .filter((door) => door.inStreet)
         .sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state])
-        .map((door) => ({ id: door.id, point: door.point, label: door.label, strong: door.id === lastId, ...houseColors(door.state) })),
+        .map((door) => ({
+          id: door.id,
+          point: door.point,
+          label: door.label,
+          strong: door.id === lastId,
+          ...houseColors(door.state),
+          badge: houseBadge(door.state, door.id === lastId),
+          info: door.info,
+        })),
     [doors, lastId],
   );
   useEffect(() => {
@@ -296,8 +341,17 @@ export function TourMap({
     [area, doors, streets],
   );
 
+  // Nah dran: die Tuerkreise zeigen ihre Zeile (globals.css, ".map-door-info").
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!engine) return;
+    const update = () => setNear(engine.zoom() >= NEAR_ZOOM);
+    update();
+    return engine.onViewChange(update);
+  }, [engine]);
+
   return (
-    <div className="tour-map" hidden={hidden}>
+    <div className="tour-map" hidden={hidden} data-near={near ? "" : undefined}>
       <MapView
         className="h-full w-full"
         onEngine={setEngine}

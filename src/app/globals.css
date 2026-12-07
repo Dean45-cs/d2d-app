@@ -3205,6 +3205,14 @@
   opacity: 0.4;
   text-decoration: line-through;
 }
+/* Wie viele Tueren der Strasse in diesem Stand - rechtsbuendig, leise. */
+.map-legend-count {
+  margin-left: auto;
+  padding-left: 14px;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 /* Kollegen an ihrer letzten Tuer: etwas kleiner, mit weichem Schatten ueber den Haeusern. */
 .map-colleague {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
@@ -3457,6 +3465,31 @@
 .map-door[data-last] {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+/*
+ * Die Zeile unter der Tuer - wie unter den Schildern auf den Daechern
+ * (house-badge.ts): helle Kapsel, kleine kraeftige Schrift. Nur nah dran
+ * (TourMap setzt data-near), sonst waere es Gewimmel.
+ */
+.map-door-hit {
+  position: relative;
+}
+.map-door-info {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 0 0 0.75px rgb(0 0 0 / 0.07), 0 1px 4px rgb(0 0 0 / 0.16);
+  color: #48484d;
+  font: 700 11px/15px var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tour-map:not([data-near]) .map-door-info {
+  display: none;
 }
 
 /* Profilbild auf einem Gebiet - wer es bearbeitet. Ring in der Farbe des Stands. */

@@ -331,12 +331,16 @@ Gebaut fürs iPad – hochkant wie quer – und den Mac.
   Was zuerst kommt – **Liste** oder **Karte** – stellt jeder unter Einstellungen ›
   Arbeitsmodus › Beim Öffnen ein (Standard: Liste); „Karte“ und „‹ Liste“ wechseln jederzeit.
 - **Die Karte:** das Gebiet in 3D. Die Häuser der Straße stehen **in der Farbe ihres Stands**
-  auf (offen blau, Nochmal grau, Termin schwarz, Abschluss Mandarine), die Nachbarn treten hell
-  zurück, die Nummer steht auf dem Dach – mehrere Türen an einem Haus als „12, 14“. Findet die
-  Karte kein Gebäude zur Tür, steht sie als Kreis da. Die **Legende ist ein Filter**: antippen
-  blendet einen Stand aus und ein. **Kollegen in der Schicht** stehen mit ihrem Bild an der
-  zuletzt erfassten Tür (keine Ortung). Läden und Orte der Karte bleiben sichtbar.
-  Code: `TourMap.tsx`, Zuordnung Tür → Gebäude in `src/components/map/house-match.ts`.
+  auf (offen blau, Nochmal grau, Termin schiefer, Abschluss Mandarine), die Nachbarn treten hell
+  zurück, die Nummer steht als **Schild auf dem Dach** – mehrere Türen an einem Haus als „12, 14“.
+  Nah dran steht darunter, was man vor dem Klingeln wissen will: Termin mit Uhrzeit, offene
+  Klingeln im Mehrfamilienhaus, wie oft niemand da war und wann, der Grund einer Absage,
+  Abschluss, Sperre. Findet die Karte kein Gebäude zur Tür, steht sie als Kreis da (mit derselben
+  Zeile). Die **Legende ist ein Filter** und zählt je Stand mit: antippen blendet einen Stand aus
+  und ein. **Kollegen in der Schicht** stehen mit ihrem Bild an der zuletzt erfassten Tür (keine
+  Ortung). Gekippt bleiben nur die wichtigen Orte der Karte sichtbar.
+  Code: `TourMap.tsx`, Zeile je Tür in `door-info.ts`, Zuordnung Tür → Gebäude in
+  `src/components/map/house-match.ts`, Schilder in `src/components/map/house-badge.ts`.
 - **Unten die vier Knöpfe wie gewohnt:** Nicht da, Ohne Abschluss, Termin, Auftrag starten
   (öffnet den Tarifrechner des Partners wie bisher).
 - **Die Schicht läuft von selbst:** Der erste Eintrag des Tages startet sie (nur wenn er
