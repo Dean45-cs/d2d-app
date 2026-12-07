@@ -19,7 +19,7 @@ import type {
   ShapeOptions,
 } from "./types";
 import { ringsOf } from "./types";
-import { centerOf, joinLabels, matchHouses, type BuildingPiece } from "./house-match";
+import { centerOf, inflateRings, joinLabels, matchHouses, type BuildingPiece } from "./house-match";
 import { poiBadge } from "./poi";
 import { appMapStyle, FLAT_ONLY_LAYERS, TILE_SOURCE, TILT_ONLY_LAYERS, type StyleSpecification } from "./style";
 
@@ -508,6 +508,7 @@ export async function createMapLibreEngine(
         source: TILE_SOURCE,
         "source-layer": "building",
         minzoom: 14,
+        filter: ["!", ["has", "hide_3d"]],
         paint: {
           "fill-extrusion-color": currentDark ? "#3a3a40" : "#e9e9ee",
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
@@ -523,6 +524,7 @@ export async function createMapLibreEngine(
   // danach werden sie in derselben Reihenfolge wieder angelegt.
   map.on("style.load", () => {
     if (destroyed) return;
+    drawnData = "";
     layers.forEach((l) => l.refresh());
     ensureBuildings();
     installHouses();
@@ -536,15 +538,27 @@ export async function createMapLibreEngine(
    * der Farbe seines Stands auf, ein Stueck hoeher als die Nachbarn, der
    * Grundriss am Boden in der Randfarbe, die Nummer darauf. Grundrisse kommen
    * aus den Kacheln - sobald neue geladen sind, wird neu zugeordnet.
+   *
+   * Das farbige Haus steht ueber dem grauen derselben Kacheln. Damit die
+   * beiden nicht Wand an Wand um dieselben Pixel ringen (Flackern beim
+   * Zoomen), ist es ringsum ein kleines Stueck groesser (HOUSE_MARGIN_M),
+   * voll deckend und ohne Vereinfachung der Umrisse.
    */
   const HOUSES = "d2d-houses";
+  /** So weit steht das farbige Haus ueber die Waende des grauen hinaus, in Metern. */
+  const HOUSE_MARGIN_M = 0.3;
   let houseList: HouseShape[] = [];
   let houseHandlers: HouseHandlers | null = null;
   let houseTimer: number | undefined;
+  /** Grundriss je Tuer beim letzten Zeichnen - haelt, solange Kacheln nachladen. */
+  let placed = new Map<string, BuildingPiece>();
+  /** Was zuletzt gezeichnet und gemeldet wurde - Gleiches nicht noch einmal. */
+  let drawnData = "";
+  let matchedIds: string | null = null;
 
   function installHouses() {
     if (destroyed || map.getSource(HOUSES)) return;
-    map.addSource(HOUSES, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addSource(HOUSES, { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 0 });
     const polygon = ["==", ["geometry-type"], "Polygon"];
     map.addLayer({
       id: `${HOUSES}-edge`,
@@ -562,7 +576,7 @@ export async function createMapLibreEngine(
         "fill-extrusion-color": ["get", "fill"],
         "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-base": ["get", "base"],
-        "fill-extrusion-opacity": 0.95,
+        "fill-extrusion-opacity": 1,
         "fill-extrusion-vertical-gradient": false,
       },
     });
@@ -599,6 +613,9 @@ export async function createMapLibreEngine(
     const pieces: BuildingPiece[] = [];
     const seen = new Set<string>();
     for (const feature of map.querySourceFeatures(TILE_SOURCE, { sourceLayer: "building" })) {
+      const props = feature.properties ?? {};
+      // Umrisse, deren Teile einzeln in 3D stehen, zeigt die Karte nicht - die Teile zaehlen.
+      if (props.hide_3d) continue;
       const geometry = feature.geometry;
       const polygons =
         geometry.type === "Polygon"
@@ -606,7 +623,6 @@ export async function createMapLibreEngine(
           : geometry.type === "MultiPolygon"
             ? geometry.coordinates
             : [];
-      const props = feature.properties ?? {};
       const height = Number(props.render_height) || 8;
       const base = Number(props.render_min_height) || 0;
       polygons.forEach((rings, index) => {
@@ -622,32 +638,70 @@ export async function createMapLibreEngine(
     return pieces;
   }
 
+  const houseKey = (house: HouseShape) => `${house.id}:${house.point[0]},${house.point[1]}`;
+
   function drawHouses() {
     houseTimer = undefined;
     if (destroyed) return;
     const source = map.getSource(HOUSES) as GeoJSONSource | undefined;
     if (!source) return;
-    const matched = houseList.length > 0 && tilt > 0 ? matchHouses(houseList, buildingPieces()) : new Map();
+
+    // Grundriss je Tuer. Waehrend beim Zoomen Kacheln nachladen, fehlen kurz
+    // Gebaeude, die eben noch da waren - die bleiben stehen, bis alles da ist.
+    const now = new Map<string, BuildingPiece>();
+    if (houseList.length > 0 && tilt > 0) {
+      for (const { piece, houses } of matchHouses(houseList, buildingPieces()).values()) {
+        for (const house of houses) now.set(houseKey(house), piece);
+      }
+      if (map.getSource(TILE_SOURCE) && !map.isSourceLoaded(TILE_SOURCE)) {
+        for (const house of houseList) {
+          const key = houseKey(house);
+          const before = placed.get(key);
+          if (before && !now.has(key)) now.set(key, before);
+        }
+      }
+    }
+    placed = now;
+
+    // Je Grundriss, die Tueren in der Reihenfolge der Liste: die erste bestimmt die Farbe.
+    const groups = new Map<string, { piece: BuildingPiece; houses: HouseShape[] }>();
+    for (const house of houseList) {
+      const piece = now.get(houseKey(house));
+      if (!piece) continue;
+      const group = groups.get(piece.key);
+      if (group) group.houses.push(house);
+      else groups.set(piece.key, { piece, houses: [house] });
+    }
+
     const features: GeoJSON.Feature[] = [];
     const ids = new Set<number>();
-    for (const { piece, houses } of matched.values()) {
-      // Mehrere Tueren an einem Haus: die wichtigste bestimmt die Farbe (die erste der Liste).
+    for (const { piece, houses } of groups.values()) {
       const lead = houses[0];
-      houses.forEach((house: HouseShape) => ids.add(house.id));
-      const strong = houses.some((house: HouseShape) => house.strong);
+      houses.forEach((house) => ids.add(house.id));
+      const strong = houses.some((house) => house.strong);
       features.push({
         type: "Feature",
         properties: { house: lead.id, fill: lead.fill, edge: lead.edge, height: piece.height + 1.5, base: piece.base },
-        geometry: { type: "Polygon", coordinates: piece.rings },
+        geometry: { type: "Polygon", coordinates: inflateRings(piece.rings, HOUSE_MARGIN_M) },
       });
       features.push({
         type: "Feature",
-        properties: { house: lead.id, label: joinLabels(houses.map((house: HouseShape) => house.label)), strong },
+        properties: { house: lead.id, label: joinLabels(houses.map((house) => house.label)), strong },
         geometry: { type: "Point", coordinates: centerOf(piece) },
       });
     }
-    source.setData({ type: "FeatureCollection", features });
-    houseHandlers?.onMatch(ids);
+
+    // Neue Kacheln aendern oft nichts an den Haeusern - dann bleibt alles, wie es ist.
+    const data = JSON.stringify(features);
+    if (data !== drawnData) {
+      drawnData = data;
+      source.setData({ type: "FeatureCollection", features });
+    }
+    const signature = [...ids].sort((a, b) => a - b).join(",");
+    if (signature !== matchedIds) {
+      matchedIds = signature;
+      houseHandlers?.onMatch(ids);
+    }
   }
 
   function scheduleHouses(delay = 0) {
@@ -723,6 +777,8 @@ export async function createMapLibreEngine(
     },
     houses(list, handlers) {
       houseList = list;
+      // Neue Empfaenger hoeren den Stand einmal, auch wenn er gleich geblieben ist.
+      if (handlers !== houseHandlers) matchedIds = null;
       houseHandlers = handlers;
       installHouses();
       scheduleHouses();

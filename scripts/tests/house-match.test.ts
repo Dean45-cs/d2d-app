@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centerOf, joinLabels, matchHouses, type BuildingPiece } from "../../src/components/map/house-match";
+import { centerOf, inflateRings, joinLabels, matchHouses, type BuildingPiece } from "../../src/components/map/house-match";
 import type { HouseShape } from "../../src/components/map/types";
 
 // Zwei Haeuser nebeneinander, je ca. 15 x 11 m, in Dortmund ([lng, lat]).
@@ -53,4 +53,64 @@ test("die Nummer steht in der Mitte des Grundrisses", () => {
 
 test("ohne Grundrisse wird nichts zugeordnet", () => {
   assert.equal(matchHouses([house(1, 51.52, 7.46)], []).size, 0);
+});
+
+// Abstand in Metern zwischen zwei Punkten ([lng, lat]) - fuer die Tests genau genug.
+function meters(a: [number, number], b: [number, number]): number {
+  const cos = Math.cos((a[1] * Math.PI) / 180);
+  return Math.hypot((a[0] - b[0]) * cos * 111_320, (a[1] - b[1]) * 111_320);
+}
+
+test("das farbige Haus steht ringsum knapp ausserhalb der Waende", () => {
+  const [ring] = inflateRings(A.rings, 0.3);
+  assert.equal(ring.length, A.rings[0].length);
+  assert.deepEqual(ring[0], ring[ring.length - 1]);
+  // Jede Ecke rueckt diagonal nach aussen: 0,3 m je Wand, an der Ecke also ~0,42 m.
+  for (let i = 0; i < 4; i += 1) {
+    assert.ok(Math.abs(meters(ring[i], A.rings[0][i]) - 0.3 * Math.SQRT2) < 0.01, `Ecke ${i}`);
+  }
+  const [west, south] = ring[0];
+  assert.ok(west < A.rings[0][0][0] && south < A.rings[0][0][1], "Suedwestecke liegt weiter aussen");
+  // Gleich, in welcher Richtung der Ring laeuft: dieselbe Flaeche.
+  const [back] = inflateRings([[...A.rings[0]].reverse()], 0.3);
+  const box = (r: Array<[number, number]>) => {
+    const xs = r.map((p) => p[0]);
+    const ys = r.map((p) => p[1]);
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((v) => v.toFixed(9));
+  };
+  assert.deepEqual(box(back), box(ring));
+});
+
+test("Innenhoefe werden enger, nicht weiter", () => {
+  const outer = A.rings[0];
+  // Hof in der Mitte von A, ca. 4 x 3 m
+  const hole: Array<[number, number]> = [
+    [7.46007, 51.52004],
+    [7.46007, 51.52006],
+    [7.46013, 51.52006],
+    [7.46013, 51.52004],
+    [7.46007, 51.52004],
+  ];
+  const [, inner] = inflateRings([outer, hole], 0.3);
+  assert.ok(inner[0][0] > hole[0][0] && inner[0][1] > hole[0][1], "Hofecke rueckt nach innen");
+  assert.ok(Math.abs(meters(inner[0], hole[0]) - 0.3 * Math.SQRT2) < 0.01);
+});
+
+test("spitze Ecken ragen nicht weit hinaus, Unbrauchbares bleibt, wie es ist", () => {
+  // Schmales Dreieck: die Spitze darf hoechstens doppelt so weit wandern.
+  const sliver: Array<[number, number]> = [
+    [7.46, 51.52],
+    [7.4602, 51.52],
+    [7.46, 51.520005],
+    [7.46, 51.52],
+  ];
+  const [ring] = inflateRings([sliver], 0.3);
+  for (let i = 0; i < 3; i += 1) assert.ok(meters(ring[i], sliver[i]) <= 0.6 + 1e-6, `Ecke ${i}`);
+  const line: Array<[number, number]> = [
+    [7.46, 51.52],
+    [7.4601, 51.52],
+    [7.46, 51.52],
+  ];
+  assert.deepEqual(inflateRings([line], 0.3), [line]);
+  assert.deepEqual(inflateRings(A.rings, 0), A.rings);
 });

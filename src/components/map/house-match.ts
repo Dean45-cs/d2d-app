@@ -82,11 +82,75 @@ export function centerOf(piece: BuildingPiece): [number, number] {
   return [x / n, y / n];
 }
 
+/**
+ * Grundriss um `meters` nach aussen versetzt: Aussenring weiter, Loecher
+ * enger. Das eingefaerbte Haus steht so knapp ausserhalb der Waende des
+ * Gebaeudes darunter - stuenden beide Wand an Wand auf derselben Linie,
+ * rangen sie um jedes Pixel und flackerten beim Zoomen.
+ */
+export function inflateRings(rings: BuildingPiece["rings"], meters: number): BuildingPiece["rings"] {
+  const origin = rings[0]?.[0];
+  if (!origin || meters === 0) return rings;
+  const cos = Math.cos((origin[1] * Math.PI) / 180);
+  const toLocal = ([x, y]: [number, number]): [number, number] => [
+    (x - origin[0]) * cos * M_PER_DEG,
+    (y - origin[1]) * M_PER_DEG,
+  ];
+  const toLngLat = ([x, y]: [number, number]): [number, number] => [
+    origin[0] + x / (cos * M_PER_DEG),
+    origin[1] + y / M_PER_DEG,
+  ];
+  return rings.map((ring, index) => {
+    // Ohne doppelte Punkte und ohne den schliessenden.
+    const apart = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-6;
+    const points: Array<[number, number]> = [];
+    for (const point of ring.map(toLocal)) {
+      const last = points[points.length - 1];
+      if (!last || apart(point, last)) points.push(point);
+    }
+    while (points.length > 1 && !apart(points[0], points[points.length - 1])) points.pop();
+    if (points.length < 3) return ring;
+    // Rechts der Kante liegt bei einem Ring gegen den Uhrzeigersinn aussen; Loecher wachsen nach innen.
+    const sign = (signedArea(points) > 0 ? 1 : -1) * (index === 0 ? 1 : -1);
+    const n = points.length;
+    const normals = points.map((point, i) => {
+      const next = points[(i + 1) % n];
+      const dx = next[0] - point[0];
+      const dy = next[1] - point[1];
+      const length = Math.hypot(dx, dy);
+      return [(sign * dy) / length, (-sign * dx) / length] as [number, number];
+    });
+    const out = points.map((point, i) => {
+      const a = normals[(i + n - 1) % n];
+      const b = normals[i];
+      let mx = a[0] + b[0];
+      let my = a[1] + b[1];
+      const length = Math.hypot(mx, my);
+      if (length < 1e-9) return toLngLat([point[0] + a[0] * meters, point[1] + a[1] * meters]);
+      mx /= length;
+      my /= length;
+      // Spitze Ecken nicht ins Weite ziehen: hoechstens das Doppelte.
+      const reach = meters / Math.max(mx * a[0] + my * a[1], 0.5);
+      return toLngLat([point[0] + mx * reach, point[1] + my * reach]);
+    });
+    out.push(out[0]);
+    return out;
+  });
+}
+
 /** Mehrere Nummern an einem Haus: "12", "12, 14", "12–16". */
 export function joinLabels(labels: string[]): string {
   const unique = [...new Set(labels)].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   if (unique.length <= 2) return unique.join(", ");
   return `${unique[0]}–${unique[unique.length - 1]}`;
+}
+
+function signedArea(points: Array<[number, number]>): number {
+  let area = 0;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+    area += (points[j][0] - points[i][0]) * (points[j][1] + points[i][1]);
+  }
+  return area / 2;
 }
 
 function same(a: [number, number], b: [number, number]): boolean {
