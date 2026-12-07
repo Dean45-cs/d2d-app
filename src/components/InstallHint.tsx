@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { IconChevronRight, IconShare } from "./icons";
 import { LogoMark } from "./Logo";
-import { isNativeApp } from "@/lib/native-app";
 import { Sheet } from "./Sheet";
 
 interface InstallPromptEvent extends Event {
@@ -25,8 +24,7 @@ export function InstallCell() {
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    // Die native iPad-App ist schon installiert.
-    if (standalone || isNativeApp()) return;
+    if (standalone) return;
     setShow(true);
     const onPrompt = (event: Event) => {
       event.preventDefault();

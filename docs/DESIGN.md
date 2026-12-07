@@ -224,7 +224,7 @@ beiden vor.
   – abgeleitet im Ton des Königsblaus, die Neutralen im Ton des Schwarz
   (`buildBrandPalette` in `theme-palette.ts`). Signale bleiben, was sie sind.
 - Umgestellt sind auch Home-Bildschirm-Symbol, Favicon, Manifest (Grund `#F1F2F9`,
-  Ausrichtung beliebig) und das Symbol der nativen App – aus `public/marke-neu/` (§ 7).
+  Ausrichtung beliebig) – aus `public/marke-neu/` (§ 7).
 - Die dunklen Werte stehen noch in `themes.css`, werden aber nicht mehr benutzt.
 
 ### Die Karte (src/components/map/style.ts)
@@ -251,7 +251,7 @@ Gebiete und Türen vorn stehen:
   darunter Zoom), Haarlinien zwischen den Knöpfen; die Quellenangabe klein und leise
   in einer Glaskapsel. Der Ladegrund blendet weich aus, statt zu springen.
 - Ein fremder Stil per `NEXT_PUBLIC_MAP_STYLE_URL` ersetzt den eigenen. Apple Karten
-  (im Browser per MapKit JS, in der iPad-App nativ) zeigt Apples eigenes Aussehen.
+  (per MapKit JS) zeigt Apples eigenes Aussehen.
 
 ### Einstellungen am `<html>`
 
@@ -536,5 +536,4 @@ des Abschlusses. Der Knauf in Mandarine ist die Stelle, an der man anfasst.
   `.mark-neu` in `globals.css`) – ohne Flackern. `variant="neu"` zeigt es fest, etwa als
   Vorschau in den Einstellungen.
 - Dateien: `public/marke-neu/` – `icon.svg`, `icon-maskable.svg`, `logo.svg`,
-  `logo-mark.svg` und die PNGs daraus (`npm run icons -- neu`, inkl.
-  `app-icon-1024.png` für die native App). Test: `scripts/tests/brand-logo.test.ts`.
+  `logo-mark.svg` und die PNGs daraus (`npm run icons -- neu`). Test: `scripts/tests/brand-logo.test.ts`.

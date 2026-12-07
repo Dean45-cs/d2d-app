@@ -20,8 +20,5 @@ scripts
 .claude
 .vscode
 .idea
-capacitor.config.json
-ios
-native
 skills-lock.json
 fly.toml

@@ -5,7 +5,7 @@ const config = [
   ...nextVitals,
   ...nextTypescript,
   {
-    ignores: [".next/**", "node_modules/**", "public/**", "ios/**", "android/**", "next-env.d.ts"],
+    ignores: [".next/**", "node_modules/**", "public/**", "next-env.d.ts"],
   },
   {
     /*

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LatLng } from "@/lib/geo/area";
-import { locator } from "@/lib/geolocation";
 import { SAVE_FIX_MS, powerSaving, whileActive } from "@/lib/power";
 import { pref } from "@/lib/preferences";
 import { usePowerSaving } from "@/components/PowerSave";
@@ -83,8 +82,7 @@ export function useLocation() {
   }, []);
 
   useEffect(() => {
-    const geo = locator();
-    if (!geo) {
+    if (!("geolocation" in navigator)) {
       setStatus("unsupported");
       return;
     }
@@ -100,10 +98,10 @@ export function useLocation() {
     // wieder bedient: wieder orten.
     return whileActive(
       () => {
-        watch = geo.watchPosition(receive, fail, WATCH);
+        watch = navigator.geolocation.watchPosition(receive, fail, WATCH);
       },
       () => {
-        if (watch !== null) geo.clearWatch(watch);
+        if (watch !== null) navigator.geolocation.clearWatch(watch);
         watch = null;
       },
     );
@@ -127,8 +125,7 @@ export function useLocation() {
   const locate = useCallback(
     () =>
       new Promise<{ fix: Fix | null; status: LocationStatus }>((resolve) => {
-        const geo = locator();
-        if (!geo) {
+        if (!("geolocation" in navigator)) {
           resolve({ fix: null, status: "unsupported" });
           return;
         }
@@ -144,7 +141,7 @@ export function useLocation() {
           () => finish({ fix: last.current, status: last.current ? "ok" : "unavailable" }),
           ONCE_LIMIT,
         );
-        geo.getCurrentPosition(
+        navigator.geolocation.getCurrentPosition(
           (position) => {
             receive(position);
             finish({ fix: last.current, status: "ok" });

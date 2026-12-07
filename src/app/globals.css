@@ -361,9 +361,6 @@
       -webkit-touch-callout: none;
     }
   }
-  .native-app body {
-    -webkit-touch-callout: none;
-  }
 
   * {
     scrollbar-width: thin;
@@ -3248,26 +3245,6 @@
 
 .map-view {
   background: var(--map-ground);
-}
-
-/*
- * Native Apple-Karte der iPad-App (native-engine.ts): sie liegt unter der
- * Seite, das Glas der Knoepfe hat darunter nichts zum Weichzeichnen - darum
- * deckender, damit die Knoepfe auf jeder Karte lesbar bleiben.
- */
-.map-view[data-native] :is(.map-ctrl-group, .map-chip) {
-  background-color: rgb(var(--t-glass, 249 249 251) / 0.94);
-}
-@media (prefers-color-scheme: dark) {
-  .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
-    background-color: rgb(var(--t-glass-d, 30 30 32) / 0.94);
-  }
-}
-:root[data-theme="dark"] .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
-  background-color: rgb(var(--t-glass-d, 30 30 32) / 0.94);
-}
-:root[data-theme="light"] .map-view[data-native] :is(.map-ctrl-group, .map-chip) {
-  background-color: rgb(var(--t-glass, 249 249 251) / 0.94);
 }
 
 .map-controls {
