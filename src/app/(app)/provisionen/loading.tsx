@@ -4,7 +4,7 @@ import { SkeletonHeader, SkeletonList, SkeletonSegmented } from "@/components/ui
 export default function LoadingCommissions() {
   return (
     <div className="page-narrow" aria-busy="true" aria-label="Provisionen werden geladen">
-      <SkeletonHeader title="Provisionen" back={{ href: "/profil", label: "Profil", mobileOnly: true }} />
+      <SkeletonHeader title="Provisionen" />
       <SkeletonSegmented className="mb-3" />
       <SkeletonList rows={8} subtitle />
     </div>

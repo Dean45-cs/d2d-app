@@ -52,7 +52,7 @@ export function badgeMarker(color: string, label: string, size = 28) {
  */
 /** Farben der Tuer je Stand - wie .map-door[data-state] in globals.css. */
 const DOOR_LOOK: Record<string, { fill: string; text: string; stroke: string; width: number; scale?: number }> = {
-  open: { fill: "var(--surface)", text: "var(--ink)", stroke: "var(--ink)", width: 2.5 },
+  open: { fill: "var(--surface)", text: "var(--ink)", stroke: "var(--accent)", width: 2.5 },
   retry: { fill: "#8e8e93", text: "#ffffff", stroke: "#ffffff", width: 2 },
   appointment: { fill: "var(--ink)", text: "var(--surface)", stroke: "var(--surface)", width: 2 },
   sale: { fill: "var(--result)", text: "var(--result-label)", stroke: "#ffffff", width: 2 },

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { IconCalendar, IconChevronDown, IconChevronLeft, IconCrosshair, IconList, IconMap, IconNavigate, IconPencil } from "@/components/icons";
 import { QueueBadge } from "./TourHeader";
+import type { LegendState } from "./TourClient";
 
 /*
  * Die zwei Bildschirme des Arbeitsmodus auf dem iPad:
@@ -14,7 +15,7 @@ import { QueueBadge } from "./TourHeader";
  */
 
 /* Legende: dieselben Kreise wie auf der Karte, ohne Nummer. Erledigt und gesperrt erklaeren sich selbst. */
-const LEGEND = [
+const LEGEND: Array<{ state: LegendState; label: string }> = [
   { state: "open", label: "Offen" },
   { state: "retry", label: "Nochmal" },
   { state: "appointment", label: "Termin" },
@@ -28,6 +29,8 @@ export function MapOverlay({
   open,
   total,
   onStreet,
+  hiddenStates,
+  onToggleState,
   appointment,
   online,
   pendingCount,
@@ -41,6 +44,9 @@ export function MapOverlay({
   open: number;
   total: number;
   onStreet: () => void;
+  /** Legende als Filter: ausgeblendete Staende. */
+  hiddenStates: ReadonlySet<LegendState>;
+  onToggleState: (state: LegendState) => void;
   /** Der naechste faellige Termin - ein Tipp oeffnet das Haus. */
   appointment: { label: string; onClick: () => void } | null;
   online: boolean;
@@ -53,20 +59,27 @@ export function MapOverlay({
 }) {
   return (
     <>
+      {/* Strasse und ihre Werkzeuge stehen zusammen links - rechts oben gehoert der Leiste des Arbeitsmodus. */}
       <div className="map-overlay-top">
         <div className="flex min-w-0 flex-col items-start gap-2">
-          <button type="button" className="map-panel map-street" onClick={onStreet} aria-label="Straße wechseln">
-            <span className="block truncate text-footnote text-ink-2">{territory}</span>
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate text-title-3">{street ?? "Straße wählen"}</span>
-              <IconChevronDown className="h-5 w-5 shrink-0 text-accent-ink" />
-            </span>
-            {street && total > 0 && (
-              <span className="block text-subhead text-ink-2">
-                {open === 0 ? `Alle ${total} angetroffen` : `${open} von ${total} offen`}
+          <div className="flex min-w-0 items-start gap-2">
+            <button type="button" className="map-panel map-street" onClick={onStreet} aria-label="Straße wechseln">
+              <span className="block truncate text-footnote text-ink-2">{territory}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-title-3">{street ?? "Straße wählen"}</span>
+                <IconChevronDown className="h-5 w-5 shrink-0 text-accent-ink" />
               </span>
-            )}
-          </button>
+              {street && total > 0 && (
+                <span className="block text-subhead text-ink-2">
+                  {open === 0 ? `Alle ${total} angetroffen` : `${open} von ${total} offen`}
+                </span>
+              )}
+            </button>
+            <div className="map-panel map-tools">
+              <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
+              {tools}
+            </div>
+          </div>
           {appointment && (
             <button type="button" className="map-panel map-pill" onClick={appointment.onClick}>
               <IconCalendar className="h-4 w-4 shrink-0" />
@@ -74,19 +87,25 @@ export function MapOverlay({
             </button>
           )}
         </div>
-        <div className="map-panel map-tools">
-          <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
-          {tools}
-        </div>
       </div>
 
-      <ul className="map-panel map-legend" aria-label="Legende">
-        {LEGEND.map((item) => (
-          <li key={item.state} className="flex items-center gap-1.5">
-            <span className="map-door map-legend-door" data-state={item.state} aria-hidden="true" />
-            {item.label}
-          </li>
-        ))}
+      <ul className="map-panel map-legend" aria-label="Legende – antippen blendet aus und ein">
+        {LEGEND.map((item) => {
+          const shown = !hiddenStates.has(item.state);
+          return (
+            <li key={item.state}>
+              <button
+                type="button"
+                className="map-legend-item"
+                aria-pressed={shown}
+                onClick={() => onToggleState(item.state)}
+              >
+                <span className="map-door map-legend-door" data-state={item.state} aria-hidden="true" />
+                {item.label}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       <div className="map-overlay-bottom">

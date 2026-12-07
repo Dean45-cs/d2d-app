@@ -6,7 +6,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { getDb } from "../../src/lib/db";
 import { DEFAULT_RANKS, canLeadTeam, isTier, nextTier, normalizeRanks, positionLabel, TIERS, TIER_LABEL } from "../../src/lib/tiers";
-import { activeHref, navigation } from "../../src/lib/nav";
+import { activeArea, activeHref, navigation } from "../../src/lib/nav";
 import { PERMISSIONS, type PermissionSet } from "../../src/lib/permission-definitions";
 import { loadSettings } from "../../src/lib/commissions/store";
 import type { User } from "../../src/lib/types";
@@ -39,14 +39,21 @@ test("vier Raenge ab Werk - ein Team gibt es ab Junior Teamleiter, Namen und Sch
   assert.ok(isTier("JUNIOR_LEAD") && isTier("TEAMLEITER") && !isTier("LEADER") && !isTier(null) && !isTier("teamleiter"));
 });
 
-test("Navigation: die Karriere steht im Team - fuer alle, und der Reiter Team bleibt markiert", () => {
+test("Navigation: die Karriere steht im Team - fuer alle, und der Bereich Team bleibt markiert", () => {
   const none = Object.fromEntries(PERMISSIONS.map(({ key }) => [key, false])) as PermissionSet;
   const nav = navigation("MEMBER", none, 7);
-  const team = nav.sidebar.find((section) => section.title === "Team")!;
-  assert.deepEqual(team.items.map((item) => item.href), ["/team", "/team/rangliste", "/team/erfolge", "/team/stufen"]);
+  const team = nav.areas.find((area) => area.key === "team")!;
+  assert.deepEqual(team.items.map((item) => item.href), [
+    "/team",
+    "/team/rangliste",
+    "/team/erfolge",
+    "/team/stufen",
+    "/provisionen",
+    "/akademie",
+  ]);
   assert.ok(nav.items.some((item) => item.href === "/team/stufen" && item.label === "Karriere" && item.icon === "pyramid"));
   assert.equal(activeHref(team.items, "/team/stufen"), "/team/stufen");
-  assert.equal(activeHref(nav.tabs, "/team/stufen"), "/team");
+  assert.equal(activeArea(nav.areas, "/team/stufen")?.area.key, "team");
 });
 
 test("Update: wer schon ein Team hat, wird einmalig Teamleiter - Saetze und spaetere Aenderungen bleiben unberuehrt", () => {

@@ -69,7 +69,7 @@ export function FreshStart({ counts }: { counts: FreshStartCounts }) {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Startklar machen" back={{ href: "/verwaltung", label: "Verwaltung" }} />
+      <PageHeader title="Startklar machen" />
 
       <ListLabel>Wird gelöscht</ListLabel>
       <ul className="list">

@@ -1,17 +1,14 @@
 import {
-  SegmentedLinks,
   SkeletonHeader,
   SkeletonLine,
   SkeletonText,
 } from "@/components/ui";
-import { TEAM_VIEWS } from "../views";
 
 /** Platzhalter der Erfolge - Ringe von heute, Rang, Abzeichen. */
 export default function LoadingAchievements() {
   return (
     <div className="page" aria-busy="true" aria-label="Erfolge werden geladen">
       <SkeletonHeader title="Erfolge">
-        <SegmentedLinks ariaLabel="Team" current="erfolge" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </SkeletonHeader>
       <div className="space-y-8">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-hidden="true">

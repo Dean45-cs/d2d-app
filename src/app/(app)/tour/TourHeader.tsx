@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconCalculator, IconCalendar, IconTrendUp, IconChevronDown, IconCloudUp, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
+import { IconCalculator, IconCalendar, IconTrendUp, IconChevronDown, IconCloudUp, IconMap, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { ProgressRing } from "@/components/ui";
 import { ProviderLine } from "@/components/ProviderRating";
@@ -26,6 +26,8 @@ export function TourHeader({
   onCard,
   onCompare,
   onPrices,
+  onMap,
+  progress,
   inWork = false,
 }: {
   street: StreetWithStats | null;
@@ -42,6 +44,10 @@ export function TourHeader({
   onCompare?: () => void;
   /** Preisentwicklung zum Vorzeigen - wie oft Strom und Gas teurer werden. */
   onPrices?: () => void;
+  /** iPad im Arbeitsmodus: die Karte des Gebiets statt der Liste. */
+  onMap?: () => void;
+  /** "12 von 24 offen" - wie weit die Strasse ist. */
+  progress?: string | null;
   /** Im Arbeitsmodus: nichts im Menue fuehrt aus ihm hinaus. */
   inWork?: boolean;
 }) {
@@ -70,6 +76,12 @@ export function TourHeader({
         </button>
         <span className="flex-1" />
         <QueueBadge online={online} pendingCount={pendingCount} onClick={onDay} />
+        {onMap && (
+          <button type="button" onClick={onMap} className="btn btn-secondary btn-sm" aria-label="Karte des Gebiets zeigen">
+            <IconMap className="h-4 w-4" />
+            Karte
+          </button>
+        )}
         <TourTools dueCount={dueCount} onCard={onCard} onCompare={onCompare} onPrices={onPrices} inWork={inWork} />
       </div>
 
@@ -79,10 +91,14 @@ export function TourHeader({
         className="mt-1 flex max-w-full items-center gap-2 rounded-lg text-left"
         aria-label={`${street ? street.name : "Straße wählen"} – Straße oder Gebiet wechseln`}
       >
-        <h1 className="min-w-0 truncate text-large-title">{street ? street.name : "Straße wählen"}</h1>
+        <h1 className="min-w-0 truncate text-title-1">{street ? street.name : "Straße wählen"}</h1>
         <IconChevronDown className="h-5 w-5 shrink-0 text-accent-ink" />
       </button>
-      <p className="mt-1 truncate text-subhead text-ink-2">{place}</p>
+      <p className="mt-0.5 truncate text-subhead text-ink-2">
+        {progress && <span className="font-semibold text-ink">{progress}</span>}
+        {progress && " · "}
+        {place}
+      </p>
       {/* An der Tuer das wichtigste Argument: wer liefert, zu welchem Preis. */}
       {territory && (
         <div data-tour="provider">

@@ -9,7 +9,6 @@ import {
   ListLabel,
   PageHeader,
   Segmented,
-  SegmentedLinks,
   StatGrid,
   euro,
   plural,
@@ -37,7 +36,6 @@ import {
 } from "./data";
 import { PriceSheet, type SavedPrice } from "./PriceSheet";
 import { ImportSheet } from "./ImportSheet";
-import { MAP_VIEWS } from "../gebiete/views";
 
 interface Props {
   prices: MapPoint[];
@@ -291,7 +289,6 @@ export function EnergyMapClient({
           </>
         }
       >
-        <SegmentedLinks ariaLabel="Ansicht der Karte" current="preise" options={MAP_VIEWS} className="max-w-xs" />
       </PageHeader>
 
       {refresh && refresh.status === "error" && (

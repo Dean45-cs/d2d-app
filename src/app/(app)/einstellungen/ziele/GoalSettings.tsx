@@ -8,7 +8,7 @@ import { GoalStepper, SettingIcon } from "@/components/settings/controls";
 export function GoalSettings() {
   return (
     <div className="page-narrow">
-      <PageHeader title="Ziele & Erfolge" back={{ href: "/einstellungen", label: "Einstellungen" }} />
+      <PageHeader title="Ziele & Erfolge" />
 
       <ListLabel>Tagesziele</ListLabel>
       <ul className="list list-icons">

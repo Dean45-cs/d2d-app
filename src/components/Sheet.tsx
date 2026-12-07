@@ -26,6 +26,27 @@ const IPAD = "(min-width: 744px)";
 /** So viel muss verdeckt sein, damit es eine Bildschirmtastatur ist (nicht nur die Leiste einer echten). */
 const KEYBOARD_MIN = 120;
 
+/*
+ * Der Hintergrund rollt nicht mit, solange irgendein Blatt offen ist. Gezaehlt
+ * statt gemerkt: ueberschneiden sich zwei Blaetter (eines gleitet noch hinaus,
+ * das naechste ist schon da), stellte "vorherigen Wert merken" beim zweiten
+ * Schliessen die Sperre des ersten wieder her - die Seite (etwa die Klingeln
+ * im Mehrfamilienhaus) liess sich danach nicht mehr rollen.
+ */
+let scrollLocks = 0;
+
+export function lockPageScroll(): () => void {
+  scrollLocks += 1;
+  document.body.style.overflow = "hidden";
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    scrollLocks = Math.max(0, scrollLocks - 1);
+    if (scrollLocks === 0) document.body.style.overflow = "";
+  };
+}
+
 /**
  * Ein Blatt aus Glas, das von unten hereingleitet.
  *
@@ -69,8 +90,7 @@ export function Sheet({ title, subtitle, onClose, children, footer, action, widt
       if (event.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     const first = sheetRef.current?.querySelector<HTMLElement>(
       "[autofocus], input:not([type=hidden]), textarea, select",
     );
@@ -78,7 +98,7 @@ export function Sheet({ title, subtitle, onClose, children, footer, action, widt
     else sheetRef.current?.focus();
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
+      unlock();
       previousFocus?.focus?.();
     };
   }, [mounted, requestClose]);

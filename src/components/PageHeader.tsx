@@ -1,16 +1,12 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { IconChevronLeft } from "./icons";
 
 /**
- * Kopf einer Seite im Stil von iOS: oben eine Leiste mit Zurueck und
- * Aktionen, darunter der grosse Titel. Rollt der Titel aus dem Bild, wird
- * die Leiste zu Glas und zeigt ihn klein in der Mitte.
- *
- * Kein Erklaertext: der Untertitel sagt nur, was gerade gilt (Datum,
- * Anzahl, Zeitraum).
+ * Kopf einer Seite - auf jeder Seite gleich und kompakt: links Zurueck und
+ * der Titel, daneben was gerade gilt (Datum, Anzahl, Zeitraum), rechts die
+ * Aktionen. Der Bereich und seine Unterseiten stehen schon in der
+ * Bereichsleiste darueber - darum kein grosser Titel mehr.
  */
 export function PageHeader({
   title,
@@ -23,68 +19,54 @@ export function PageHeader({
   /** Text; beim Laden auch ein Platzhalter (SkeletonHeader). */
   title: ReactNode;
   subtitle?: ReactNode;
-  /**
-   * Ruecksprung links oben, etwa "Gebiete". mobileOnly: die Seite steht ab
-   * dem iPad selbst in der Seitenleiste - dort waere "zurueck" irrefuehrend.
-   */
+  /** Ruecksprung, etwa "Gebiete". mobileOnly: frueher nur am Handy - heute wie jeder Ruecksprung ausgeblendet. */
   back?: { href: string; label: string; mobileOnly?: boolean };
-  /** Zeichen-Knoepfe rechts oben (Neu, Menue, Filter). */
+  /** Zeichen-Knoepfe rechts (Neu, Menue, Filter). */
   actions?: ReactNode;
   /** Steht unter dem Titel - etwa eine Segmentleiste. */
   children?: ReactNode;
-  /** Nur die Leiste - fuer Seiten, deren Inhalt selbst der Titel ist. */
+  /** Nur fuer Bildschirmleser - fuer Seiten, deren Inhalt selbst der Titel ist. */
   hideLargeTitle?: boolean;
 }) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [stuck, setStuck] = useState(hideLargeTitle);
+  // "mobileOnly" war "steht ab dem iPad in der Seitenleiste" - das gilt jetzt immer.
+  const backLink = back && !back.mobileOnly ? back : null;
 
-  useEffect(() => {
-    if (hideLargeTitle) return;
-    const node = titleRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      // Die Leiste ist 44 pt hoch: verschwindet der Titel darunter, ist er weg.
-      { rootMargin: "-52px 0px 0px 0px", threshold: 0 },
+  if (hideLargeTitle) {
+    return (
+      <>
+        <h1 className="sr-only">{title}</h1>
+        {(backLink || actions) && (
+          <div className="page-head">
+            <div className="flex min-w-0 flex-1 items-center">{backLink && <BackLink {...backLink} />}</div>
+            {actions && <div className="page-head-actions">{actions}</div>}
+          </div>
+        )}
+      </>
     );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hideLargeTitle]);
+  }
 
   return (
-    <>
-      <div className="toolbar" data-stuck={stuck}>
-        <div className="grid h-10 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-          <div className="flex min-w-0 items-center">
-            {back && (
-              <Link
-                href={back.href}
-                className={`-ml-2 flex min-h-11 min-w-0 items-center gap-1 rounded-full pr-2 text-body text-accent-ink ${
-                  back.mobileOnly ? "md:hidden" : ""
-                }`}
-              >
-                <IconChevronLeft className="h-5 w-5 shrink-0" />
-                <span className="truncate">{back.label}</span>
-              </Link>
-            )}
+    <header className="page-head-wrap">
+      <div className="page-head">
+        <div className="min-w-0 flex-1">
+          {backLink && <BackLink {...backLink} />}
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 className="min-w-0 truncate text-title-2">{title}</h1>
+            {subtitle && <p className="min-w-0 truncate text-subhead text-muted">{subtitle}</p>}
           </div>
-          <p className="toolbar-title max-w-[60vw] truncate text-center text-headline" aria-hidden={!stuck}>
-            {title}
-          </p>
-          <div className="-mr-2 flex min-w-0 items-center justify-end gap-1">{actions}</div>
         </div>
+        {actions && <div className="page-head-actions">{actions}</div>}
       </div>
-      {hideLargeTitle ? (
-        <h1 className="sr-only">{title}</h1>
-      ) : (
-        <header className="pb-3">
-          <h1 ref={titleRef} className="text-large-title">
-            {title}
-          </h1>
-          {subtitle && <p className="mt-1 text-subhead text-muted">{subtitle}</p>}
-          {children && <div className="mt-3">{children}</div>}
-        </header>
-      )}
-    </>
+      {children && <div className="mt-3">{children}</div>}
+    </header>
+  );
+}
+
+function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="page-back">
+      <IconChevronLeft className="h-4 w-4 shrink-0" />
+      <span className="truncate">{label}</span>
+    </Link>
   );
 }

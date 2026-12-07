@@ -91,7 +91,7 @@ function matches(state: DoorState, filter: Filter): boolean {
 }
 
 function tourLink(door: WorkDoor): string {
-  return `/tour?street=${door.streetId}&house=${encodeURIComponent(door.number)}`;
+  return `/arbeit?street=${door.streetId}&house=${encodeURIComponent(door.number)}`;
 }
 
 /**
@@ -204,7 +204,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
         title: street.name,
         subtitle: street.hint,
         actions: [
-          ...(canRing ? [{ label: "Hier klingeln", href: `/tour?street=${street.id}`, primary: true }] : []),
+          ...(canRing ? [{ label: "Hier klingeln", href: `/arbeit?street=${street.id}`, primary: true }] : []),
           { label: "Route", href: routeUrl(street.lat, street.lng, "walk"), external: true },
         ],
       });
@@ -296,7 +296,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
         >
           <div className="pointer-events-none absolute inset-x-0 top-2 z-[500] space-y-2">
             {doors.length > 0 && (
-              <div className="chips pointer-events-auto px-2" role="group" aria-label="Türen filtern">
+              <div className="map-chips-wrap pointer-events-auto px-2" role="group" aria-label="Türen filtern">
                 {filters.map((f) => (
                   <button
                     key={f.key}

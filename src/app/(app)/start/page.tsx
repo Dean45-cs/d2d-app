@@ -37,7 +37,7 @@ import { providerLookup, type ProviderInfo } from "@/lib/energy/provider";
 import { readArea } from "@/lib/geo/area";
 import { RangePicker } from "@/components/RangePicker";
 import { ShowMore } from "@/components/ShowMore";
-import { IconCalendar, IconChart, IconMap, IconPlay } from "@/components/icons";
+import { IconCalendar, IconChart, IconMap } from "@/components/icons";
 import { normalizeSlot, parseSlot } from "@/lib/appointments";
 import { berlinSlot, sqlDateTime, todayLong } from "@/lib/format";
 import { parseRange, previousRange, rangeToSince, type RangeKey } from "@/lib/ranges";
@@ -140,12 +140,6 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title={team ? "Übersicht" : "Meine Zahlen"}
         subtitle={team ? todayLong() : RANGE_TITLE[key]}
-        actions={
-          <Link href="/arbeit" className="btn btn-primary btn-sm">
-            <IconPlay className="h-4 w-4" />
-            Arbeitsmodus
-          </Link>
-        }
       >
         <RangePicker current={key} className="max-w-md" />
       </PageHeader>

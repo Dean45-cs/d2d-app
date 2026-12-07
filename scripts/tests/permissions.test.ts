@@ -145,7 +145,7 @@ test("team-wide view grants do not expand member administration scope or enable 
   forbidden(() => updatePermissions(person(f.manager), f.child, { "team.roles": true }));
 });
 
-test("navigation reflects grants and denials without empty or undefined mobile tabs", () => {
+test("navigation reflects grants and denials - five areas for everyone, never empty", () => {
   const f = fixture();
   const initial = navigation("MEMBER", permissionsFor(person(f.manager)));
   assert.ok(initial.items.some((item) => item.href === "/einstellungen/rechte"));
@@ -153,13 +153,18 @@ test("navigation reflects grants and denials without empty or undefined mobile t
   updatePermissions(person(f.root), f.manager, { "team.manage": true, "energy.reference": true, "reports.team": true });
   const granted = navigation("MEMBER", permissionsFor(person(f.manager)));
   for (const href of ["/einstellungen/mitglieder", "/einstellungen/energie", "/start"]) assert.ok(granted.items.some((item) => item.href === href));
-  assert.ok(granted.tabs.some((item) => item.href === "/start"));
+  assert.equal(granted.areas.find((area) => area.key === "heute")?.items[0].label, "Übersicht");
   db.prepare("INSERT INTO user_permissions(user_id, permission, allowed) VALUES (?, 'reports.team', 0)").run(f.root);
   const denied = navigation("LEADER", permissionsFor(person(f.root)));
-  assert.ok(!denied.tabs.some((item) => item.href === "/start"));
-  assert.equal(denied.tabs[0].href, "/tour");
-  assert.ok(denied.tabs.every(Boolean));
-  assert.ok(denied.tabs.length <= 5);
+  assert.equal(denied.areas.find((area) => area.key === "heute")?.items[0].label, "Meine Zahlen");
+  assert.deepEqual(
+    denied.areas.map((area) => area.key),
+    ["heute", "gebiete", "kunden", "team", "einstellungen"],
+  );
+  for (const area of denied.areas) {
+    assert.ok(area.items.length > 0 && area.items.every(Boolean));
+    assert.ok(area.items.some((item) => item.href === area.href));
+  }
 });
 
 test("invitation permissions revoke creation and approval without transferring approval to other managers", () => {

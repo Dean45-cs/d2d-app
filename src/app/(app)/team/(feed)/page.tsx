@@ -8,9 +8,8 @@ import { rangeToSince } from "@/lib/ranges";
 import { Feed } from "@/components/community/Feed";
 import { FollowButton } from "@/components/community/FollowButton";
 import { PushBanner } from "@/components/community/PushToggle";
-import { Avatar, Cell, ListLabel, PageHeader, SegmentedLinks } from "@/components/ui";
+import { Avatar, Cell, ListLabel, PageHeader } from "@/components/ui";
 import { IconTrophy, IconUsers } from "@/components/icons";
-import { TEAM_VIEWS } from "../views";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Feed" };
@@ -71,7 +70,6 @@ export default async function TeamPage({
           ) : undefined
         }
       >
-        <SegmentedLinks ariaLabel="Team" current="feed" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:items-start">

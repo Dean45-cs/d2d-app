@@ -18,12 +18,11 @@ import {
   type Metric,
   type RankEntry,
 } from "@/lib/ranking";
-import { Avatar, EmptyState, ListLabel, Notice, PageHeader, SegmentedLinks } from "@/components/ui";
+import { Avatar, EmptyState, ListLabel, Notice, PageHeader } from "@/components/ui";
 import { IconCheck, IconTrendDown, IconTrendUp, IconTrophy } from "@/components/icons";
 import { RangePicker } from "@/components/RangePicker";
 import { parseRange, previousRange, rangeToSince, type RangeKey } from "@/lib/ranges";
 import { OpponentPicker } from "./OpponentPicker";
-import { TEAM_VIEWS } from "../views";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Rangliste" };
@@ -91,7 +90,6 @@ export default async function ComparePage({
   return (
     <div className="page">
       <PageHeader title="Rangliste" subtitle={`${RANGE_TITLE[key]} · ${metric.label}`}>
-        <SegmentedLinks ariaLabel="Team" current="rangliste" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </PageHeader>
 
       <RangePicker current={key} keep={keep} className="mb-3 max-w-md" />

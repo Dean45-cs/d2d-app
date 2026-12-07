@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Anmelden" };
 
 export default async function LoginPage() {
   const user = await getCurrentUser();
-  if (user) redirect(hasPermission(user, "reports.team") ? "/start" : "/tour");
+  if (user) redirect(hasPermission(user, "reports.team") ? "/start" : "/arbeit");
 
   return (
     <main className="brand-backdrop flex min-h-dvh flex-col px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(48px,env(safe-area-inset-top))]">

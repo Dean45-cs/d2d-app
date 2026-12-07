@@ -41,7 +41,6 @@ export function IntroVideo() {
       <PageHeader
         title="Einführung"
         subtitle="Alle Funktionen in zweieinhalb Minuten"
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
       />
       <div className="surface overflow-hidden">
         <video

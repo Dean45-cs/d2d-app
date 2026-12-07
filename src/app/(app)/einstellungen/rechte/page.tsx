@@ -46,7 +46,6 @@ export default async function PermissionsPage({
   return (
     <div className="page">
       <PageHeader
-        back={{ href: "/verwaltung", label: "Verwaltung" }}
         title="Rechte"
         subtitle={members.length > 0 ? plural(members.length, "Person", "Personen") : undefined}
       />

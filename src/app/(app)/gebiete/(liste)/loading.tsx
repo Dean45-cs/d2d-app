@@ -1,12 +1,10 @@
-import { SegmentedLinks, SkeletonHeader, SkeletonList } from "@/components/ui";
-import { MAP_VIEWS } from "../views";
+import { SkeletonHeader, SkeletonList } from "@/components/ui";
 
 /** Platzhalter der Gebiete - Karte, daneben die Liste mit Fortschrittsringen. */
 export default function LoadingTerritories() {
   return (
     <div className="page" aria-busy="true" aria-label="Gebiete werden geladen">
-      <SkeletonHeader title="Karte">
-        <SegmentedLinks ariaLabel="Ansicht der Karte" current="gebiete" options={MAP_VIEWS} className="max-w-xs" />
+      <SkeletonHeader title="Gebiete">
       </SkeletonHeader>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
         <div

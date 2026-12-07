@@ -39,6 +39,11 @@ export interface LivePerson {
   since: string | null;
   /** Letzte Tuer heute. */
   last_visit_at: string | null;
+  /**
+   * Wo die letzte Tuer heute war - nur waehrend der Schicht, fuer die Karte
+   * der Kollegen. Keine Ortung: die zuletzt erfasste Adresse.
+   */
+  last_door: { street_id: number; house_number: string } | null;
   doors: number;
   met: number;
   appointments: number;
@@ -144,6 +149,24 @@ export function startShift(user: Pick<User, "id" | "team_id">, now = Date.now())
   return getDb().prepare(`SELECT ${SHIFT_COLUMNS} FROM work_sessions WHERE id = ?`).get(id) as WorkShift;
 }
 
+/** Eine Tuer, die laenger her ist, startet keine Schicht mehr (nachgereichte Offline-Eintraege). */
+export const AUTO_START_MAX_AGE_MS = 15 * 60 * 1000;
+
+/**
+ * Die Schicht beginnt von selbst mit der ersten Tuer - niemand muss an der
+ * Tuer an einen Knopf denken. Laeuft schon eine, bleibt es diese. Ein
+ * nachgereichter Eintrag von vor Stunden startet keine Schicht "jetzt".
+ */
+export function autoStartShift(
+  user: Pick<User, "id" | "team_id">,
+  recordedAt: unknown,
+  now = Date.now(),
+): WorkShift | null {
+  const at = typeof recordedAt === "string" ? Date.parse(recordedAt) : Number.NaN;
+  if (Number.isFinite(at) && now - at > AUTO_START_MAX_AGE_MS) return openShift(user, now);
+  return startShift(user, now);
+}
+
 /** Schicht beenden; eine laufende Pause endet mit. Ohne offene Schicht: null. */
 export function endShift(user: Pick<User, "id" | "team_id">, now = Date.now()): WorkShift | null {
   const shift = openShift(user, now);
@@ -246,6 +269,19 @@ export function workLive(user: User, now = Date.now()): WorkLive {
     ).map((row) => [row.user_id, row.at]),
   );
 
+  // Die letzte erfasste Tuer heute je Person (hoechste id = zuletzt erfasst).
+  const lastDoor = new Map(
+    (
+      db
+        .prepare(
+          `SELECT v.user_id, v.street_id, v.house_number FROM visits v
+            WHERE v.id IN (SELECT MAX(id) FROM visits WHERE +team_id = ? AND created_at >= ? GROUP BY user_id)
+              AND v.street_id IS NOT NULL`,
+        )
+        .all(user.team_id, midnight) as Array<{ user_id: number; street_id: number; house_number: string }>
+    ).map((row) => [row.user_id, { street_id: row.street_id, house_number: row.house_number }]),
+  );
+
   const order: Record<PersonState, number> = { live: 0, pause: 1, off: 2 };
   const people: LivePerson[] = board
     // Wer heute weder draussen war noch eine Schicht hat, gehoert nicht in "heute" - ausser er ist man selbst.
@@ -259,6 +295,7 @@ export function workLive(user: User, now = Date.now()): WorkLive {
         state: personState(open),
         since: open?.started_at ?? null,
         last_visit_at: lastVisit.get(p.user_id) ?? null,
+        last_door: open ? (lastDoor.get(p.user_id) ?? null) : null,
         doors: p.doors,
         met: p.met,
         appointments: p.appointments,

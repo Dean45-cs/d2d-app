@@ -5,8 +5,7 @@ import { careerFor } from "@/lib/ranks";
 import { Achievements } from "@/components/levels/Achievements";
 import { DailyGoals } from "@/components/levels/DailyGoals";
 import { RankCard } from "@/components/ranks/RankCard";
-import { PageHeader, SegmentedLinks } from "@/components/ui";
-import { TEAM_VIEWS } from "../views";
+import { PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Erfolge" };
@@ -25,7 +24,6 @@ export default async function AchievementsPage() {
   return (
     <div className="page">
       <PageHeader title="Erfolge" subtitle={`${earned} von ${achievements.length} Abzeichen`}>
-        <SegmentedLinks ariaLabel="Team" current="erfolge" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </PageHeader>
 
       <div className="space-y-8">

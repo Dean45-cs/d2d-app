@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MapView } from "@/components/map/MapView";
-import { doorMarker } from "@/components/map/markers";
-import type { LatLng, MapEngine, MapLayer } from "@/components/map/types";
+import { avatarMarker, doorMarker } from "@/components/map/markers";
+import type { HouseShape, LatLng, MapEngine, MapLayer } from "@/components/map/types";
 import { cssColor, doorStyle, progressColor, type DoorState } from "@/components/map-colors";
+import { personTone } from "@/components/ui";
 import { meters } from "@/lib/geo/route";
 
 /** Eine Tuer auf der Karte - nur mit eigener Lage, geschaetzte Punkte laegen aufeinander. */
@@ -23,6 +24,37 @@ export interface MapStreet {
   id: number;
   point: LatLng;
   state: "open" | "active" | "done";
+}
+
+/** Ein Kollege in der Schicht - an seiner zuletzt erfassten Tuer, keine Ortung. */
+export interface MapPerson {
+  id: number;
+  name: string;
+  avatar: string;
+  point: LatLng;
+  paused: boolean;
+}
+
+/** Reihenfolge, wenn mehrere Tueren an einem Gebaeude liegen: was noch Arbeit ist, faerbt. */
+const STATE_RANK: Record<DoorState, number> = { open: 0, retry: 1, appointment: 2, sale: 3, done: 4, blocked: 5 };
+
+/** Farbe eines eingefaerbten Gebaeudes - dieselbe Sprache wie die Kreise und die Legende. */
+function houseColors(state: DoorState): { fill: string; edge: string } {
+  const ink = cssColor("--ink", "#21232e");
+  switch (state) {
+    case "open":
+      return { fill: "#9dbcff", edge: cssColor("--accent", "#105bff") };
+    case "retry":
+      return { fill: "#b4b6bf", edge: "#8e8e93" };
+    case "appointment":
+      return { fill: ink, edge: ink };
+    case "sale":
+      return { fill: cssColor("--result", "#fe8500"), edge: cssColor("--result-edge", "#e06a00") };
+    case "blocked":
+      return { fill: "#f2c4c9", edge: cssColor("--danger", "#c9182a") };
+    case "done":
+      return { fill: "#e4e5ea", edge: "#aeaeb2" };
+  }
 }
 
 /** Wie stark die Karte kippt: genug fuer Gebaeude, nicht so viel, dass man sich verliert. */
@@ -47,6 +79,7 @@ export function TourMap({
   focus,
   hidden,
   lastId,
+  people = [],
   onEnter,
   onPickStreet,
   children,
@@ -60,13 +93,19 @@ export function TourMap({
   hidden: boolean;
   /** Das zuletzt betretene Haus. */
   lastId: number | null;
+  /** Kollegen in der Schicht, an ihrer letzten Tuer. */
+  people?: MapPerson[];
   onEnter: (id: number) => void;
   onPickStreet: (id: number) => void;
   /** Bedienelemente ueber der Karte. */
   children?: ReactNode;
 }) {
   const [engine, setEngine] = useState<MapEngine | null>(null);
-  const [layers, setLayers] = useState<{ area: MapLayer; dots: MapLayer; doors: MapLayer } | null>(null);
+  const [layers, setLayers] = useState<{ area: MapLayer; dots: MapLayer; doors: MapLayer; people: MapLayer } | null>(
+    null,
+  );
+  /** Tueren, deren Gebaeude die Karte selbst einfaerbt - sie brauchen keinen Kreis. */
+  const [colored, setColored] = useState<ReadonlySet<number>>(() => new Set());
 
   // Die Rueckrufe aendern sich bei jedem Zeichnen - die Tueren sollen deshalb nicht neu entstehen.
   const enterRef = useRef(onEnter);
@@ -81,7 +120,7 @@ export function TourMap({
       setLayers(null);
       return;
     }
-    setLayers({ area: engine.layer(), dots: engine.layer(), doors: engine.layer() });
+    setLayers({ area: engine.layer(), dots: engine.layer(), doors: engine.layer(), people: engine.layer() });
   }, [engine]);
 
   /** Heranfahren, dann oeffnen - ohne Bewegung (Einstellung) sofort. */
@@ -185,7 +224,7 @@ export function TourMap({
     const layer = layers?.doors;
     if (!layer) return;
     for (const door of doors) {
-      if (!door.inStreet) continue;
+      if (!door.inStreet || colored.has(door.id)) continue;
       const marker = doorMarker(door.state, door.label, 34, door.id === lastId);
       layer.marker(door.point, {
         size: marker.size,
@@ -202,7 +241,57 @@ export function TourMap({
       });
     }
     return () => layer.clear();
-  }, [layers, doors, lastId, enter]);
+  }, [layers, doors, lastId, enter, colored]);
+
+  // Die Strasse, in der man arbeitet: jedes Gebaeude in der Farbe seines Stands, die Nummer darauf.
+  const houseList = useMemo<HouseShape[]>(
+    () =>
+      doors
+        .filter((door) => door.inStreet)
+        .sort((a, b) => STATE_RANK[a.state] - STATE_RANK[b.state])
+        .map((door) => ({ id: door.id, point: door.point, label: door.label, strong: door.id === lastId, ...houseColors(door.state) })),
+    [doors, lastId],
+  );
+  useEffect(() => {
+    if (!engine?.houses) return;
+    const byId = new Map(doors.map((door) => [door.id, door]));
+    engine.houses(houseList, {
+      onTap: (id) => {
+        const door = byId.get(id);
+        if (door) enter(door);
+      },
+      onMatch: (ids) =>
+        setColored((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids)),
+    });
+  }, [engine, houseList, doors, enter]);
+  useEffect(() => () => engine?.houses?.([], { onTap: () => {}, onMatch: () => {} }), [engine]);
+
+  // Kollegen in der Schicht: ihr Bild an der zuletzt erfassten Tuer.
+  useEffect(() => {
+    const layer = layers?.people;
+    if (!layer) return;
+    for (const person of people) {
+      const marker = avatarMarker(
+        person.paused ? cssColor("--muted", "#8e8e93") : cssColor("--accent", "#105bff"),
+        { name: person.name, avatar: person.avatar, tone: personTone(person.name) },
+        30,
+      );
+      layer.marker(person.point, {
+        size: marker.size,
+        native: marker.native,
+        title: person.name,
+        subtitle: person.paused ? "Pause · zuletzt hier" : "Zuletzt hier",
+        priority: 4,
+        element: () => {
+          const node = marker.element();
+          node.classList.add("map-colleague");
+          node.setAttribute("aria-label", `${person.name}${person.paused ? " (Pause)" : ""} – zuletzt hier`);
+          return node;
+        },
+      });
+    }
+    return () => layer.clear();
+  }, [layers, people]);
 
   const all = useMemo(
     () => [...(area ?? []), ...doors.map((door) => door.point), ...streets.map((s) => s.point)],

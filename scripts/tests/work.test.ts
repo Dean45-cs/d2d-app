@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { getDb } from "../../src/lib/db";
 import { ValidationError } from "../../src/lib/api";
-import { endShift, messagePush, openShift, sendMessage, setPaused, startShift, workLive } from "../../src/lib/work";
+import { autoStartShift, endShift, messagePush, openShift, sendMessage, setPaused, startShift, workLive } from "../../src/lib/work";
 import { clock, durationText, msSql, pace, personState, verdict, workedMs } from "../../src/lib/work-model";
 import type { User } from "../../src/lib/types";
 
@@ -108,6 +108,26 @@ test("Schicht starten, pausieren, beenden - eine offene Schicht je Person", () =
   invalid(() => setPaused(anna, true, start + 123 * MIN), /keine Schicht/);
 });
 
+test("die erste Tuer startet die Schicht von selbst - ein alter Offline-Eintrag nicht", () => {
+  const t = team("Automatisch");
+  const ben = person(t, "Ben Auto");
+  const now = Date.parse("2026-12-04T09:00:00Z");
+
+  // Nachgereicht von vor zwei Stunden: keine Schicht "jetzt".
+  assert.equal(autoStartShift(ben, new Date(now - 120 * MIN).toISOString(), now), null);
+  assert.equal(openShift(ben, now), null);
+
+  // Frisch an der Tuer (mit oder ohne Zeitstempel): die Schicht laeuft.
+  const shift = autoStartShift(ben, new Date(now - MIN).toISOString(), now)!;
+  assert.ok(shift);
+  assert.equal(shift.started_at, msSql(now));
+  // Jede weitere Tuer setzt dieselbe Schicht fort.
+  assert.equal(autoStartShift(ben, undefined, now + 10 * MIN)?.id, shift.id);
+  // Pause bleibt moeglich - und eine Tuer in der Pause beendet sie nicht still.
+  setPaused(ben, true, now + 20 * MIN);
+  assert.ok(autoStartShift(ben, undefined, now + 25 * MIN)?.paused_at);
+});
+
 test("Beenden mitten in der Pause zaehlt die Pause nicht als Arbeit", () => {
   const t = team("Pause");
   const ben = person(t, "Ben Pause");
@@ -201,4 +221,29 @@ test("Funk: Nachricht an alle in der Schicht, Anfeuern mit Pause dazwischen, nur
   assert.deepEqual(messagePush(hans, cheer.message), { title: "Hans feuert dich an", body: "Weiter so!" });
   assert.deepEqual(messagePush(hans, sent.message), { title: "Funk · Hans", body: "Straße fertig" });
   assert.equal(workLive(fremd, now).messages.length, 0, "andere Teams hoeren nichts");
+});
+
+test("Karte der Kollegen: die zuletzt erfasste Tuer - nur waehrend der Schicht", () => {
+  const t = team("Karte");
+  const hanna = person(t, "Hanna Karte");
+  const ida = person(t, "Ida Karte");
+  const now = Date.now();
+  const territory = db.prepare("INSERT INTO territories(team_id, name) VALUES (?, 'Nord')").run(t).lastInsertRowid;
+  const street = Number(
+    db.prepare("INSERT INTO streets(territory_id, name) VALUES (?, 'Ringstraße')").run(territory).lastInsertRowid,
+  );
+  const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  const door = (user: User, number: string, at: number) =>
+    db
+      .prepare("INSERT INTO visits(team_id, user_id, street_id, outcome, house_number, created_at) VALUES (?, ?, ?, 'NOT_HOME', ?, ?)")
+      .run(t, user.id, street, number, stamp(at));
+
+  startShift(hanna, now - 5 * MIN);
+  door(hanna, "3", now - 4 * MIN);
+  door(hanna, "7", now - 2 * MIN);
+  door(ida, "9", now - 3 * MIN); // Ida ohne Schicht
+
+  const live = workLive(hanna, now);
+  assert.deepEqual(live.people.find((p) => p.id === hanna.id)?.last_door, { street_id: street, house_number: "7" });
+  assert.equal(live.people.find((p) => p.id === ida.id)?.last_door, null, "ohne Schicht nicht auf der Karte");
 });

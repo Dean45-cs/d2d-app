@@ -1,13 +1,11 @@
-import { SegmentedLinks, SkeletonHeader, SkeletonText } from "@/components/ui";
+import { SkeletonHeader, SkeletonText } from "@/components/ui";
 import { TIER_LABEL, TIERS } from "@/lib/tiers";
-import { TEAM_VIEWS } from "../views";
 
 /** Platzhalter der Karriereleiter - die Sprossen stehen schon, grau sind nur die Leute. */
 export default function LoadingCareer() {
   return (
     <div className="page" aria-busy="true" aria-label="Karriereleiter wird geladen">
       <SkeletonHeader title="Karriere">
-        <SegmentedLinks ariaLabel="Team" current="stufen" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </SkeletonHeader>
       <ol className="ladder" aria-hidden="true">
         {[...TIERS].reverse().map((tier) => (

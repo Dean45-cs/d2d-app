@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { permissionsFor } from "@/lib/permissions";
 import { getCurrentUser } from "@/lib/auth";
-import { Sidebar, TabBar, type NavUser } from "@/components/AppNav";
+import { AreaFrame, Sidebar, type NavUser } from "@/components/AppNav";
 import { ToastProvider } from "@/components/Toast";
 import { navigation } from "@/lib/nav";
 import { positionLabel } from "@/lib/tiers";
@@ -41,13 +41,12 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       <RanksProvider value={ranks}>
       <ToastProvider>
         <div className="shell" data-sidebar={sidebar}>
-          <Sidebar sections={nav.sidebar} user={navUser} />
+          <Sidebar areas={nav.areas} user={navUser} />
           <main className="shell-main">
             {/* Zeitstempel je Server-Aufruf: daran erkennt die App, dass frische Daten da sind. */}
             <OfflineSupport userId={user.id} renderedAt={Date.now()} />
-            {children}
+            <AreaFrame areas={nav.areas}>{children}</AreaFrame>
           </main>
-          <TabBar tabs={nav.tabs} user={navUser} />
         </div>
         <PushSync userId={user.id} />
         {celebrate && <RankCelebration tier={celebrate} name={user.name} />}

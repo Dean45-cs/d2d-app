@@ -44,6 +44,6 @@ export async function POST(request: Request) {
   await startSession(user.id);
   return NextResponse.json({
     ok: true,
-    redirect: hasPermission(user, "reports.team") ? "/start" : "/tour",
+    redirect: hasPermission(user, "reports.team") ? "/start" : "/arbeit",
   });
 }

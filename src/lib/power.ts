@@ -9,7 +9,7 @@
  *
  * Super-Energiesparmodus (Schalter im Profil, gilt je Geraet): schaltet
  * alles ab, was Akku kostet und an der Tuer nicht gebraucht wird -
- * dunkle Oberflaeche (spart auf OLED-Displays am meisten), kein Glas, keine
+ * kein Glas, keine
  * Animationen, Standort nur auf Antippen statt dauerhaft, Karten in
  * einfacher Aufloesung ohne Satellitenbild, kein Nachfragen im Takt.
  * Erfassen, Nachsenden und Termine bleiben unveraendert.
@@ -22,7 +22,7 @@
  * Laeuft ausschliesslich im Browser.
  */
 
-import { DARK_STATUS, STATUS_META_ID, applyTheme } from "./preferences";
+import { LIGHT_STATUS, STATUS_META_ID, applyTheme } from "./preferences";
 
 /** Wo das Geraet sich den Modus merkt (localStorage). */
 export const POWER_KEY = "d2d.power";
@@ -35,15 +35,15 @@ const POWER_EVENT = "d2d-power";
 export const IDLE_MS = 2 * 60 * 1000;
 /** Im Energiesparmodus gilt ein Standort so lange - danach koennte man schon woanders stehen. */
 export const SAVE_FIX_MS = 2 * 60 * 1000;
-/** Statusleiste im Energiesparmodus: so schwarz wie die Oberflaeche (preferences.ts teilt das Tag). */
-const SAVE_THEME_COLOR = DARK_STATUS;
+/** Statusleiste im Energiesparmodus: hell wie die App (preferences.ts teilt das Tag). */
+const SAVE_THEME_COLOR = LIGHT_STATUS;
 const COLOR_META_ID = STATUS_META_ID;
 
 /**
  * Setzt den Modus vor dem ersten Bild (im <body> des Wurzel-Layouts) - sonst
  * blitzte die helle Oberflaeche kurz auf. Muss zu applyPowerSaving passen.
  */
-export const POWER_SCRIPT = `try{var l=localStorage,a=l.getItem(${JSON.stringify(POWER_AUTO_KEY)});if(l.getItem(${JSON.stringify(POWER_KEY)})==="save"||(a&&a!==l.getItem(${JSON.stringify(POWER_DISMISSED_KEY)}))){var d=document.documentElement;d.dataset.power="save";d.dataset.theme="dark";var m=document.createElement("meta");m.id=${JSON.stringify(COLOR_META_ID)};m.name="theme-color";m.content=${JSON.stringify(SAVE_THEME_COLOR)};document.head.prepend(m)}}catch(e){}`;
+export const POWER_SCRIPT = `try{var l=localStorage,a=l.getItem(${JSON.stringify(POWER_AUTO_KEY)});if(l.getItem(${JSON.stringify(POWER_KEY)})==="save"||(a&&a!==l.getItem(${JSON.stringify(POWER_DISMISSED_KEY)}))){var d=document.documentElement;d.dataset.power="save";d.dataset.theme="light";var m=document.createElement("meta");m.id=${JSON.stringify(COLOR_META_ID)};m.name="theme-color";m.content=${JSON.stringify(SAVE_THEME_COLOR)};document.head.prepend(m)}}catch(e){}`;
 
 /** Was das Geraet gespeichert hat. */
 export function storedPowerSaving(): boolean {

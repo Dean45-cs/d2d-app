@@ -14,5 +14,5 @@ export default async function Home() {
   if (openShift(user)) redirect("/arbeit");
   // Eigene Startseite aus den Einstellungen - sonst Uebersicht (Geschaeftsfuehrung) bzw. Klinken.
   const chosen = HOME_TARGETS[parseHome((await cookies()).get(HOME_COOKIE)?.value)];
-  redirect(chosen ?? (hasPermission(user, "reports.team") ? "/start" : "/tour"));
+  redirect(chosen ?? (hasPermission(user, "reports.team") ? "/start" : "/arbeit"));
 }

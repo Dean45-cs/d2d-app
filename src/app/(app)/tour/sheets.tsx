@@ -324,6 +324,7 @@ export function AppointmentSheet({
   const [name, setName] = useState(contact);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [details, setDetails] = useState(Boolean(contact));
 
   return (
     <Sheet
@@ -384,48 +385,57 @@ export function AppointmentSheet({
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] gap-2">
-        <div>
-          <label className="label" htmlFor="contact-name">
-            Name
-          </label>
-          <input
-            id="contact-name"
-            className="field"
-            autoComplete="off"
-            placeholder="Frau Müller"
-            value={name}
-            onChange={(e) => setName(e.target.value.slice(0, 120))}
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="contact-phone">
-            Telefon
-          </label>
-          <input
-            id="contact-phone"
-            className="field"
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="optional"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.slice(0, 40))}
-          />
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <label className="label" htmlFor="appointment-note">
-          Notiz
-        </label>
-        <input
-          id="appointment-note"
-          className="field"
-          placeholder="optional"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </div>
+      {/* Pflicht ist nur die Zeit - Name, Telefon und Notiz auf Wunsch. */}
+      {details ? (
+        <>
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] gap-2">
+            <div>
+              <label className="label" htmlFor="contact-name">
+                Name
+              </label>
+              <input
+                id="contact-name"
+                className="field"
+                autoComplete="off"
+                placeholder="optional"
+                value={name}
+                onChange={(e) => setName(e.target.value.slice(0, 120))}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="contact-phone">
+                Telefon
+              </label>
+              <input
+                id="contact-phone"
+                className="field"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder="optional"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.slice(0, 40))}
+              />
+            </div>
+          </div>
+          <div className="mt-3">
+            <label className="label" htmlFor="appointment-note">
+              Notiz
+            </label>
+            <input
+              id="appointment-note"
+              className="field"
+              placeholder="optional"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
+        </>
+      ) : (
+        <button type="button" className="btn btn-plain btn-sm mt-3" onClick={() => setDetails(true)}>
+          <IconPlus className="h-4 w-4" />
+          Name, Telefon, Notiz
+        </button>
+      )}
     </Sheet>
   );
 }
@@ -548,6 +558,7 @@ export function HouseSheet({
   const [count, setCount] = useState("");
   const [editing, setEditing] = useState<{ bell: Bell; label: string; floor: string } | null>(null);
   const [adding, setAdding] = useState(bells.length === 0 && type === "MFH");
+  const [withNames, setWithNames] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function submitNames() {
@@ -560,6 +571,8 @@ export function HouseSheet({
     setAdding(false);
     setError(null);
     onAddBells(entries);
+    // Erste Klingeln: gleich zurueck an die Tuer - dort steht die Klingelliste.
+    if (bells.length === 0) onClose();
   }
 
   function submitCount() {
@@ -572,6 +585,7 @@ export function HouseSheet({
     setAdding(false);
     setError(null);
     onAddCount(wanted);
+    if (bells.length === 0) onClose();
   }
 
   return (
@@ -704,40 +718,52 @@ export function HouseSheet({
 
           {adding ? (
             <div className="mt-4 space-y-4">
-              <div>
-                <label className="label" htmlFor="bell-names">
-                  Namen vom Klingelbrett · einer je Zeile
-                </label>
-                <textarea
-                  id="bell-names"
-                  className="field"
-                  rows={4}
-                  placeholder={"Müller, 2. OG\nSchmidt\nKaya, EG"}
-                  value={names}
-                  onChange={(e) => setNames(e.target.value)}
-                />
-                <button type="button" className="btn btn-primary btn-block mt-2" disabled={busy} onClick={submitNames}>
-                  Schilder anlegen
-                </button>
-              </div>
+              {/* Schnell: nur die Anzahl. Namen lassen sich spaeter je Klingel eintragen (Stift). */}
               <div className="flex items-end gap-2">
                 <div className="w-24 shrink-0">
                   <label className="label" htmlFor="bell-count">
-                    Anzahl
+                    Klingeln
                   </label>
                   <input
                     id="bell-count"
                     className="field"
                     inputMode="numeric"
+                    autoFocus
                     placeholder={units > 1 ? String(units) : "6"}
                     value={count}
-                    onChange={(e) => setCount(e.target.value.slice(0, 3))}
+                    onChange={(e) => setCount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") submitCount();
+                    }}
                   />
                 </div>
-                <button type="button" className="btn btn-secondary flex-1" disabled={busy} onClick={submitCount}>
-                  Ohne Namen anlegen
+                <button type="button" className="btn btn-primary flex-1" disabled={busy} onClick={submitCount}>
+                  Klingeln anlegen
                 </button>
               </div>
+              {withNames ? (
+                <div>
+                  <label className="label" htmlFor="bell-names">
+                    Namen vom Klingelbrett · einer je Zeile
+                  </label>
+                  <textarea
+                    id="bell-names"
+                    className="field"
+                    rows={4}
+                    placeholder={"Müller, 2. OG\nSchmidt\nKaya, EG"}
+                    value={names}
+                    onChange={(e) => setNames(e.target.value)}
+                  />
+                  <button type="button" className="btn btn-secondary btn-block mt-2" disabled={busy} onClick={submitNames}>
+                    Mit Namen anlegen
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="btn btn-plain btn-sm" onClick={() => setWithNames(true)}>
+                  <IconPlus className="h-4 w-4" />
+                  Lieber Namen eintippen
+                </button>
+              )}
               {error && <InlineError>{error}</InlineError>}
             </div>
           ) : (

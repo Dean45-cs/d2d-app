@@ -33,7 +33,6 @@ export default async function AcademyPage() {
       <PageHeader
         title="Akademie"
         subtitle={`${passed} von ${total} Modulen bestanden`}
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
         actions={
           rights["reports.team"] ? (
             <Link href="/akademie/team" className="icon-btn" aria-label="Stand des Teams">

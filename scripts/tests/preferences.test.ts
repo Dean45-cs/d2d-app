@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFS,
   PREFS_KEY,
   PREFS_SCRIPT,
+  LIGHT_STATUS,
   STATUS_META_ID,
   applyPrefs,
   onPrefsChange,
@@ -96,14 +97,15 @@ afterEach(() => {
 
 /** Die Farbe der Statusleiste: das erste passende meta-Tag (hier: ein helles System). */
 const statusBar = () => head.children.find((meta) => meta.name === "theme-color" && !meta.media.includes("dark"))!.content;
+const FIXED = { brand: "neu", theme: "light" };
 const clean = (record: Record<string, string | undefined>) =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
 
-test("ohne Gespeichertes gilt der Standard, und am <html> steht nichts", () => {
+test("ohne Gespeichertes gilt der Standard - am <html> nur die feste Marke, immer hell", () => {
   assert.deepEqual(readPrefs(), DEFAULT_PREFS);
   applyPrefs();
-  assert.deepEqual(clean(dataset), {});
-  assert.equal(statusBar(), "#f2f2f7");
+  assert.deepEqual(clean(dataset), FIXED);
+  assert.equal(statusBar(), LIGHT_STATUS);
 });
 
 test("gespeichert wird nur, was vom Standard abweicht", () => {
@@ -143,12 +145,13 @@ test("eine Aenderung setzt die Merkmale sofort und wird gemeldet - auch aus eine
   let calls = 0;
   const stop = onPrefsChange(() => calls++);
   setPrefs({ accent: "violett", tint: false, textSize: "xl", glass: false, motion: false, contrast: true });
-  assert.deepEqual(clean(dataset), { accent: "violett", tint: "off", text: "xl", glass: "off", motion: "off", contrast: "more" });
+  // Akzentfarbe und Toenung gibt es nicht mehr - gespeichert oder nicht, die Marke bleibt.
+  assert.deepEqual(clean(dataset), { ...FIXED, text: "xl", glass: "off", motion: "off", contrast: "more" });
   assert.equal(calls, 1);
 
-  storage.setItem(PREFS_KEY, JSON.stringify({ accent: "gold", hiddenAreas: ["map"] }));
+  storage.setItem(PREFS_KEY, JSON.stringify({ accent: "gold", hiddenAreas: ["team"] }));
   (globalThis.window as unknown as EventTarget).dispatchEvent(Object.assign(new Event("storage"), { key: PREFS_KEY }));
-  assert.deepEqual(clean(dataset), { accent: "gold", hide: "area-map" });
+  assert.deepEqual(clean(dataset), { ...FIXED, hide: "area-team" });
   assert.equal(calls, 2);
   stop();
 });
@@ -157,42 +160,28 @@ test("Zuruecksetzen raeumt Speicher und Merkmale", () => {
   setPrefs({ accent: "pink", theme: "dark", hiddenStart: ["radar"] });
   resetPrefs();
   assert.equal(storage.getItem(PREFS_KEY), null);
-  assert.deepEqual(clean(dataset), {});
-  assert.equal(statusBar(), "#f2f2f7");
+  assert.deepEqual(clean(dataset), FIXED);
+  assert.equal(statusBar(), LIGHT_STATUS);
 });
 
-test("Hell/Dunkel faerbt die Statusleiste mit - und der Energiesparmodus geht vor", () => {
-  setPrefs({ theme: "light" });
-  assert.equal(dataset.theme, "light");
-  assert.equal(statusBar(), "rgb(242 244 243)");
-
+test("immer hell - auch mit gespeichertem Dunkel und im Energiesparmodus, mit genau einer Farbe", () => {
   setPrefs({ theme: "dark" });
-  assert.equal(dataset.theme, "dark");
-  assert.equal(statusBar(), "#000");
+  assert.equal(dataset.theme, "light");
+  assert.equal(statusBar(), LIGHT_STATUS);
 
-  setPrefs({ theme: "light" });
   setPowerSaving(true);
-  assert.equal(dataset.theme, "dark");
-  assert.equal(statusBar(), "#000");
-  // Aus dem Energiesparmodus zurueck: wieder Hell, wie eingestellt - nicht "wie das System".
+  assert.equal(dataset.theme, "light");
+  assert.equal(statusBar(), LIGHT_STATUS);
   setPowerSaving(false);
   assert.equal(dataset.theme, "light");
   assert.equal(head.children.filter((meta) => meta.id === STATUS_META_ID).length, 1);
-
-  setPrefs({ theme: "system" });
-  assert.equal(dataset.theme, undefined);
-  assert.equal(statusBar(), "#f2f2f7");
-  assert.equal(head.children.length, 2);
 });
 
-test("die neue Marke steht als data-brand neben der Akzentfarbe - und geht ihr vor (themes.css)", () => {
-  setPrefs({ accent: "rot", brandBeta: true });
+test("die Marke ist fest: data-brand immer, keine Akzentfarbe - auch nicht aus altem Speicher", () => {
+  setPrefs({ accent: "rot", brandBeta: false });
   assert.equal(dataset.brand, "neu");
-  assert.equal(dataset.accent, "rot", "die Akzentfarbe bleibt gespeichert - aus der Beta zurueck ist sie wieder da");
-  assert.deepEqual(JSON.parse(storage.getItem(PREFS_KEY)!), { accent: "rot", brandBeta: true });
-  setPrefs({ brandBeta: false });
-  assert.equal(dataset.brand, undefined);
-  assert.equal(sanitizePrefs({ brandBeta: "ja" }).brandBeta, false);
+  assert.equal(dataset.accent, undefined);
+  assert.equal(dataset.tint, undefined);
 });
 
 test("Ausblenden landet als Woerter in data-hide", () => {
@@ -232,20 +221,27 @@ for (const prefs of CASES) {
   });
 }
 
-test("das Skript laesst den Energiesparmodus dunkel und legt keine zweite Farbe an", () => {
+test("das Skript haelt auch den Energiesparmodus hell und legt keine zweite Farbe an", () => {
   storage.setItem(POWER_KEY, "save");
-  storage.setItem(PREFS_KEY, JSON.stringify({ theme: "light", accent: "blau" }));
+  storage.setItem(PREFS_KEY, JSON.stringify({ theme: "dark", accent: "blau" }));
   new Function(POWER_SCRIPT + PREFS_SCRIPT)();
-  assert.equal(dataset.theme, "dark");
-  assert.equal(dataset.accent, "blau");
-  assert.equal(statusBar(), "#000");
+  assert.equal(dataset.power, "save");
+  assert.equal(dataset.theme, "light");
+  assert.equal(dataset.accent, undefined);
+  assert.equal(statusBar(), LIGHT_STATUS);
   assert.equal(head.children.length, 3);
 });
 
-test("das Skript ueberlebt kaputten oder gesperrten Speicher", () => {
+test("das Skript ueberlebt kaputten oder gesperrten Speicher - die Marke steht trotzdem", () => {
   storage.setItem(PREFS_KEY, "nicht json");
   assert.doesNotThrow(() => new Function(PREFS_SCRIPT)());
-  assert.deepEqual(clean(dataset), {});
+  assert.deepEqual(clean(dataset), FIXED);
   install("localStorage", undefined);
   assert.doesNotThrow(() => new Function(PREFS_SCRIPT)());
+});
+
+test("Arbeitsmodus beginnt mit der Liste, auf Wunsch mit der Karte", () => {
+  assert.equal(DEFAULT_PREFS.tourView, "list");
+  assert.equal(sanitizePrefs({ tourView: "map" }).tourView, "map");
+  assert.equal(sanitizePrefs({ tourView: "globus" }).tourView, "list");
 });
