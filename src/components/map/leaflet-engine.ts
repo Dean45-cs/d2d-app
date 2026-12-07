@@ -18,7 +18,10 @@ export function createLeafletEngine(
   tileUrl: string,
   /** Super-Energiesparmodus (src/lib/power.ts): Zoomen und Kacheln ohne Animation. */
   saving = false,
+  /** Karte in einer Seite, die rollt: ein Finger rollt die Seite, zwei bewegen die Karte. */
+  cooperative = false,
 ): MapEngine {
+  const touch = typeof window !== "undefined" && "ontouchstart" in window;
 
   const map = L.map(element, {
     center: start.center,
@@ -29,6 +32,9 @@ export function createLeafletEngine(
     zoomAnimation: !saving,
     fadeAnimation: !saving,
     markerZoomAnimation: !saving,
+    // Leaflet kennt kein "zwei Finger": auf Touch rollt ein Finger die Seite, Zoomen geht mit zwei.
+    dragging: !(cooperative && touch),
+    scrollWheelZoom: !cooperative,
   });
   L.tileLayer(tileUrl, {
     maxZoom: 19,

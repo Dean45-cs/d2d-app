@@ -1090,11 +1090,28 @@ Teil“ schickt stattdessen nur den eigenen. Alle Teile teilen kann nur, wer auc
 sehen darf.
 
 Der Link (`/g/…`) öffnet **ohne Anmeldung** – auch im Browser von WhatsApp – eine
-Übersicht mit Karte (jeder Teil mit dem Kürzel seiner Person), je Teil wer zuständig ist,
-wie viel noch offen ist, **Route zum Start** (Apple Karten, zur ersten offenen Tür) und die
-Straßen mit Hausnummern und Stand. Sie zeigt immer den aktuellen Stand und **keine**
-Besuche, Kunden, Termine oder Notizen; Personen stehen nur mit Vornamen und Initial da.
-„In der App öffnen“ führt angemeldete Personen ins Gebiet.
+Übersicht, die fürs **Handy** gebaut ist:
+
+- **Karte über die ganze Breite** mit der Fläche und jedem Haus: offen als Ring, erledigt
+  klein und grau. In der Seite verschiebt man sie mit **zwei Fingern** (mit einem rollt die
+  Seite weiter – kein Hängenbleiben), **Groß** öffnet sie im Vollbild, dort reicht ein Finger.
+  Tippen auf ein offenes Haus bietet **Route** an.
+- **Aufgeteilte Gebiete:** oben die Teile als Chips in ihren Farben („Teil 2 · Sina K.“),
+  darunter „Alle“ als Liste mit Fortschrittsbalken. Ein Tipp auf den eigenen Teil (Chip,
+  Liste oder Fläche) zeigt nur noch ihn groß – die Seite merkt sich die Wahl für den nächsten
+  Aufruf auf diesem Handy.
+- **Stand des Teils:** wer, bis wann, wie viele Häuser offen sind, als Zahl und Balken.
+- **Straßen zum Aufklappen:** Tippen zeigt die Hausnummern als Kacheln, offene umrandet; der
+  Pfeil rechts führt zur ersten offenen Tür der Straße.
+- **Route zum Start** steht unten fest im Daumenbereich – auf dem iPhone in Apple Karten,
+  sonst in Google Maps.
+- **Türen erfassen in der App** führt über die Anmeldung direkt ins Gebiet
+  (`/login?weiter=/gebiete/…`; nur Seiten dieser App, nie fremde Adressen).
+
+Sie zeigt immer den aktuellen Stand und **keine** Besuche, Kunden, Termine, Notizen oder was
+an der Tür war – ein Haus ist nur „offen“ oder „erledigt“; Personen stehen nur mit Vornamen
+und Initial da. Als Karte dient immer die freie Karte (OpenFreeMap), denn Apple Karten
+braucht eine Anmeldung.
 
 Die Adresse ist ein Zufallswert wie bei der Visitenkarte. Sie bleibt beim erneuten Teilen
 gleich; **Neuen Link erzeugen** macht den bisherigen sofort ungültig (falls er im falschen
@@ -1521,7 +1538,7 @@ src/
                       Provisionsregeln
     api/              REST-Endpunkte
     k/[token]/        Öffentliche Visitenkarte, Kontakt (vCard) und Bild
-    g/[token]/        Geteiltes Gebiet: Übersicht mit Karte und Straßen, ohne Anmeldung
+    g/[token]/        Geteiltes Gebiet fürs Handy: Karte, Teile, Straßen, Route – ohne Anmeldung
     brand.css         Markenfarben (Akzent, Signale, Datenfarben)
     themes.css        Akzentfarben zum Auswählen (erzeugt: npm run themes)
     globals.css       Gestaltungssystem: Tokens, Glas, Schrift, Bausteine

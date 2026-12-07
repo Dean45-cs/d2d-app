@@ -4,7 +4,7 @@ import { AuthError } from "./auth";
 import { readShape, type LatLng } from "./geo/area";
 import { labelPoint, type Shape } from "./geo/shape";
 import { assertPermission, assertTerritoryAccess, permissionsFor, canAccessTerritory } from "./permissions";
-import { streetProgress, territoryProgress } from "./progress";
+import { houseTouched, streetProgress, territoryProgress } from "./progress";
 import {
   getTerritory,
   listHouseNumbers,
@@ -186,6 +186,13 @@ export function shareTerritory(
 
 /* ------------------------- Oeffentliche Uebersicht ------------------------ */
 
+/** Eine Hausnummer auf der Uebersicht - nur offen oder erledigt, ohne Ergebnis, Namen oder Sperrgrund. */
+export interface PublicShareHouse {
+  number: string;
+  open: boolean;
+  point: LatLng | null;
+}
+
 export interface PublicShareStreet {
   name: string;
   /** "1–45" - Hausnummern der Strasse, "" ohne. */
@@ -193,6 +200,9 @@ export interface PublicShareStreet {
   open: number;
   total: number;
   done: boolean;
+  /** Ziel fuer "Route": erste offene Tuer, sonst der Punkt der Strasse - null ohne Lage. */
+  point: LatLng | null;
+  houses: PublicShareHouse[];
 }
 
 export interface PublicSharePart extends Omit<SharePart, "note"> {
@@ -224,32 +234,28 @@ function publicPart(part: TerritoryWithStats, group: TerritoryGroup | null): Pub
   // Die Notiz ist fuer das Team - sie steht in der Nachricht, nicht auf der offenen Seite.
   const base = sharePart(part, group, streets);
   const area = readShape(part.area_json);
-  const start = streets.find((entry) => !entry.done);
-  const openHouse = start?.houses.find(
-    (house) => house.lat !== null && house.lng !== null && !house.blocked_at && house.visit_count === 0,
-  );
-  const startPoint: LatLng | null = openHouse
-    ? [openHouse.lat!, openHouse.lng!]
-    : start && start.street.lat !== null && start.street.lng !== null
-      ? [start.street.lat, start.street.lng]
-      : area
-        ? (labelPoint(area)?.point ?? null)
-        : null;
-  return {
-    ...base,
-    area,
-    startPoint,
-    streetList: streets.map(({ street, houses, done }) => {
-      const progress = streetProgress(street, houses);
-      return {
-        name: street.name,
-        numbers: numbersOf(street, houses),
-        open: Math.max(0, progress.total - progress.done),
-        total: progress.total,
-        done,
-      };
-    }),
-  };
+  const streetList = streets.map(({ street, houses, done }): PublicShareStreet => {
+    const progress = streetProgress(street, houses);
+    const list = houses.map((house) => ({
+      number: house.number,
+      // Gesperrt zaehlt wie erledigt - warum, steht nur in der App.
+      open: !houseTouched(house),
+      point: house.lat !== null && house.lng !== null ? ([house.lat, house.lng] as LatLng) : null,
+    }));
+    const target = list.find((house) => house.open && house.point)?.point ?? null;
+    return {
+      name: street.name,
+      numbers: numbersOf(street, houses),
+      open: Math.max(0, progress.total - progress.done),
+      total: progress.total,
+      done,
+      point: target ?? (street.lat !== null && street.lng !== null ? [street.lat, street.lng] : null),
+      houses: list,
+    };
+  });
+  const start = streetList.find((street) => !street.done);
+  const startPoint: LatLng | null = start?.point ?? (area ? (labelPoint(area)?.point ?? null) : null);
+  return { ...base, area, startPoint, streetList };
 }
 
 /**
