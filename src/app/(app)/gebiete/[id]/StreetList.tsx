@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/useConfirm";
 import { Cell, EmptyState, ListLabel, ProgressRing, Segmented, plural } from "@/components/ui";
 import { routeUrl } from "@/lib/map";
 import { doorStatus, whenLabel } from "@/lib/doors";
+import { streetProgress } from "@/lib/progress";
 
 type StreetStatus = "OPEN" | "ACTIVE" | "DONE";
 
@@ -238,47 +239,6 @@ function StreetSheet({
       {dialog}
     </Sheet>
   );
-}
-
-/**
- * Erfasst ist ein Haus, sobald jemand dort war oder es gesperrt ist - ein
- * Mehrfamilienhaus erst, wenn jede Klingel durch ist. Wie beim Gebiet.
- */
-function houseTouched(house: HouseNumberWithStats): boolean {
-  if (house.blocked_at) return true;
-  if (house.bell_count > 0) return house.bell_done_count >= house.bell_count;
-  return house.visit_count > 0;
-}
-
-function streetProgress(
-  street: StreetWithStats,
-  houses: HouseNumberWithStats[],
-): { done: number; total: number; label: string } {
-  // Ohne Kartenimport sind die Hausnummern nur die schon getippten - dann zaehlen Tueren:
-  // die Wohneinheiten, im Mehrfamilienhaus jede Klingel (wie auf der Gebietsseite).
-  const fromList = houses.length > 0 && street.units > 0 && !houses.some((h) => h.lat !== null);
-  if (houses.length > 0 && !fromList) {
-    const done = houses.filter(houseTouched).length;
-    return { done, total: houses.length, label: `${done} von ${houses.length} Häusern` };
-  }
-  if (fromList) {
-    const doors = houses.reduce((sum, h) => sum + Math.max(1, h.bell_count), 0);
-    const total = Math.max(street.units, doors);
-    const done = Math.min(
-      total,
-      houses.reduce(
-        (sum, h) =>
-          sum + (h.blocked_at ? Math.max(1, h.bell_count) : h.bell_count > 0 ? h.bell_done_count : houseTouched(h) ? 1 : 0),
-        0,
-      ),
-    );
-    return { done, total, label: `${done} von ${total} Türen` };
-  }
-  if (street.units > 0) {
-    const done = Math.min(street.visit_count, street.units);
-    return { done, total: street.units, label: `${done} von ${street.units} Türen` };
-  }
-  return { done: 0, total: 0, label: plural(street.visit_count, "Tür", "Türen") };
 }
 
 type ChipState = "open" | "retry" | "done" | "sale" | "blocked";

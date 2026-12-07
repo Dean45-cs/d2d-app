@@ -215,7 +215,7 @@ test("login, invitations, business cards, API and redirects are never stored", a
     }
     return html("Seite");
   });
-  const paths = ["/login", "/einladung/abc", "/k/AbCdEfGhIjKl", "/offline.html", "/weiter"];
+  const paths = ["/login", "/einladung/abc", "/k/AbCdEfGhIjKl", "/g/AbCdEfGhIjKl", "/offline.html", "/weiter"];
   for (const path of paths) await sw.navigate(path);
   for (const path of paths) assert.equal(sw.caches.page(path), undefined, path);
 });

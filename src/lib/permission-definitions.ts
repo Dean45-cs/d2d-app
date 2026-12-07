@@ -5,6 +5,7 @@ export const PERMISSIONS = [
   { key: "territories.edit", group: "Gebiete", label: "Gebiete und Straßen bearbeiten", description: "Flächen, Angaben und Straßen in zugänglichen Gebieten pflegen. Standardmäßig mit dem Erstellrecht erlaubt." },
   { key: "territories.assign", group: "Gebiete", label: "Gebiete zuteilen", description: "Zugängliche Gebiete an sich oder die eigene Struktur zuteilen. Mit Zugriff auf alle Teamgebiete an das ganze Team." },
   { key: "territories.delete", group: "Gebiete", label: "Gebiete löschen", description: "Zugängliche Gebiete mit ihren Straßen löschen. Standardmäßig mit dem Erstellrecht erlaubt." },
+  { key: "territories.share", group: "Gebiete", label: "Gebiete teilen", description: "Zugängliche Gebiete – auch aufgeteilte, dann für alle Teile auf einmal – mit kurzer Info und Link zur Übersicht per WhatsApp teilen. Standardmäßig ab Teamleiter." },
   { key: "visits.correct", group: "Vertrieb", label: "Besuche korrigieren", description: "Auch ältere oder fremde Besuche im Team rückgängig machen." },
   { key: "doors.unblock", group: "Vertrieb", label: "Türsperren aufheben", description: "Sperren in zugänglichen Gebieten aufheben." },
   { key: "appointments.team", group: "Vertrieb", label: "Teamtermine verwalten", description: "Termine aller Teammitglieder sehen, verschieben und abhaken." },
