@@ -138,6 +138,28 @@ export function inflateRings(rings: BuildingPiece["rings"], meters: number): Bui
   });
 }
 
+/**
+ * Wo die Nummer am Boden stehen muss, damit sie auf der gekippten Karte auf
+ * dem Dach erscheint: so weit in Blickrichtung nach hinten, wie das Dach
+ * hoch ist, mal tan(Kippung). Genau fuer die Bildmitte, oben und unten im
+ * Bild etwas daneben - aber in jeder Zoomstufe am selben Fleck.
+ */
+export function roofAnchor(
+  center: [number, number],
+  meters: number,
+  tilt: number,
+  bearing = 0,
+): [number, number] {
+  const shift = meters * Math.tan((Math.min(Math.max(tilt, 0), 75) * Math.PI) / 180);
+  if (shift === 0) return center;
+  const angle = (bearing * Math.PI) / 180;
+  const cos = Math.cos((center[1] * Math.PI) / 180);
+  return [
+    center[0] + (shift * Math.sin(angle)) / (M_PER_DEG * cos),
+    center[1] + (shift * Math.cos(angle)) / M_PER_DEG,
+  ];
+}
+
 /** Mehrere Nummern an einem Haus: "12", "12, 14", "12–16". */
 export function joinLabels(labels: string[]): string {
   const unique = [...new Set(labels)].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));

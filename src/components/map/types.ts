@@ -7,6 +7,9 @@
  * beiden gleich aus.
  */
 
+import type { HouseBadge } from "./house-badge";
+
+export type { HouseBadge };
 export type LatLng = [number, number];
 export type MapProvider = "apple" | "openfreemap" | "osm";
 
@@ -102,8 +105,12 @@ export interface HouseShape {
   /** Farbe des Gebaeudes und seines Grundrisses am Boden. */
   fill: string;
   edge: string;
-  /** Zuletzt betreten: Nummer groesser und in der Akzentfarbe. */
+  /** Zuletzt betreten: Ring in der Akzentfarbe ums Schild. */
   strong?: boolean;
+  /** Nummernschild auf dem Dach - wie der Kreis der Tuer. Ohne steht die Nummer als Schrift da. */
+  badge?: HouseBadge;
+  /** Kurze Zeile unter dem Schild, ab Nahzoom: "3 von 8 Klingeln offen", "Termin Heute 18:00". */
+  info?: string;
 }
 
 export interface HouseHandlers {

@@ -62,6 +62,7 @@ import { TourAppointments } from "./TourAppointments";
 import { TourHeader, TourTools } from "./TourHeader";
 import { HouseFacts, HouseHeader, MapOverlay } from "./MapScreens";
 import { TourMap, type MapDoor, type MapPerson, type MapStreet } from "./TourMap";
+import { doorInfo } from "./door-info";
 import { TourNearby } from "./TourNearby";
 import {
   AppointmentSheet,
@@ -1135,6 +1136,17 @@ export function TourClient({
   const mapOpen = mapChoice ?? prefs.tourView === "map";
   const showMap = mode === "work" && wide && mapOpen;
   const { factsOf, lastOf, typeOf, bellsOf, isBellOpen } = book;
+  /** Offene Termine je Tuer - die Karte zeigt ihre Uhrzeit am Haus. */
+  const appointmentAt = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const item of appointments) {
+      if (item.follow_up_done_at || item.street_id === null) continue;
+      const key = doneKey(item.street_id, item.house_number);
+      const before = out.get(key);
+      if (!before || item.follow_up_at < before) out.set(key, item.follow_up_at);
+    }
+    return out;
+  }, [appointments]);
   const mapDoors = useMemo<MapDoor[]>(() => {
     if (!showMap) return [];
     const inTerritory = new Set(streetsOfTerritory.map((s) => s.id));
@@ -1144,16 +1156,57 @@ export function TourClient({
       if (!inTerritory.has(house.street_id)) continue;
       const spot = spots.get(house.id);
       if (!spot || spot.approx) continue;
-      out.push({
-        id: house.id,
-        point: spot.point,
-        state: mapState(house, states),
-        label: house.number,
-        inStreet: house.street_id === streetId,
-      });
+      const inStreet = house.street_id === streetId;
+      const state = mapState(house, states);
+      let info: string | undefined;
+      // Nur die Strasse, in der man arbeitet, traegt Nummern - und darunter, was man wissen muss.
+      if (inStreet) {
+        const key = doneKey(house.street_id, house.number);
+        const local = lastOf(key);
+        const bells = typeOf(house) === "MFH" ? bellsOf(key, house.id) : [];
+        info = doorInfo(
+          {
+            state,
+            type: typeOf(house),
+            units: house.units,
+            bells: { total: bells.length, open: bells.filter((bell) => isBellOpen(key, bell)).length },
+            notHome: factsOf(key, house).not_home_count,
+            lastAt: local?.at ?? house.last_visit_at,
+            reason: local ? local.reasonLabel : house.last_reason_label,
+            appointmentAt: appointmentAt.get(key) ?? null,
+            saleAt: local?.outcome === "SALE" ? local.at : house.last_sale_at,
+            blockedNote: house.blocked_note,
+          },
+          now ?? undefined,
+        );
+      }
+      out.push({ id: house.id, point: spot.point, state, label: house.number, inStreet, info: info || undefined });
     }
     return out;
-  }, [showMap, streetsOfTerritory, houseNumbers, spots, streetId, factsOf, lastOf, typeOf, bellsOf, isBellOpen]);
+  }, [
+    showMap,
+    streetsOfTerritory,
+    houseNumbers,
+    spots,
+    streetId,
+    factsOf,
+    lastOf,
+    typeOf,
+    bellsOf,
+    isBellOpen,
+    appointmentAt,
+    now,
+  ]);
+  /** Wie viele Tueren der Strasse in welchem Stand - die Legende zaehlt mit. */
+  const legendCounts = useMemo(() => {
+    const out: Partial<Record<LegendState, number>> = {};
+    for (const door of mapDoors) {
+      if (!door.inStreet) continue;
+      const state = door.state as LegendState;
+      out[state] = (out[state] ?? 0) + 1;
+    }
+    return out;
+  }, [mapDoors]);
   const mapStreets = useMemo<MapStreet[]>(() => {
     if (!showMap) return [];
     const placed = new Set(
@@ -1654,6 +1707,7 @@ export function TourClient({
             total={houses.length}
             onStreet={() => setSheet("street")}
             hiddenStates={hiddenStates}
+            counts={legendCounts}
             onToggleState={toggleLegend}
             appointment={
               dueAppointments[0]

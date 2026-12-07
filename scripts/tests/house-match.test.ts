@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centerOf, inflateRings, joinLabels, matchHouses, type BuildingPiece } from "../../src/components/map/house-match";
+import { centerOf, inflateRings, joinLabels, matchHouses, roofAnchor, type BuildingPiece } from "../../src/components/map/house-match";
+import { badgeImageId, drawHouseImage } from "../../src/components/map/house-badge";
 import type { HouseShape } from "../../src/components/map/types";
 
 // Zwei Haeuser nebeneinander, je ca. 15 x 11 m, in Dortmund ([lng, lat]).
@@ -113,4 +114,32 @@ test("spitze Ecken ragen nicht weit hinaus, Unbrauchbares bleibt, wie es ist", (
   ];
   assert.deepEqual(inflateRings([line], 0.3), [line]);
   assert.deepEqual(inflateRings(A.rings, 0), A.rings);
+});
+
+test("die Nummer steht so weit hinter dem Haus, wie es hoch ist - bei 45° Kippung", () => {
+  const center: [number, number] = [7.46, 51.52];
+  // Nach Norden (Karte nicht gedreht): 12 m hoch -> 12 m weiter hinten.
+  const north = roofAnchor(center, 12, 45);
+  assert.ok(Math.abs(meters(north, center) - 12) < 0.01);
+  assert.ok(north[1] > center[1] && Math.abs(north[0] - center[0]) < 1e-9);
+  // Flach: bleibt, wo es ist. Gedreht um 90°: nach Osten.
+  assert.deepEqual(roofAnchor(center, 12, 0), center);
+  const east = roofAnchor(center, 12, 45, 90);
+  assert.ok(east[0] > center[0] && Math.abs(east[1] - center[1]) < 1e-9);
+  // Flachere Sicht, kuerzerer Weg.
+  assert.ok(meters(roofAnchor(center, 12, 30), center) < 12);
+});
+
+test("ein Schild traegt im Namen alles, was zum Zeichnen noetig ist", () => {
+  const a = badgeImageId({ fill: "#ffffff", ink: "#21232e", ring: "#105bff", ringWidth: 2.5 });
+  const b = badgeImageId({ fill: "#ffffff", ink: "#000000", ring: "#105bff", ringWidth: 2.5 });
+  const last = badgeImageId({ fill: "#ffffff", ink: "#21232e", ring: "#105bff", ringWidth: 2.5, outline: "#105bff" });
+  const small = badgeImageId({ fill: "#aeaeb2", ink: "#fff", ring: "#fff", ringWidth: 1.5, small: true });
+  // Die Schrift faerbt die Karte selbst - gleiches Bild.
+  assert.equal(a, b);
+  assert.notEqual(a, last);
+  assert.match(small, /\|1\|$/);
+  // Ohne Zeichenflaeche (Server, Tests) gibt es kein Bild, fremde Namen nie.
+  assert.equal(drawHouseImage(a, 2), null);
+  assert.equal(drawHouseImage("poi-food-fork", 2), null);
 });

@@ -19,7 +19,8 @@ import type {
   ShapeOptions,
 } from "./types";
 import { ringsOf } from "./types";
-import { centerOf, inflateRings, joinLabels, matchHouses, type BuildingPiece } from "./house-match";
+import { centerOf, inflateRings, joinLabels, matchHouses, roofAnchor, type BuildingPiece } from "./house-match";
+import { BADGE_GAP, BADGE_HEIGHT, BADGE_TEXT, badgeImageId, CAPTION_IMAGE, drawHouseImage } from "./house-badge";
 import { poiBadge } from "./poi";
 import { appMapStyle, FLAT_ONLY_LAYERS, TILE_SOURCE, TILT_ONLY_LAYERS, type StyleSpecification } from "./style";
 
@@ -107,9 +108,15 @@ export async function createMapLibreEngine(
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
 
-  // Die Knoepfe der Orte (Laeden, Cafes ...) zeichnet die Karte erst, wenn sie einen braucht.
+  // Die Knoepfe der Orte (Laeden, Cafes ...) und die Nummernschilder der Haeuser zeichnet die Karte erst, wenn sie einen braucht.
   map.setMissingStyleImageResolver((id) => {
     if (map.hasImage(id)) return;
+    const house = drawHouseImage(id, pixelRatio);
+    if (house) {
+      const { stretchX, content, ...image } = house;
+      map.addImage(id, image, { pixelRatio, stretchX, content });
+      return;
+    }
     const image = poiBadge(id, pixelRatio);
     if (image) map.addImage(id, image, { pixelRatio });
   });
@@ -547,6 +554,8 @@ export async function createMapLibreEngine(
   const HOUSES = "d2d-houses";
   /** So weit steht das farbige Haus ueber die Waende des grauen hinaus, in Metern. */
   const HOUSE_MARGIN_M = 0.3;
+  /** So viel hoeher als die Nachbarn steht ein eingefaerbtes Haus, in Metern. */
+  const HOUSE_RAISE_M = 1.5;
   let houseList: HouseShape[] = [];
   let houseHandlers: HouseHandlers | null = null;
   let houseTimer: number | undefined;
@@ -560,12 +569,31 @@ export async function createMapLibreEngine(
     if (destroyed || map.getSource(HOUSES)) return;
     map.addSource(HOUSES, { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 0 });
     const polygon = ["==", ["geometry-type"], "Polygon"];
+    const point = ["==", ["geometry-type"], "Point"];
+    // Ein weicher Schein in der Farbe des Stands am Boden: die Haeuser der Strasse heben sich ab, ohne zu schreien.
+    map.addLayer({
+      id: `${HOUSES}-glow`,
+      type: "line",
+      source: HOUSES,
+      filter: polygon as never,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": ["get", "edge"],
+        "line-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 3, 19, 22],
+        "line-blur": ["interpolate", ["exponential", 2], ["zoom"], 15, 3, 19, 20],
+        "line-opacity": 0.45,
+      },
+    });
     map.addLayer({
       id: `${HOUSES}-edge`,
       type: "line",
       source: HOUSES,
       filter: polygon as never,
-      paint: { "line-color": ["get", "edge"], "line-width": 2.5 },
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": ["get", "edge"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1, 18, 2, 20, 3],
+      },
     });
     map.addLayer({
       id: `${HOUSES}-3d`,
@@ -577,33 +605,71 @@ export async function createMapLibreEngine(
         "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-base": ["get", "base"],
         "fill-extrusion-opacity": 1,
-        "fill-extrusion-vertical-gradient": false,
+        // Unten eine Spur dunkler: das Haus steht auf dem Boden.
+        "fill-extrusion-vertical-gradient": true,
       },
     });
+    // Unter dem Schild, ab Nahzoom: was man vor dem Klingeln wissen will.
+    map.addLayer({
+      id: `${HOUSES}-info`,
+      type: "symbol",
+      source: HOUSES,
+      minzoom: 16.4,
+      filter: ["all", point, ["!=", ["get", "info"], ""]] as never,
+      layout: {
+        "icon-image": CAPTION_IMAGE,
+        "icon-text-fit": "width",
+        "icon-text-fit-padding": [0, 4, 0, 4],
+        "text-field": ["get", "info"],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": BADGE_TEXT.caption,
+        "text-offset": ["array", "number", 2, ["get", "below"]],
+        "text-max-width": 40,
+        // Ohne Polster: der Abstand zum Schild ist schon eingerechnet (BADGE_GAP).
+        "text-padding": 0,
+        "icon-padding": 0,
+        "symbol-sort-key": ["get", "rank"],
+      },
+      paint: {
+        "text-color": "#48484d",
+        "text-opacity": ["interpolate", ["linear"], ["zoom"], 16.4, 0, 16.9, 1],
+        "icon-opacity": ["interpolate", ["linear"], ["zoom"], 16.4, 0, 16.9, 1],
+      },
+    });
+    // Die Nummer auf dem Dach - im Schild wie der Kreis der Tuer, sonst als Schrift mit Saum.
     map.addLayer({
       id: `${HOUSES}-label`,
       type: "symbol",
       source: HOUSES,
-      filter: ["==", ["geometry-type"], "Point"] as never,
+      filter: point as never,
       layout: {
+        "icon-image": ["coalesce", ["get", "icon"], ""],
+        "icon-text-fit": "width",
+        "icon-text-fit-padding": [0, 3, 0, 3],
+        // Immer sichtbar - aber die Zeilen darunter weichen ihnen aus.
+        "icon-allow-overlap": true,
+        "icon-padding": 0,
         "text-field": ["get", "label"],
         "text-font": ["Noto Sans Bold"],
-        "text-size": ["case", ["get", "strong"], 17, 14],
+        "text-size": ["get", "size"],
+        "text-max-width": 40,
         "text-allow-overlap": true,
-        "text-ignore-placement": true,
-        "symbol-sort-key": ["case", ["get", "strong"], 0, 1],
+        // Spaeter gezeichnet liegt oben: Offenes und das zuletzt betretene Haus.
+        "symbol-sort-key": ["-", 0, ["get", "rank"]],
       },
       paint: {
-        "text-color": ["case", ["get", "strong"], "#0043dd", "#21232e"],
+        "text-color": ["get", "ink"],
         "text-halo-color": "#ffffff",
-        "text-halo-width": 2.2,
+        "text-halo-width": ["case", ["has", "icon"], 0, 2.2],
       },
     });
   }
 
   function houseAt(event: MapMouseEvent): number | null {
     if (!houseHandlers || !map.getLayer(`${HOUSES}-3d`)) return null;
-    const found = map.queryRenderedFeatures(event.point, { layers: [`${HOUSES}-3d`, `${HOUSES}-label`] });
+    const found = map.queryRenderedFeatures(event.point, {
+      layers: [`${HOUSES}-label`, `${HOUSES}-info`, `${HOUSES}-3d`].filter((id) => map.getLayer(id)),
+    });
     const id = found[0]?.properties?.house;
     return typeof id === "number" ? id : null;
   }
@@ -675,19 +741,40 @@ export async function createMapLibreEngine(
 
     const features: GeoJSON.Feature[] = [];
     const ids = new Set<number>();
+    const bearing = map.getBearing();
+    let rank = 0;
     for (const { piece, houses } of groups.values()) {
       const lead = houses[0];
       houses.forEach((house) => ids.add(house.id));
       const strong = houses.some((house) => house.strong);
+      const roof = piece.height + HOUSE_RAISE_M;
       features.push({
         type: "Feature",
-        properties: { house: lead.id, fill: lead.fill, edge: lead.edge, height: piece.height + 1.5, base: piece.base },
+        properties: { house: lead.id, fill: lead.fill, edge: lead.edge, height: roof, base: piece.base },
         geometry: { type: "Polygon", coordinates: inflateRings(piece.rings, HOUSE_MARGIN_M) },
       });
+      // Liste ist nach Wichtigkeit sortiert: Offenes zuerst, das zuletzt betretene Haus vor allem.
+      rank += 1;
+      const badge = lead.badge;
+      const size = badge ? (strong ? BADGE_TEXT.last : badge.small ? BADGE_TEXT.small : BADGE_TEXT.normal) : strong ? 17 : 14;
+      const height = badge ? (badge.small ? BADGE_HEIGHT.small : BADGE_HEIGHT.normal) : size;
+      // Die Zeile sitzt mit etwas Luft unter dem Schild (in Schriftgroessen der Zeile).
+      const below = (height / 2 + BADGE_HEIGHT.caption / 2 + BADGE_GAP) / BADGE_TEXT.caption;
+      // Mehrere Tueren an einem Haus: die Zeile der wichtigsten.
+      const info = houses.find((house) => house.info)?.info ?? "";
       features.push({
         type: "Feature",
-        properties: { house: lead.id, label: joinLabels(houses.map((house) => house.label)), strong },
-        geometry: { type: "Point", coordinates: centerOf(piece) },
+        properties: {
+          house: lead.id,
+          label: joinLabels(houses.map((house) => house.label)),
+          size,
+          ink: badge ? badge.ink : strong ? "#0043dd" : "#21232e",
+          ...(badge ? { icon: badgeImageId(badge) } : {}),
+          info,
+          below: [0, below],
+          rank: strong ? 0 : rank,
+        },
+        geometry: { type: "Point", coordinates: roofAnchor(centerOf(piece), roof, tilt, bearing) },
       });
     }
 

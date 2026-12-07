@@ -26,8 +26,9 @@ type Expr = [string, ...unknown[]];
 /** Quelle aller Ebenen - derselbe Name wie bei OpenFreeMap, maplibre-engine.ts liest ihn. */
 export const TILE_SOURCE = "openmaptiles";
 /** Ebenen, die nur die gekippte Karte zeigt, und die, die sie dann ausblendet. */
-export const TILT_ONLY_LAYERS = ["building-3d"];
-export const FLAT_ONLY_LAYERS = ["building", "housenumber"];
+export const TILT_ONLY_LAYERS = ["building-shadow", "building-3d"];
+/* Gekippt ist Arbeit an der Tuer: kleine Orte und Haltestellen treten zurueck, Wichtiges bleibt. */
+export const FLAT_ONLY_LAYERS = ["building", "housenumber", "poi-2", "poi-3"];
 
 const TILEJSON = "https://tiles.openfreemap.org/planet";
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
@@ -56,6 +57,8 @@ interface Palette {
   building: string;
   buildingEdge: string;
   building3d: string;
+  /** Weicher Schatten am Fuss der 3D-Gebaeude. */
+  buildingShadow: string;
   road: string;
   roadCasing: string;
   majorCasing: string;
@@ -95,7 +98,8 @@ const LIGHT: Palette = {
   water: "#a7d3f5",
   building: "#e8e6e1",
   buildingEdge: "#dcd9d2",
-  building3d: "#f5f4f1",
+  building3d: "#fdfcfa",
+  buildingShadow: "#5a5446",
   road: "#ffffff",
   roadCasing: "#dfddd7",
   majorCasing: "#d5d2ca",
@@ -134,7 +138,8 @@ const DARK: Palette = {
   water: "#15293b",
   building: "#2a2a2d",
   buildingEdge: "#323236",
-  building3d: "#38383c",
+  building3d: "#3a3a3f",
+  buildingShadow: "#000000",
   road: "#3b3b3f",
   roadCasing: "#2a2a2d",
   majorCasing: "#2a2a2d",
@@ -547,7 +552,28 @@ export function appMapStyle(mode: "light" | "dark" = "light"): StyleSpecificatio
     } as Layer,
     ...roadLayers(p, "bridge"),
 
-    // Gebaeude in 3D - nur gekippt sichtbar (setTilt).
+    /*
+     * Gekippt: ein weicher Schatten rings um den Fuss jedes Gebaeudes (wie
+     * Umgebungslicht, das an Waenden fehlt). Die Haeuser stehen damit auf dem
+     * Boden, statt auf ihm zu kleben.
+     */
+    {
+      id: "building-shadow",
+      type: "line",
+      source: TILE_SOURCE,
+      "source-layer": "building",
+      minzoom: 14.5,
+      filter: ["!", ["has", "hide_3d"]],
+      layout: { visibility: "none", "line-join": "round" },
+      paint: {
+        "line-color": p.buildingShadow,
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, mode === "dark" ? 0.36 : 0.2],
+        "line-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 2.5, 19, 30],
+        "line-blur": ["interpolate", ["exponential", 2], ["zoom"], 15, 2.5, 19, 28],
+      },
+    } as Layer,
+
+    // Gebaeude in 3D - nur gekippt sichtbar (setTilt). Dach fast weiss, Waende weich schattiert.
     {
       id: "building-3d",
       type: "fill-extrusion",
@@ -568,7 +594,7 @@ export function appMapStyle(mode: "light" | "dark" = "light"): StyleSpecificatio
           ["coalesce", ["get", "render_height"], 8],
         ],
         "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-        "fill-extrusion-opacity": 0.95,
+        "fill-extrusion-opacity": 1,
         "fill-extrusion-vertical-gradient": true,
       },
     } as Layer,
@@ -755,8 +781,17 @@ export function appMapStyle(mode: "light" | "dark" = "light"): StyleSpecificatio
       [TILE_SOURCE]: { type: "vector", url: TILEJSON },
     },
     glyphs: GLYPHS,
-    // Weiches Licht von links oben: die Waende der 3D-Gebaeude bekommen Tiefe, ohne hart zu werden.
-    light: { anchor: "viewport", color: "#ffffff", intensity: mode === "dark" ? 0.2 : 0.16, position: [1.3, 215, 35] },
+    /*
+     * Weiches Licht von links unten, eher von oben als von der Seite: Daecher
+     * bleiben fast weiss und heller als der Boden, die Waende zum Licht hell,
+     * die abgewandten eine Stufe dunkler - Form ohne harte Kanten.
+     */
+    light: {
+      anchor: "viewport",
+      color: "#ffffff",
+      intensity: mode === "dark" ? 0.2 : 0.13,
+      position: [1.15, 210, 40],
+    },
     layers,
   } as StyleSpecification;
 }

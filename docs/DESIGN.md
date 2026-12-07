@@ -235,7 +235,12 @@ Gebiete und Türen vorn stehen:
 
 - **Grund und Flächen:** heller, leicht warmer Grund `#F4F3EF`, Wohngebiete kaum
   dunkler, Grün `#D5EBC9`/Wald `#C8E3BC`, Wasser `#A7D3F5`, Gebäude flach `#E8E6E1`
-  mit feiner Kante, gekippt in 3D fast weiß (`#F5F4F1`) mit weichem Licht von links oben.
+  mit feiner Kante.
+- **3D (gekippt):** Gebäude fast weiß (`#FDFCFA`), voll deckend. Weiches Licht von links
+  unten, eher von oben: Dächer heller als der Boden, Wände zum Licht hell, abgewandte
+  eine Stufe dunkler, unten ein Hauch dunkler. Ein weicher Kontaktschatten rings um den
+  Fuß stellt die Häuser auf den Boden. Gekippt treten kleine Orte und Haltestellen
+  zurück (`poi-2`, `poi-3`) – Wichtiges bleibt.
 - **Straßen:** weiß mit feinem grauen Rand, Autobahn hellgelb `#FFD48C`, Bundesstraße
   heller `#FFE5AA`; Wege gestrichelt. Keine Straßenschilder (B 54, K 16), keine Schraffuren.
 - **Schrift:** Noto Sans von OpenFreeMap, Namen auf Deutsch (`name:de`, sonst vor Ort),
@@ -247,6 +252,17 @@ Gebiete und Türen vorn stehen:
   nach Rang: wichtige ab Straßenzoom, der Rest und Bushaltestellen erst nah dran.
 - **Eigene Ebenen:** Gebietsflächen und -ränder liegen **unter** der Beschriftung,
   jeder Rand mit hellem Saum; Punkte und Marker liegen oben.
+- **Arbeitsmodus – die Karte als Werkzeug an der Tür:** Jedes Haus der Straße steht in
+  der Farbe seines Stands auf (für große Flächen eine Stufe weicher: Offen Hellblau
+  `#8FB1FF`, Nochmal Grau `#BABCC6`, Termin Schiefer `#3C3F52`, Abschluss Mandarine,
+  Gesperrt Rosé, Erledigt Hellgrau), mit farbiger Kante und weichem Schein am Boden.
+  Die Nummer sitzt als **Schild auf dem Dach** – Kapsel in Form und Farbe des
+  Türkreises, das zuletzt betretene mit Ring im Akzent. Ab Nahzoom steht darunter
+  eine helle Zeile mit dem, was man vor dem Klingeln wissen will (`door-info.ts`):
+  „Termin Heute 18:00“, „3 von 8 Klingeln offen“, „2× nicht da · vor 3 Tagen“, der Grund
+  („Kein Interesse“), „Abschluss · gestern“, „Gesperrt · Hund“; offene Häuser nur
+  „8 Wohnungen“ oder nichts. Türen ohne Gebäude zeigen dieselbe Zeile unter dem
+  Kreis. Die Legende zählt je Stand mit.
 - **Knöpfe:** zwei Glaskapseln unten rechts (Ansicht: Ebene, Standort, alles zeigen –
   darunter Zoom), Haarlinien zwischen den Knöpfen; die Quellenangabe klein und leise
   in einer Glaskapsel. Der Ladegrund blendet weich aus, statt zu springen.
