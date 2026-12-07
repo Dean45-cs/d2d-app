@@ -43,3 +43,58 @@ export function territoryProgress(t: {
 export function progressShare(p: Progress): number | null {
   return p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null;
 }
+
+/** Was die Fortschrittsrechnung von einer Hausnummer braucht (HouseNumberWithStats). */
+export interface HouseFacts {
+  lat: number | null;
+  blocked_at: string | null;
+  visit_count: number;
+  bell_count: number;
+  bell_done_count: number;
+}
+
+/**
+ * Erfasst ist ein Haus, sobald jemand dort war oder es gesperrt ist - ein
+ * Mehrfamilienhaus erst, wenn jede Klingel durch ist. Wie beim Gebiet.
+ */
+export function houseTouched(house: HouseFacts): boolean {
+  if (house.blocked_at) return true;
+  if (house.bell_count > 0) return house.bell_done_count >= house.bell_count;
+  return house.visit_count > 0;
+}
+
+/**
+ * Wie weit eine Strasse ist - in der Strassenliste des Gebiets und in der
+ * geteilten Uebersicht (/g/...) gleich gerechnet.
+ */
+export function streetProgress(
+  street: { units: number; visit_count: number },
+  houses: HouseFacts[],
+): Progress {
+  // Ohne Kartenimport sind die Hausnummern nur die schon getippten - dann zaehlen Tueren:
+  // die Wohneinheiten, im Mehrfamilienhaus jede Klingel (wie auf der Gebietsseite).
+  const fromList = houses.length > 0 && street.units > 0 && !houses.some((h) => h.lat !== null);
+  if (houses.length > 0 && !fromList) {
+    const done = houses.filter(houseTouched).length;
+    return { done, total: houses.length, label: `${done} von ${houses.length} Häusern` };
+  }
+  if (fromList) {
+    const doors = houses.reduce((sum, h) => sum + Math.max(1, h.bell_count), 0);
+    const total = Math.max(street.units, doors);
+    const done = Math.min(
+      total,
+      houses.reduce(
+        (sum, h) =>
+          sum + (h.blocked_at ? Math.max(1, h.bell_count) : h.bell_count > 0 ? h.bell_done_count : houseTouched(h) ? 1 : 0),
+        0,
+      ),
+    );
+    return { done, total, label: `${done} von ${total} Türen` };
+  }
+  if (street.units > 0) {
+    const done = Math.min(street.visit_count, street.units);
+    return { done, total: street.units, label: `${done} von ${street.units} Türen` };
+  }
+  const count = street.visit_count;
+  return { done: 0, total: 0, label: `${count.toLocaleString("de-DE")} ${count === 1 ? "Tür" : "Türen"}` };
+}

@@ -39,6 +39,7 @@ import {
 import { StreetList } from "./StreetList";
 import { GroupParts } from "./GroupParts";
 import { TerritoryContracts } from "./TerritoryContracts";
+import { ShareTerritoryButton } from "./ShareTerritory";
 import { listTerritoryContracts } from "@/lib/territory-contracts";
 import { compareTariffOptions } from "@/lib/tariff-options";
 import { combinedProgress, getGroup, groupMembers, partTitle } from "@/lib/territory-groups";
@@ -183,6 +184,11 @@ export default async function TerritoryDetailPage({
   const group = getGroup(user.team_id, territory.group_id);
   const parts = group ? groupMembers(user, group.id) : [];
   const together = combinedProgress(parts);
+  // Fuer alle Teile teilen kann nur, wer auch alle sieht - sonst nur diesen Teil.
+  const groupSize = group
+    ? (getDb().prepare("SELECT COUNT(*) AS n FROM territories WHERE team_id = ? AND group_id = ?").get(user.team_id, group.id) as { n: number }).n
+    : 0;
+  const shareParts = group && parts.length > 1 && parts.length === groupSize ? parts.length : 1;
 
   const hours = hourBuckets(territory.id);
   const hourTotal = hours.reduce((sum, h) => sum + h.total, 0);
@@ -210,6 +216,9 @@ export default async function TerritoryDetailPage({
               canEdit={isLeader}
               canDelete={rights["territories.delete"]}
             />
+            {rights["territories.share"] && (
+              <ShareTerritoryButton territoryId={territory.id} groupParts={shareParts} />
+            )}
             {startStreet && territory.status !== "DONE" && (
               <Link href={`/arbeit?street=${startStreet.id}`} className="btn btn-primary btn-sm">
                 <IconDoor className="h-4 w-4" />

@@ -13,6 +13,9 @@ Eine Web-App für Door-to-Door-Teams im Energievertrieb:
   Laufzeit spart, nicht nur im 1. Jahr mit Bonus; Grundversorger vorbelegt, Tarife aus der
   Provisionsliste, Strom und Gas; je Gebiet lassen sich bis zu 3 Verträge mit den Preisen vor Ort
   hinterlegen – sie stehen im Vergleich gleich als neue Tarife da (Schnellvergleich im Gebiet)
+- **Gebiet teilen per WhatsApp** – ab Teamleiter schickt die Leitung das geplante Gebiet mit
+  kurzer Info (wo, wer, wie viel, wo es losgeht) und einem kurzen Link zur Übersicht mit Karte
+  und Straßen in den Chat; aufgeteilte Gebiete gehen einmal für alle Teile raus
 - **Termine mit Uhrzeit** – Vorschläge für den Abend, Rufnummer dazu, und am nächsten Tag
   stehen sie oben auf der Tour; bestätigt per WhatsApp oder SMS mit einem Tipp
 - **Digitale Visitenkarte** – QR-Code an der Tür: Kunden sehen Bild, Name, Team und
@@ -112,6 +115,7 @@ Seitenleiste. Code: `src/lib/nav.ts`, `src/components/AppNav.tsx`.
 | | Geschäftsführung | Vertrieb |
 |---|---|---|
 | Gebiete abstecken, aufteilen, Straßen pflegen, zuteilen | ✅ | – |
+| Gebiete per WhatsApp teilen | ✅ | ✅ (ab Teamleiter, einstellbar) |
 | Mitarbeiter anlegen, Passwörter setzen | ✅ | – |
 | Ablehnungsgründe konfigurieren | ✅ | – |
 | Türen erfassen | ✅ | ✅ |
@@ -130,8 +134,8 @@ Seitenleiste. Code: `src/lib/nav.ts`, `src/components/AppNav.tsx`.
 | Akademie: Stand des Teams | ✅ | – |
 
 Die Tabelle beschreibt die Rollenstandards. Unter **Profil › Verwaltung › Rechte** lassen
-sich 22 Rechte pro Person auf **Standard**, **Erlauben** oder **Entziehen** setzen:
-Gebiete erstellen/sehen/bearbeiten/zuteilen/löschen, Besuchskorrekturen, Türsperren,
+sich 23 Rechte pro Person auf **Standard**, **Erlauben** oder **Entziehen** setzen:
+Gebiete erstellen/sehen/bearbeiten/zuteilen/löschen/teilen, Besuchskorrekturen, Türsperren,
 Teamtermine, Kundenliste, Provisionen verwalten, Teamauswertung,
 Mitglieder- und Strukturverwaltung, Rollen und Stufen, Berechtigungen, Einladungen, Energiepreise und
 Referenzwerte, Tagesquelle, Ablehnungsgründe und Feedmoderation. Ein ausdrücklicher Entzug hat Vorrang vor
@@ -1049,6 +1053,53 @@ ist es wieder ein normales Gebiet mit dem Namen des Ganzen.
   **Satellit**, nur mit Apple Karten), eigener Standort und der Rahmen-Knopf, der alle
   Gebiete zurück ins Bild holt; darunter Zoom.
 
+### Gebiet teilen per WhatsApp
+
+Wer morgen wohin geht, steht abends in der WhatsApp-Gruppe. Auf der Gebietsseite oben
+steht dafür **Teilen** (Recht „Gebiete teilen“ – standardmäßig ab **Teamleiter** und für die
+Geschäftsführung, unter Rechte je Person erlaubbar oder entziehbar). Das Blatt zeigt die
+fertige Nachricht, die sich dort und in WhatsApp noch ändern lässt:
+
+```text
+*Gebiet: Innenstadt Nord*
+44135 Dortmund · bis Fr., 11.12.
+Alex B. · 3 Straßen · 50 Häuser
+Start: Bahnhofstraße
+
+Hinweis: Treffpunkt 16 Uhr Bahnhofstraße
+
+Übersicht und Karte: https://…/g/kt1i294b45EH
+```
+
+(Die Sternchen macht WhatsApp zu Fettschrift.)
+
+**Per WhatsApp teilen** öffnet WhatsApp mit diesem Text – Chat oder Gruppe wählt man dort;
+**Kopieren** legt ihn für andere Messenger in die Zwischenablage, **Vorschau** zeigt, was die
+Empfänger sehen. Die Zahl nennt die offenen Häuser (bzw. Türen bei Straßenlisten), der
+Start ist die erste Straße, die noch nicht fertig ist; die Notiz am Gebiet kommt als Hinweis
+dazu.
+
+**Aufgeteilte Gebiete gehen einmal für alle raus:** Auf einem Teilgebiet steht das Blatt
+von selbst auf **Alle Teile** – eine Nachricht mit einer Zeile je Teil („Teil 2 von 3 –
+Sina K.: 4 Straßen, 70 Häuser, Start Gartenweg“) und **ein Link für alle**. „Nur dieser
+Teil“ schickt stattdessen nur den eigenen. Alle Teile teilen kann nur, wer auch jeden Teil
+sehen darf.
+
+Der Link (`/g/…`) öffnet **ohne Anmeldung** – auch im Browser von WhatsApp – eine
+Übersicht mit Karte (jeder Teil mit dem Kürzel seiner Person), je Teil wer zuständig ist,
+wie viel noch offen ist, **Route zum Start** (Apple Karten, zur ersten offenen Tür) und die
+Straßen mit Hausnummern und Stand. Sie zeigt immer den aktuellen Stand und **keine**
+Besuche, Kunden, Termine oder Notizen; Personen stehen nur mit Vornamen und Initial da.
+„In der App öffnen“ führt angemeldete Personen ins Gebiet.
+
+Die Adresse ist ein Zufallswert wie bei der Visitenkarte. Sie bleibt beim erneuten Teilen
+gleich; **Neuen Link erzeugen** macht den bisherigen sofort ungültig (falls er im falschen
+Chat gelandet ist). Mit dem Gebiet verschwindet auch sein Link, ebenso der Link eines
+aufgeteilten Gebiets, sobald alle Teile wieder zusammengelegt sind. Suchmaschinen bleiben
+draußen (`noindex`), der Service Worker speichert die Seite nie. Text und Regeln in
+`src/lib/territory-share.ts`, Abfragen in `src/lib/territory-share-queries.ts`, die Seite in
+`src/app/g/[token]/`, Tests in `scripts/tests/territory-share.test.ts`.
+
 ### Die Arbeitskarte im Gebiet
 
 Die Gebietsseite ist das Werkzeug für unterwegs:
@@ -1466,6 +1517,7 @@ src/
                       Provisionsregeln
     api/              REST-Endpunkte
     k/[token]/        Öffentliche Visitenkarte, Kontakt (vCard) und Bild
+    g/[token]/        Geteiltes Gebiet: Übersicht mit Karte und Straßen, ohne Anmeldung
     brand.css         Markenfarben (Akzent, Signale, Datenfarben)
     themes.css        Akzentfarben zum Auswählen (erzeugt: npm run themes)
     globals.css       Gestaltungssystem: Tokens, Glas, Schrift, Bausteine
@@ -1611,6 +1663,10 @@ ausdrücklichen Wunsch der Person. Die
 Kunde für genau diesen Termin genannt hat – eine Nachricht zum vereinbarten Termin, keine
 Werbung. Ob WhatsApp auf dem Diensthandy genutzt werden darf, regelt der Betrieb; die SMS
 ist der Weg ohne Messenger.
+
+Ein **geteiltes Gebiet** (`/g/…`) ist für jeden lesbar, der den Link hat: Fläche, Straßen,
+Stand und Vorname mit Initial der Zuständigen – keine Kundendaten, Besuche, Termine oder
+Notizen. Wer den Link nicht mehr im Umlauf haben will, erzeugt einen neuen.
 
 Ein erkennbares Verbot („Keine Werbung“, „Für Vertreter verboten“) und ein ausdrückliches
 „kein Interesse“ sind bindend: dafür gibt es die Sperre, die serverseitig auch beim

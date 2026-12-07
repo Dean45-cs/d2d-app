@@ -445,6 +445,30 @@ function migrate(db: Database.Database) {
   migrateAcademy(db);
   migrateWork(db);
   migrateTerritoryContracts(db);
+  migrateTerritoryShares(db);
+}
+
+/**
+ * Geteilte Gebiete (src/lib/territory-share.ts): ein kurzer Zufallslink je
+ * Gebiet - oder je aufgeteiltem Gebiet, dann einer fuer alle Teile. Geht das
+ * Gebiet (oder die Gruppe) weg, gehen seine Links mit.
+ */
+function migrateTerritoryShares(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS territory_shares (
+      token        TEXT PRIMARY KEY,
+      team_id      INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      territory_id INTEGER REFERENCES territories(id) ON DELETE CASCADE,
+      group_id     INTEGER REFERENCES territory_groups(id) ON DELETE CASCADE,
+      created_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      CHECK ((territory_id IS NULL) <> (group_id IS NULL))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_territory_shares_territory
+      ON territory_shares (territory_id) WHERE territory_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_territory_shares_group
+      ON territory_shares (group_id) WHERE group_id IS NOT NULL;
+  `);
 }
 
 /**

@@ -44,6 +44,14 @@ export function whatsappHref(phone: string, text: string): string {
 }
 
 /**
+ * Link, der WhatsApp mit fertigem Text oeffnet - ohne Empfaenger: man waehlt
+ * in WhatsApp selbst den Chat oder die Gruppe (etwa beim Teilen eines Gebiets).
+ */
+export function whatsappShareHref(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/**
  * Link in die Nachrichten-App. "?&body=" verstehen iPhone und Android
  * gleichermassen - "?body=" allein kennt iOS nicht ueberall, "&body=" allein
  * Android nicht.
