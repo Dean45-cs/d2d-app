@@ -165,10 +165,42 @@ wenig Buntheit ist das ein Hauch, keine Färbung.
   Gold gilt umso mehr: Signale nie allein, immer mit Wort oder Zeichen.
 - Das App-Symbol auf dem Home-Bildschirm (`public/icon*.png`) bleibt grün.
 
+### Neue Marke (Beta, themes.css)
+
+Ein Rebranding zum Ausprobieren: Einstellungen › Darstellung › „Neue Marke testen“
+setzt `data-brand="neu"` am `<html>`. Drei Farben, genau wie auf den Farbkarten
+(`BRAND_COLORS` in `src/lib/accents.ts`), und ein eigenes Zeichen (§ 7). Die Regel steht
+in `themes.css` **nach** allen Akzentfarben und nach „Flächen tönen aus“ – sie geht
+beiden vor; die gewählte Akzentfarbe bleibt gespeichert und gilt wieder, sobald die
+Beta aus ist. Ohne das Merkmal sieht die App aus wie bisher, Pixel für Pixel.
+
+| Farbe | Wert | Rolle |
+| --- | --- | --- |
+| Königsblau | `#105BFF` | **bedient:** Akzent, Ringe, Schalter, Auswahl, Links; „Sales“ im Schriftzug |
+| Mandarinenorange | `#FE8500` | **ist das Ziel:** Hauptaktion und Abschluss (Kreis mit Haken, Balken in der Klinken-Liste, Tür auf der Karte, Abschlüsse in Diagrammen) |
+| Schwarz | `#21232E` | **trägt:** Schrift, Markenfläche, im Dunkeln die Flächen (`--surface`) |
+
+- **Auf Mandarine steht Schwarz, nie Weiß:** Weiß hätte 2,45 : 1, Schwarz hat 6,37 : 1
+  (gedrückt, `#E06A00`: 4,63 : 1). Dafür gibt es `--on-primary` und die Abschluss-Tokens
+  `--result`, `--on-result`, `--result-label`, `--result-tint`, `--result-ink`,
+  `--result-edge` sowie `--chart-sales` (brand.css). Ohne neue Marke fallen sie auf das
+  Bisherige zurück – weiße Schrift, Abschluss im Akzent.
+- **Gemessen** (Test `scripts/tests/themes.test.ts`): Königsblau 5,30 : 1 auf Weiß und
+  4,75 : 1 auf dem Grund `#F1F2F9`; Akzentschrift `#0043DD` 7,38 : 1; Schwarz auf Weiß
+  15,62 : 1; leise Schrift `#696A71` 5,38 : 1; Abschlüsse im Diagramm `#E37600`
+  3,06 : 1. Dunkel auf `#21232E`: Akzent `#70A0FF` 6,07 : 1, Akzentschrift `#9EBFFF`
+  8,44 : 1, Zeichen auf dem Akzent 7,00 : 1, Schrift 14,35 : 1, leise Schrift 6,07 : 1,
+  Mandarine 6,37 : 1.
+- Alles Übrige (Preisstufen, Linien, Glas, Schatten) entsteht wie bei jeder Akzentfarbe
+  – abgeleitet im Ton des Königsblaus, die Neutralen im Ton des Schwarz
+  (`buildBrandPalette` in `theme-palette.ts`). Signale bleiben, was sie sind.
+- Noch nicht umgestellt: das Symbol auf dem Home-Bildschirm, Favicon, Manifest und die
+  native App. Ihre Dateien liegen bereit in `public/marke-neu/` (§ 7).
+
 ### Einstellungen am `<html>`
 
 Was man sieht, setzt `PREFS_SCRIPT` (`src/lib/preferences.ts`) vor dem ersten Bild als
-Merkmal: `data-accent`, `data-tint="off"`, `data-theme` (Hell/Dunkel erzwungen, samt
+Merkmal: `data-accent`, `data-tint="off"`, `data-brand="neu"` (neue Marke, Beta), `data-theme` (Hell/Dunkel erzwungen, samt
 eigener Farbe der Statusleiste), `data-text="l|xl"` (Schriftgröße 106 % bzw. 112 % –
 alles in rem wächst mit), `data-glass="off"`, `data-motion="off"`, `data-contrast="more"`
 (wie `prefers-contrast: more`), `data-map-dark="off"` und `data-hide` mit je einem Wort
@@ -422,3 +454,29 @@ App-Symbol (`.brand-mark`).
 Dateien: `public/logo.svg`, `public/logo-mark.svg`, `public/icon.svg`,
 `public/icon-maskable.svg`; PNGs (inkl. Benachrichtigungs-Symbol
 `badge-96.png`) erzeugt `scripts/build-icons.mjs`.
+
+### Neue Marke (Beta): die offene Tür
+
+Ein Türrahmen, das Blatt in Schwarz nach innen aufgeschwungen – rechts angeschlagen, die
+freie Kante steht hinten und wirkt darum kürzer. Durch den Spalt fällt Licht in
+Mandarine, und was vom Rahmen frei bleibt, formt ein **„C“**. Das ist die Arbeit an der
+Tür: Sie geht auf, und dahinter liegt der Abschluss – Mandarine ist in der App die Farbe
+des Abschlusses. Der Knauf in Mandarine ist die Stelle, an der man anfasst.
+
+- App-Symbol: Königsblau mit Licht von oben (`#2B70FF` → `#0A4AE0`, in der Mitte
+  `#105BFF`), feine Lichtkante, das Licht glüht zur Mitte hin auf (`#FF9E2C` →
+  `#FE8500`), das Blatt wird zum Anschlag hin heller (`#191B24` → `#2A2D3B`), die freie
+  Kante trägt eine Lichtkante, der Türrahmen wirft einen weichen Schatten.
+- Einfarbig (`LogoGlyph`, `logo-mark.svg`, Benachrichtigungs-Symbol): Licht und Blatt
+  mit einer Fuge dazwischen, der Knauf als Loch.
+- Raster: 100er-Quadrat, Rahmen x 31–69, y 18–82, links Radius 9, am Anschlag 4,5; die
+  freie Kante bei x 47,5, oben und unten um 13 kürzer. Bleibt bis 16 px lesbar.
+- Schriftzug wie bisher, „Carlsson“ in Schwarz, „Sales“ in Königsblau (dunkel
+  `#70A0FF`).
+- In der App zeigen `LogoMark`, `LogoGlyph` und `Logo` (`src/components/Logo.tsx`) beide
+  Zeichen; welches zu sehen ist, entscheidet `data-brand` (`.mark-classic`,
+  `.mark-neu` in `globals.css`) – ohne Flackern. `variant="neu"` zeigt es fest, etwa als
+  Vorschau in den Einstellungen.
+- Dateien: `public/marke-neu/` – `icon.svg`, `icon-maskable.svg`, `logo.svg`,
+  `logo-mark.svg` und die PNGs daraus (`npm run icons -- neu`, inkl.
+  `app-icon-1024.png` für die native App). Test: `scripts/tests/brand-logo.test.ts`.

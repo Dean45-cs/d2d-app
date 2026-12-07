@@ -28,7 +28,8 @@
   /* Die Flaeche der Hauptaktion ist das helle Ende: klar und frisch, weisse
      Schrift >= 4.5:1. Das dunkle Ende bleibt fuer Gedrueckt und Tiefe. */
   --primary: var(--primary-top);
-  --on-primary: #ffffff;
+  /* Weiss - die neue Marke (Mandarine) traegt Schwarz. */
+  --on-primary: var(--t-on-primary, #ffffff);
   --elev-primary: none;
   /* Leise Auswahl (aktiver Reiter, Seitenleiste) */
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -59,6 +60,17 @@
   --logo-halo-2: var(--t-logo-halo-2, #bdffd6);
   --logo-shadow: var(--t-logo-shadow, #00361a);
 
+  /* Abschluss: Kreis mit Haken (.glyph-result), Balken in der Klinken-Liste,
+     Tuer auf der Karte, Plakette in der Strassenliste. Im Gruen und jeder
+     Akzentfarbe ist es der Akzent; die neue Marke nimmt Mandarine mit
+     schwarzem Zeichen (themes.css). */
+  --result: var(--t-result, var(--accent));
+  --on-result: var(--t-on-result, var(--on-accent));
+  --result-label: var(--t-result-label, #ffffff);
+  --result-tint: var(--t-result-tint, var(--accent-tint));
+  --result-ink: var(--t-result-ink, var(--accent-ink));
+  --result-edge: var(--t-result-edge, var(--accent-edge));
+
   /* Signale - nur klein und nie allein (immer mit Zeichen oder Wort) */
   --danger: #c9182a;
   --danger-tint: color-mix(in srgb, #ff3b30 12%, transparent);
@@ -68,7 +80,7 @@
   /* Diagramme: Tueren neutral, Abschluesse im Akzent (>= 3:1 auf Weiss) */
   --chart-doors: var(--t-chart-doors, #8e8e93);
   --chart-met: var(--t-chart-met, #3a3a3c);
-  --chart-sales: var(--accent);
+  --chart-sales: var(--t-chart-sales, var(--accent));
   /* Verlauf: die Tuer-Saeule ist nur die Spur, in der die Abschluesse
      stehen - jeder Tag steht zusaetzlich als Text daneben (sr-only, title). */
   --chart-doors-soft: var(--t-chart-doors-soft, #d1d1d6);
@@ -140,6 +152,7 @@
     --warn-tint: color-mix(in srgb, #ff9f0a 20%, transparent);
     --chart-doors: var(--t-chart-doors-d, #8e8e93);
     --chart-met: var(--t-chart-met-d, #d1d1d6);
+    --chart-sales: var(--t-chart-sales-d, var(--accent));
     --chart-doors-soft: var(--t-chart-doors-soft-d, #3a3a3c);
     --plot-1: #3987e5;
     --plot-2: #c98500;
@@ -178,6 +191,7 @@
   --warn-tint: color-mix(in srgb, #ff9f0a 20%, transparent);
   --chart-doors: var(--t-chart-doors-d, #8e8e93);
   --chart-met: var(--t-chart-met-d, #d1d1d6);
+  --chart-sales: var(--t-chart-sales-d, var(--accent));
   --chart-doors-soft: var(--t-chart-doors-soft-d, #3a3a3c);
   --plot-1: #3987e5;
   --plot-2: #c98500;

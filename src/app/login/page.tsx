@@ -18,7 +18,7 @@ export default async function LoginPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <LogoMark size={80} className="brand-mark" />
           <h1 className="mt-6 text-title-1">
-            Carlsson<span className="font-normal text-ink-2">Sales</span>
+            Carlsson<span className="logo-word-2 font-normal text-ink-2">Sales</span>
           </h1>
           <p className="mt-1 text-subhead text-muted">Melde dich mit deinem Team-Zugang an</p>
         </div>

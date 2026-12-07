@@ -1,4 +1,4 @@
-import { ACCENT_IDS, DEFAULT_ACCENT, isAccent, type AccentId } from "./accents";
+import { ACCENT_IDS, BRAND_ID, DEFAULT_ACCENT, isAccent, type AccentId } from "./accents";
 
 /*
  * Persoenliche Einstellungen - je Geraet, wie der Energiesparmodus.
@@ -41,6 +41,8 @@ export interface Preferences {
   accent: AccentId;
   /** Grund, Linien und Glas mit einem Hauch der Akzentfarbe. */
   tint: boolean;
+  /** Die neue Marke (Beta) ausprobieren: eigene Farben und eigenes Zeichen, vor jeder Akzentfarbe. */
+  brandBeta: boolean;
   textSize: TextSize;
   /** Glas mit Unschaerfe - aus: feste Flaechen. */
   glass: boolean;
@@ -85,6 +87,7 @@ const DEFAULTS: Preferences = {
   theme: "system",
   accent: DEFAULT_ACCENT,
   tint: true,
+  brandBeta: false,
   textSize: "m",
   glass: true,
   motion: true,
@@ -295,6 +298,7 @@ export function prefAttributes(prefs: Preferences): Record<string, string | unde
   return {
     accent: prefs.accent === DEFAULT_ACCENT ? undefined : prefs.accent,
     tint: prefs.tint ? undefined : "off",
+    brand: prefs.brandBeta ? BRAND_ID : undefined,
     text: prefs.textSize === "m" ? undefined : prefs.textSize,
     glass: prefs.glass ? undefined : "off",
     motion: prefs.motion ? undefined : "off",
@@ -369,6 +373,7 @@ export const PREFS_SCRIPT = [
   "function L(x,k){return Array.isArray(x)?k.filter(function(v){return x.indexOf(v)>=0}):[]}",
   `if(p.accent!==${JSON.stringify(DEFAULT_ACCENT)}&&${JSON.stringify(ACCENT_IDS)}.indexOf(p.accent)>=0)s.accent=p.accent;`,
   'if(p.tint===false)s.tint="off";',
+  `if(p.brandBeta===true)s.brand=${JSON.stringify(BRAND_ID)};`,
   'if(p.textSize==="l"||p.textSize==="xl")s.text=p.textSize;',
   'if(p.glass===false)s.glass="off";',
   'if(p.motion===false)s.motion="off";',

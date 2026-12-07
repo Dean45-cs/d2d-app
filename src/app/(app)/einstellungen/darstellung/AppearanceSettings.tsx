@@ -2,30 +2,43 @@
 
 import { useMemo } from "react";
 import { IconCheck, IconContrast, IconLayers, IconMoon, IconSparkles, IconSun } from "@/components/icons";
-import { LogoMark } from "@/components/Logo";
+import { LogoGlyph, LogoMark } from "@/components/Logo";
 import { usePowerSaving } from "@/components/PowerSave";
 import { usePrefs } from "@/components/PrefsSync";
 import { ListLabel, PageHeader, ProgressRing, Switch } from "@/components/ui";
 import { PrefChoice, PrefSwitch, SettingIcon } from "@/components/settings/controls";
-import { ACCENT_IDS, ACCENT_LABEL, type AccentId } from "@/lib/accents";
+import {
+  ACCENT_IDS,
+  ACCENT_LABEL,
+  BRAND_COLORS,
+  BRAND_COLOR_LABEL,
+  BRAND_ID,
+  BRAND_LABEL,
+  type AccentId,
+} from "@/lib/accents";
 import { setPrefs, type ThemeChoice } from "@/lib/preferences";
-import { buildPalette, type Palette } from "@/lib/theme-palette";
+import { buildBrandPalette, buildPalette, type Palette } from "@/lib/theme-palette";
 
 /**
- * Darstellung: Hell/Dunkel, Akzentfarbe, Schrift und Effekte. Jede Wahl
- * wirkt sofort auf die ganze App - die Vorschau oben ist die App selbst.
+ * Darstellung: neue Marke (Beta), Hell/Dunkel, Akzentfarbe, Schrift und
+ * Effekte. Jede Wahl wirkt sofort auf die ganze App - die Vorschau oben ist
+ * die App selbst.
  */
 export function AppearanceSettings() {
   const prefs = usePrefs();
   const saving = usePowerSaving();
   const palettes = useMemo(() => new Map(ACCENT_IDS.map((id) => [id, buildPalette(id)])), []);
-  const current = palettes.get(prefs.accent)!;
+  const brandPalette = useMemo(() => buildBrandPalette(), []);
+  const brand = prefs.brandBeta;
+  const current = brand ? brandPalette : palettes.get(prefs.accent)!;
 
   return (
     <div className="page-narrow">
       <PageHeader title="Darstellung" back={{ href: "/einstellungen", label: "Einstellungen" }} />
 
       <Preview />
+
+      <BrandBeta />
 
       <ListLabel>Erscheinungsbild</ListLabel>
       <div className="surface p-4">
@@ -49,7 +62,8 @@ export function AppearanceSettings() {
       </p>
 
       <ListLabel>Akzentfarbe</ListLabel>
-      <div className="surface px-2 py-4">
+      {/* Die neue Marke bringt ihre Farben mit - die Akzentfarbe bleibt gespeichert und gilt wieder, wenn sie aus ist. */}
+      <div className={`surface px-2 py-4 transition-opacity ${brand ? "opacity-45" : ""}`}>
         <div className="grid grid-cols-5 gap-y-4" role="radiogroup" aria-label="Akzentfarbe">
           {ACCENT_IDS.map((id) => (
             <AccentSwatch
@@ -57,6 +71,7 @@ export function AppearanceSettings() {
               id={id}
               palette={palettes.get(id)!}
               selected={prefs.accent === id}
+              disabled={brand}
               onPick={() => setPrefs({ accent: id })}
             />
           ))}
@@ -66,13 +81,15 @@ export function AppearanceSettings() {
         <PrefSwitch
           name="tint"
           title="Flächen tönen"
-          subtitle="Grund, Linien und Glas mit einem Hauch der Akzentfarbe"
+          subtitle={brand ? "Die neue Marke tönt ihre Flächen selbst" : "Grund, Linien und Glas mit einem Hauch der Akzentfarbe"}
           icon={<SettingIcon tone="purple"><IconLayers /></SettingIcon>}
+          disabled={brand}
         />
       </ul>
       <p className="list-footer">
-        Knöpfe, Schrift, Kopfkarte, Logo und die Preisstufen der Karte nehmen die Farbe an. Rot und Bernstein bleiben
-        Warnungen – immer mit Wort oder Zeichen.
+        {brand
+          ? "Die neue Marke bringt ihre eigenen Farben mit. Deine Akzentfarbe gilt wieder, sobald du die Beta ausschaltest."
+          : "Knöpfe, Schrift, Kopfkarte, Logo und die Preisstufen der Karte nehmen die Farbe an. Rot und Bernstein bleiben Warnungen – immer mit Wort oder Zeichen."}
       </p>
 
       <ListLabel>Textgröße</ListLabel>
@@ -154,6 +171,80 @@ function Preview() {
   );
 }
 
+/**
+ * Die neue Marke (Beta): ihr Zeichen, ihre drei Farben wie auf den
+ * Farbkarten und der Schalter. Das Symbol zeigt immer die neue Marke - auch,
+ * solange sie aus ist.
+ */
+function BrandBeta() {
+  return (
+    <>
+      <ListLabel>{BRAND_LABEL}</ListLabel>
+      <section className="surface p-4" aria-label={`${BRAND_LABEL} (Beta)`}>
+        <div className="flex items-center gap-3">
+          <LogoMark size={56} variant="neu" />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-headline">
+              Die offene Tür
+              <span className="badge" style={{ background: BRAND_COLORS.orange, color: BRAND_COLORS.ink }}>
+                Beta
+              </span>
+            </p>
+            <p className="text-footnote text-muted">Das Licht im Türrahmen formt ein C – dahinter wartet der Abschluss.</p>
+          </div>
+        </div>
+        <ul className="mt-4 grid grid-cols-3 gap-2" aria-label="Farben der neuen Marke">
+          {(["ink", "blue", "orange"] as const).map((name) => (
+            <BrandColorCard key={name} name={name} />
+          ))}
+        </ul>
+      </section>
+      <ul className="list list-icons mt-4">
+        <PrefSwitch
+          name="brandBeta"
+          title="Neue Marke testen"
+          subtitle="Farben und Logo der ganzen App – jederzeit zurück"
+          icon={
+            <SettingIcon tone="blue">
+              <LogoGlyph variant="neu" />
+            </SettingIcon>
+          }
+        />
+      </ul>
+      <p className="list-footer">
+        Königsblau bedient, Mandarine zeigt Hauptaktion und Abschluss, Schwarz trägt die Schrift. Gilt nur auf diesem
+        Gerät; das Symbol auf dem Home-Bildschirm bleibt vorerst das bisherige.
+      </p>
+    </>
+  );
+}
+
+/** Weiche Trennstellen, damit die langen Namen in der schmalen Karte sauber umbrechen. */
+const CARD_LABEL: Record<keyof typeof BRAND_COLORS, string> = {
+  ink: BRAND_COLOR_LABEL.ink,
+  blue: "Königs\u00adblau",
+  orange: "Mandarinen\u00adorange",
+};
+
+/** Eine Farbkarte: die Farbe als Flaeche, Name und Wert darauf - auf Mandarine in Schwarz (Weiss haette nur 2,5 : 1). */
+function BrandColorCard({ name }: { name: keyof typeof BRAND_COLORS }) {
+  const hex = BRAND_COLORS[name];
+  return (
+    <li
+      className="flex aspect-[5/4] min-w-0 flex-col justify-end gap-0.5 rounded-lg p-2.5 ring-1 ring-inset ring-separator"
+      style={{ background: hex, color: name === "orange" ? BRAND_COLORS.ink : "#ffffff" }}
+      aria-label={`${BRAND_COLOR_LABEL[name]} ${hex.toUpperCase()}`}
+    >
+      <span className="text-caption font-semibold leading-tight" aria-hidden="true">
+        {CARD_LABEL[name]}
+      </span>
+      <span className="font-mono text-[11px] leading-tight" aria-hidden="true">
+        {hex.toUpperCase()}
+      </span>
+    </li>
+  );
+}
+
 /** Hell, Dunkel, Automatisch - als kleines Bild der App in der gewaehlten Farbe. */
 function ModeTile({
   mode,
@@ -170,8 +261,24 @@ function ModeTile({
 }) {
   const label = mode === "system" ? "Automatisch" : mode === "light" ? "Hell" : "Dunkel";
   const Icon = mode === "dark" ? IconMoon : IconSun;
-  const light = { bg: palette.light.bg, card: "#ffffff", ink: palette.light.ink, line: palette.light.chartSoft, accent: palette.light.accent };
-  const dark = { bg: "#000000", card: palette.dark.surface, ink: palette.dark.ink, line: palette.dark.chartSoft, accent: palette.dark.accent };
+  // Der Balken unten ist die Hauptaktion - in der neuen Marke Mandarine, sonst die Akzentfarbe.
+  const brand = palette.id === BRAND_ID;
+  const light = {
+    bg: palette.light.bg,
+    card: "#ffffff",
+    ink: palette.light.ink,
+    line: palette.light.chartSoft,
+    accent: palette.light.accent,
+    primary: brand ? palette.light.primaryTop : palette.light.accent,
+  };
+  const dark = {
+    bg: "#000000",
+    card: palette.dark.surface,
+    ink: palette.dark.ink,
+    line: palette.dark.chartSoft,
+    accent: palette.dark.accent,
+    primary: brand ? palette.dark.primaryTop : palette.dark.accent,
+  };
   return (
     <button
       type="button"
@@ -213,7 +320,11 @@ function ModeTile({
   );
 }
 
-function MiniApp({ colors }: { colors: { bg: string; card: string; ink: string; line: string; accent: string } }) {
+function MiniApp({
+  colors,
+}: {
+  colors: { bg: string; card: string; ink: string; line: string; accent: string; primary: string };
+}) {
   return (
     <span className="absolute inset-0 flex flex-col gap-1.5 p-2" style={{ background: colors.bg }}>
       <span className="h-1.5 w-1/2 rounded-full" style={{ background: colors.ink, opacity: 0.85 }} />
@@ -225,7 +336,7 @@ function MiniApp({ colors }: { colors: { bg: string; card: string; ink: string; 
         <span className="h-1 w-2/3 rounded-full" style={{ background: colors.line }} />
         <span className="h-1 w-1/3 rounded-full" style={{ background: colors.accent }} />
       </span>
-      <span className="mt-auto h-3 w-full rounded-full" style={{ background: colors.accent }} />
+      <span className="mt-auto h-3 w-full rounded-full" style={{ background: colors.primary }} />
     </span>
   );
 }
@@ -235,11 +346,13 @@ function AccentSwatch({
   id,
   palette,
   selected,
+  disabled,
   onPick,
 }: {
   id: AccentId;
   palette: Palette;
   selected: boolean;
+  disabled?: boolean;
   onPick: () => void;
 }) {
   const { accent } = palette.light;
@@ -249,6 +362,7 @@ function AccentSwatch({
       role="radio"
       aria-checked={selected}
       aria-label={ACCENT_LABEL[id]}
+      disabled={disabled}
       onClick={onPick}
       className="flex min-w-0 flex-col items-center gap-1.5"
     >

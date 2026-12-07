@@ -1,7 +1,7 @@
-import { ACCENT_LABEL, DEFAULT_ACCENT, type AccentId } from "./accents";
+import { ACCENT_LABEL, BRAND_COLORS, BRAND_ID, DEFAULT_ACCENT, type AccentId } from "./accents";
 import { contrast, fitGamut, hexToOklch, oklchToHex, over, rgbTriplet, type Oklch } from "./color";
 
-export { ACCENT_LABEL, DEFAULT_ACCENT, type AccentId };
+export { ACCENT_LABEL, BRAND_ID, DEFAULT_ACCENT, type AccentId };
 
 /*
  * Akzentfarben der App - als waere die App in dieser Farbe erschienen.
@@ -22,9 +22,8 @@ export { ACCENT_LABEL, DEFAULT_ACCENT, type AccentId };
  * src/app/themes.css entsteht daraus mit `npm run themes`.
  */
 
-interface AccentSpec {
-  id: AccentId;
-  label: string;
+/** Wie ein Thema aus dem Gruen entsteht - ohne Namen. */
+interface ColorSpec {
   /** Farbton der hellen Stufen (Akzent im Dunkeln, Logo-Licht). */
   hue: number;
   /** Farbton der tiefen Stufen (Markenflaeche, Schrift) - Gelb wird zur Bronze, Blau zum Marineblau. */
@@ -36,6 +35,15 @@ interface AccentSpec {
   neutralChroma?: number;
   /** Feste Helligkeit fuer einzelne Rollen (Graphit hat kaum Farbe und braucht dafuer Tiefe). */
   lightness?: Partial<Record<`${Mode}.${BrandRole}`, number>>;
+  /** Startwerte statt der abgeleiteten - werden danach wie alle anderen auf Kontrast nachgezogen. */
+  start?: Partial<Record<Mode, Partial<Record<Role, string>>>>;
+  /** Feste Werte - genau so, ohne Nachziehen. */
+  fixed?: Partial<Record<Mode, Partial<Record<Role, string>>>>;
+}
+
+interface AccentSpec extends ColorSpec {
+  id: AccentId;
+  label: string;
 }
 
 export const ACCENTS: readonly AccentSpec[] = [
@@ -228,13 +236,13 @@ const NEUTRAL_ROLES = new Set<Role>([
 const WHITE = "#ffffff";
 
 export interface Palette {
-  id: AccentId;
+  id: AccentId | typeof BRAND_ID;
   light: Record<string, string>;
   dark: Record<string, string>;
 }
 
 /** Ton bei einer Helligkeit: helle Stufen im Hauptton, tiefe im tiefen Ton. */
-function hueAt(spec: AccentSpec, lightness: number): number {
+function hueAt(spec: ColorSpec, lightness: number): number {
   const deep = spec.deepHue ?? spec.hue;
   const share = Math.min(1, Math.max(0, (lightness - 0.3) / 0.5));
   // Kuerzester Weg auf dem Farbkreis (Pink liegt um 0 Grad).
@@ -244,13 +252,13 @@ function hueAt(spec: AccentSpec, lightness: number): number {
   return (deep + delta * share + 360) % 360;
 }
 
-function brandColor(spec: AccentSpec, mode: Mode, role: BrandRole, base: string): Oklch {
+function brandColor(spec: ColorSpec, mode: Mode, role: BrandRole, base: string): Oklch {
   const source = hexToOklch(base);
   const l = spec.lightness?.[`${mode}.${role}`] ?? source.l;
   return fitGamut({ l, c: source.c * spec.chroma, h: hueAt(spec, l) });
 }
 
-function neutralColor(spec: AccentSpec, base: string): Oklch {
+function neutralColor(spec: ColorSpec, base: string): Oklch {
   const source = hexToOklch(base);
   return { l: source.l, c: source.c * (spec.neutralChroma ?? 1), h: spec.neutralHue ?? spec.hue };
 }
@@ -262,7 +270,7 @@ function neutralColor(spec: AccentSpec, base: string): Oklch {
  */
 function untilContrast(
   color: Oklch,
-  spec: AccentSpec,
+  spec: ColorSpec,
   grounds: Array<string | (() => string)>,
   min: number,
   direction: -1 | 1,
@@ -297,25 +305,38 @@ export function buildPalette(id: AccentId, options: { tint?: boolean } = {}): Pa
       );
       continue;
     }
-    const values: Record<string, Oklch> = {};
-    for (const [role, base] of Object.entries(green) as Array<[Role, string]>) {
-      if (NEUTRAL_ROLES.has(role)) {
-        const neutral = neutralColor(spec, base);
-        values[role] = tint ? neutral : { ...neutral, c: 0 };
-      } else {
-        values[role] = brandColor(spec, mode, role as BrandRole, base);
-      }
-    }
-    tune(values, spec, mode);
-    modes[mode] = Object.fromEntries(Object.entries(values).map(([role, color]) => [role, oklchToHex(color)]));
+    modes[mode] = derive(spec, mode, tint);
   }
   return { id: spec.id, light: modes.light, dark: modes.dark };
 }
 
+/** Ein Thema aus dem Gruen ableiten: Ton und Buntheit tauschen, dann auf Kontrast nachziehen. */
+function derive(spec: ColorSpec, mode: Mode, tint: boolean): Record<string, string> {
+  const green = GREEN[mode] as Record<string, string>;
+  const values: Record<string, Oklch> = {};
+  for (const [role, base] of Object.entries(green) as Array<[Role, string]>) {
+    if (NEUTRAL_ROLES.has(role)) {
+      const neutral = neutralColor(spec, base);
+      values[role] = tint ? neutral : { ...neutral, c: 0 };
+    } else {
+      values[role] = brandColor(spec, mode, role as BrandRole, base);
+    }
+  }
+  for (const [role, hex] of Object.entries({ ...spec.start?.[mode], ...spec.fixed?.[mode] })) {
+    if (hex) values[role] = hexToOklch(hex);
+  }
+  tune(values, spec, mode);
+  for (const [role, hex] of Object.entries(spec.fixed?.[mode] ?? {})) {
+    if (hex) values[role] = hexToOklch(hex);
+  }
+  return Object.fromEntries(Object.entries(values).map(([role, color]) => [role, oklchToHex(color)]));
+}
+
 /** Kontraste je Rolle nachziehen - die Regeln aus docs/DESIGN.md. */
-function tune(values: Record<string, Oklch>, spec: AccentSpec, mode: Mode): void {
+function tune(values: Record<string, Oklch>, spec: ColorSpec, mode: Mode): void {
   const hex = (role: string) => oklchToHex(values[role]);
-  const fixed = (role: BrandRole) => spec.lightness?.[`${mode}.${role}`] !== undefined;
+  const fixed = (role: BrandRole) =>
+    spec.lightness?.[`${mode}.${role}`] !== undefined || spec.fixed?.[mode]?.[role] !== undefined;
 
   if (mode === "light") {
     const bg = oklchToHex(values.bg);
@@ -361,6 +382,90 @@ function tune(values: Record<string, Oklch>, spec: AccentSpec, mode: Mode): void
     // Zeichen auf voller Akzentflaeche (Haken des Abschlusses).
     values.onAccent = untilContrast(values.onAccent, spec, [() => hex("accent")], 7, -1);
   }
+}
+
+/* --------------------------- Neue Marke (Beta) --------------------------- */
+
+/**
+ * Die neue Marke - Schwarz, Koenigsblau, Mandarinenorange. Noch eine
+ * Vorschau (Einstellungen -> Darstellung), darum ein eigenes Merkmal am
+ * <html> (data-brand="neu") statt einer elften Akzentfarbe: sie bringt ein
+ * eigenes Zeichen mit und verteilt die Rollen auf drei Farben.
+ *
+ *   Koenigsblau       bedient: Akzent, Akzentschrift, Ringe, Schalter, Auswahl
+ *   Mandarinenorange  ist das Ziel: die Hauptaktion und der Abschluss (Kreis
+ *                     mit Haken, Balken in der Klinken-Liste, Tuer auf der
+ *                     Karte, Abschluesse in Diagrammen)
+ *   Schwarz           traegt: Schrift, Markenflaeche, im Dunkeln die Flaechen
+ *
+ * Auf Orange steht Schwarz, nie Weiss - Weiss haette dort nur 2,45 : 1,
+ * Schwarz hat 6,4 : 1. Alles Uebrige (Preisstufen, Linien, Glas, Logo-Toene
+ * des alten Zeichens) entsteht wie bei jeder Akzentfarbe aus dem Gruen.
+ */
+export const BRAND = BRAND_COLORS;
+
+const BRAND_SPEC: ColorSpec = {
+  // Ton des Koenigsblaus (OKLCH 263); die Neutralen im Ton des Schwarz (277), zart wie beim Gruen.
+  hue: 263,
+  chroma: 1.35,
+  neutralHue: 277,
+  neutralChroma: 1.4,
+  start: {
+    // Von hier aus nachziehen: Koenigsblau ist schon Akzent genug (5,3 : 1 auf Weiss).
+    light: { accent: BRAND.blue, accentVivid: BRAND.blue, accentInk: BRAND.blue, deep: BRAND.ink },
+    // Im Dunkeln tragen die Flaechen das Schwarz der Marke; der Akzent hellt von dort aus auf.
+    dark: {
+      accent: BRAND.blue,
+      accentInk: BRAND.blue,
+      deep: BRAND.ink,
+      surface: BRAND.ink,
+      surface2: "#2d3040",
+      mapGround: "#2d3040",
+      glass: "#232532",
+      glassSolid: "#282b39",
+      segThumb: "#5c5f73",
+    },
+  },
+  fixed: {
+    // Schrift und tiefe Stufe aus der Familie des Schwarz; die Hauptaktion in Mandarine.
+    light: {
+      ink: BRAND.ink,
+      ink2: "#363844",
+      chartMet: "#363844",
+      deeper: "#15171f",
+      primaryTop: BRAND.orange,
+      primaryBottom: "#e06a00",
+    },
+    dark: { deeper: "#0e0f16", primaryTop: BRAND.orange, primaryBottom: "#e06a00" },
+  },
+};
+
+/** Ein Orange, so weit abgedunkelt, bis es als Grafik auf Weiss 3 : 1 haelt (Diagramme). */
+function orangeFor(grounds: string[], min: number): string {
+  const orange = hexToOklch(BRAND.orange);
+  return oklchToHex(untilContrast(orange, { hue: orange.h, chroma: 1 }, grounds, min, -1));
+}
+
+/** Alle Werte der neuen Marke - die gemeinsamen Rollen und die eigenen (BRAND_VARS). */
+export function buildBrandPalette(): Palette {
+  const light = derive(BRAND_SPEC, "light", true);
+  const dark = derive(BRAND_SPEC, "dark", true);
+  // Eigene Rollen: Schrift auf der Hauptaktion und der Abschluss - in Hell und Dunkel gleich.
+  const own = {
+    onPrimary: BRAND.ink,
+    result: BRAND.orange,
+    onResult: BRAND.ink,
+    resultLabel: BRAND.ink,
+    // Getoente Abschluss-Plakette (Strassenliste): Mandarine als Hauch, Schrift in der Schriftfarbe.
+    resultTint: `color-mix(in srgb, ${BRAND.orange} 22%, transparent)`,
+    resultInk: "var(--ink)",
+    resultEdge: `color-mix(in srgb, ${BRAND.orange} 50%, transparent)`,
+  };
+  return {
+    id: BRAND_ID,
+    light: { ...light, ...own, chartSales: orangeFor([WHITE], 3.05) },
+    dark: { ...dark, ...own, chartSales: BRAND.orange },
+  };
 }
 
 function rgbHex(rgb: [number, number, number]): string {
@@ -448,6 +553,23 @@ const DARK_VARS: Array<[string, Role, "hex" | "rgb"]> = [
 /** Welche Rolle in welchem --t-Token steht - fuer die Tests. */
 export const THEME_VARS = { light: LIGHT_VARS, dark: DARK_VARS } as const;
 
+/**
+ * Tokens nur der neuen Marke. Ohne sie gilt, was vorher galt (brand.css):
+ * weisse Schrift auf der Hauptaktion, der Abschluss im Akzent. Die ohne
+ * Endung gelten hell und dunkel.
+ */
+export const BRAND_VARS: Array<[string, string]> = [
+  ["on-primary", "onPrimary"],
+  ["result", "result"],
+  ["on-result", "onResult"],
+  ["result-label", "resultLabel"],
+  ["result-tint", "resultTint"],
+  ["result-ink", "resultInk"],
+  ["result-edge", "resultEdge"],
+];
+/** Abschluesse in Diagrammen: hell und dunkel verschieden (--t-chart-sales, --t-chart-sales-d). */
+export const BRAND_MODE_VARS: Array<[string, string]> = [["chart-sales", "chartSales"]];
+
 /** Nur die Neutralen - fuer "Flächen tönen: aus". */
 const NEUTRAL_KEYS = new Set([...NEUTRAL_ROLES].map(String));
 
@@ -474,12 +596,25 @@ export function themeCss(): string {
   );
   // Ohne Toenung: Grund, Linien und Glas in reinem Grau - nach den Themen, damit es sie uebersteuert.
   const plain = `:root[data-tint="off"] {\n${declarations(buildPalette(DEFAULT_ACCENT, { tint: false }), NEUTRAL_KEYS).join("\n")}\n}`;
+  // Die neue Marke zuletzt: sie geht jeder Akzentfarbe und "Flaechen toenen" vor.
+  const brand = buildBrandPalette();
+  const own = [
+    ...BRAND_VARS.map(([name, role]) => `  --t-${name}: ${brand.light[role]};`),
+    ...BRAND_MODE_VARS.flatMap(([name, role]) => [
+      `  --t-${name}: ${brand.light[role]};`,
+      `  --t-${name}-d: ${brand.dark[role]};`,
+    ]),
+  ];
+  const brandBlock = `:root[data-brand="${BRAND_ID}"] {\n${[...declarations(brand), ...own].join("\n")}\n}`;
   return [
     "/* Erzeugt von scripts/build-themes.ts aus src/lib/theme-palette.ts - nicht von Hand aendern.",
     "   Neu erzeugen: npm run themes */",
     "",
     ...blocks.flatMap((block) => [block, ""]),
     plain,
+    "",
+    "/* Neue Marke (Beta): Schwarz, Koenigsblau, Mandarinenorange. */",
+    brandBlock,
     "",
   ].join("\n");
 }

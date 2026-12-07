@@ -1475,10 +1475,11 @@
     border-radius: var(--radius-full);
   }
   /* Ergebnis "Abschluss": volle Akzentflaeche mit Haekchen - die einzige
-     gefuellte gruene Form der App. */
+     gefuellte gruene Form der App. In der neuen Marke Mandarine mit
+     schwarzem Haken (--result, brand.css). */
   .glyph-result {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--result);
+    color: var(--on-result);
   }
 
   /* Kachel im Symbolton (ReasonTile, ToneTile): Verlauf aus brand.css, feine
@@ -2506,7 +2507,7 @@
   bottom: 8px;
   width: 4px;
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  background: var(--accent);
+  background: var(--result);
 }
 /* Die Nummer: feste Spalte, fett - gewaehlt wird sie zur gruenen Plakette. */
 .door-lead {
@@ -3175,8 +3176,8 @@
   border: 2px solid var(--surface);
 }
 .map-door[data-state="sale"] {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--result);
+  color: var(--result-label);
   border: 2px solid #ffffff;
 }
 .map-door[data-state="done"] {
@@ -3439,4 +3440,25 @@
 }
 .leaflet-control-attribution a {
   color: var(--ink-2) !important;
+}
+
+/* ==========================================================================
+   Neue Marke (Beta): welches Zeichen, welcher Schriftzug (Logo.tsx)
+   ========================================================================== */
+
+/* Ohne Ebene, damit kein Helfer (block, hidden ...) dazwischenfunkt: das
+   Zeichen haengt allein an data-brand - gesetzt vor dem ersten Bild. */
+.mark-neu {
+  display: none;
+}
+:root[data-brand="neu"] .mark-classic {
+  display: none;
+}
+:root[data-brand="neu"] .mark-neu {
+  display: inline;
+}
+/* "Sales" im Schriftzug: bisher leise in Grau, in der neuen Marke in
+   Koenigsblau - hell genau #105BFF (5,3 : 1 auf Weiss). */
+:root[data-brand="neu"] .logo-word-2 {
+  color: var(--accent);
 }

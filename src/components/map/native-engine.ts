@@ -86,13 +86,26 @@ function listen(plugin: AppMapPlugin): Promise<unknown> {
 
 let probe: HTMLElement | null = null;
 const colorCache = new Map<string, string>();
+let cacheLook = "";
+
+/** Was neben Hell/Dunkel die Farben der Seite bestimmt: Akzentfarbe, neue Marke, Toenung, Kontrast. */
+function look(): string {
+  const { accent = "", brand = "", tint = "", contrast = "" } = document.documentElement.dataset;
+  return `${accent}|${brand}|${tint}|${contrast}`;
+}
 
 /**
  * Jede CSS-Farbe (auch var(--accent), color-mix) als #RRGGBBAA - so liest sie
- * die App ohne eigenen CSS-Parser. Beim Wechsel Hell/Dunkel leert setDark den Speicher.
+ * die App ohne eigenen CSS-Parser. Beim Wechsel Hell/Dunkel leert setDark den
+ * Speicher, bei neuer Farbe oder Marke (Einstellungen) leert er sich selbst.
  */
 export function nativeColor(css: string | undefined, fallback = "#00000000"): string {
   if (!css) return fallback;
+  const current = look();
+  if (current !== cacheLook) {
+    colorCache.clear();
+    cacheLook = current;
+  }
   const cached = colorCache.get(css);
   if (cached) return cached;
   probe ??= Object.assign(document.createElement("span"), { hidden: true });
