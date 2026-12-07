@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import { IconBattery } from "./icons";
 import { useToast } from "./Toast";
 import { Cell, Switch, ToneTile } from "./ui";
-import { followDevicePower } from "@/lib/native-power";
-import { applyPowerSaving, autoPowerReason, onPowerChange, powerSaving, setPowerSaving, wantedPowerSaving } from "@/lib/power";
+import { applyPowerSaving, onPowerChange, powerSaving, setPowerSaving, storedPowerSaving } from "@/lib/power";
 
 /**
  * Ist der Super-Energiesparmodus an? Rendert neu, sobald er wechselt. Zum
@@ -24,10 +23,8 @@ export function usePowerSaving(): boolean {
 export function PowerMode() {
   const pathname = usePathname();
   useEffect(() => {
-    applyPowerSaving(wantedPowerSaving());
+    applyPowerSaving(storedPowerSaving());
   }, [pathname]);
-  // In der App: Stromsparmodus von iOS, wenig Akku, Hitze schalten ihn von selbst ein.
-  useEffect(() => followDevicePower(), []);
   return null;
 }
 
@@ -35,19 +32,10 @@ export function PowerMode() {
 export function PowerSaveCell() {
   const saving = usePowerSaving();
   const toast = useToast();
-  // Haengt am Modus: usePowerSaving rendert bei jedem Wechsel neu.
-  const reason = saving ? autoPowerReason() : null;
 
   function toggle(on: boolean) {
-    const auto = !on && autoPowerReason();
     setPowerSaving(on);
-    toast(
-      on
-        ? "Super-Energiesparmodus ist an"
-        : auto
-          ? `Super-Energiesparmodus ist aus – bis „${auto}“ vorbei ist`
-          : "Super-Energiesparmodus ist aus",
-    );
+    toast(on ? "Super-Energiesparmodus ist an" : "Super-Energiesparmodus ist aus");
   }
 
   return (
@@ -59,7 +47,7 @@ export function PowerSaveCell() {
           </ToneTile>
         }
         title="Super-Energiesparmodus"
-        subtitle={reason ? `Von selbst an: ${reason}` : "Dunkel, ohne Effekte, Standort nur auf Antippen"}
+        subtitle="Dunkel, ohne Effekte, Standort nur auf Antippen"
         wrap
         trailing={<Switch checked={saving} onChange={toggle} label="Super-Energiesparmodus auf diesem Gerät" />}
       />

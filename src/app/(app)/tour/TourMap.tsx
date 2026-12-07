@@ -228,7 +228,6 @@ export function TourMap({
       const marker = doorMarker(door.state, door.label, 34, door.id === lastId);
       layer.marker(door.point, {
         size: marker.size,
-        native: marker.native,
         element: () => {
           const node = marker.element();
           node.setAttribute("role", "button");
@@ -278,7 +277,6 @@ export function TourMap({
       );
       layer.marker(person.point, {
         size: marker.size,
-        native: marker.native,
         title: person.name,
         subtitle: person.paused ? "Pause · zuletzt hier" : "Zuletzt hier",
         priority: 4,

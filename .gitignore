@@ -14,10 +14,6 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
-# Android-Huelle von Capacitor (nicht in Gebrauch). Das iOS-Projekt unter ios/
-# wird eingecheckt; was Capacitor dort erzeugt, regelt ios/.gitignore.
-android/
-
 # Von "next dev" erzeugte Agent-Hinweise (werden bei jedem Lauf neu geschrieben)
 AGENTS.md
 CLAUDE.md

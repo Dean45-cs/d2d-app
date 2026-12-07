@@ -41,8 +41,7 @@ Eine Web-App für Door-to-Door-Teams im Energievertrieb:
 - **Profil** – wie bei Twitter, aber mit den eigenen Zahlen: Abschlüsse, Quoten, Platz
   im Team, Serie, Bestwert und Meilensteine
 - **Installierbar auf iPhone und iPad** – eigenes Symbol, Vollbild ohne Browserleiste,
-  Erfassung funktioniert auch ohne Empfang; dazu eine native iPad-App (`ios/`), die GitHub
-  ohne eigenen Mac baut
+  Erfassung funktioniert auch ohne Empfang
 - **Einstellungen für jeden selbst** – zehn Akzentfarben (jede wie eine eigene Ausgabe der
   App), Hell/Dunkel, Textgröße, Effekte, und fast jede Funktion beim Klinken, auf der
   Karte, in der Übersicht und bei den Mitteilungen ein- und ausschaltbar
@@ -54,8 +53,7 @@ Die Oberfläche ist mobil-first (der Außendienst klinkt mit Handy oder iPad –
 für beide eigens ausgelegt, siehe [Auf dem iPad](#auf-dem-ipad)), das Leitungs-Dashboard
 funktioniert zusätzlich am Desktop.
 
-**Installation auf dem Handy, native iPad-App und ihre Verteilwege (EU-Web-Download,
-registrierte Geräte, Firmen-App): [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md)**
+**Installation auf dem Handy und iPad: [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md)**
 
 ---
 
@@ -1364,14 +1362,7 @@ abgelaufenen Sitzung und beim Kontowechsel auf einem geteilten Gerät. Abmelden 
 mit Verbindung; ohne Netz sagt die App das, statt nur so zu tun – die Sitzung bliebe
 sonst auf dem Server bestehen.
 
-**Native iPad-App:** `ios/` ist eine App-Hülle (Capacitor), die dieselbe Live-Adresse lädt –
-mit eigenem Symbol, Ortung und Offline-Start wie oben, aber ohne „Zum Home-Bildschirm“.
-Push gibt es dort noch nicht. Gebaut wird sie von GitHub (`.github/workflows/ios.yml`),
-ein Mac ist nicht nötig. Zum Ausprobieren lässt sie sich kostenlos mit der eigenen
-Apple-ID installieren (hält 7 Tage), für den Dauerbetrieb braucht es ein Entwicklerkonto.
-
-Alles Weitere – Livegang in 15 Minuten, native App und ihre Verteilwege, Stolpersteine –
-steht in [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md).
+Alles Weitere – Livegang in 15 Minuten, Stolpersteine – steht in [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md).
 
 ### Akku und Super-Energiesparmodus
 
@@ -1509,10 +1500,8 @@ src/
 public/
   manifest.webmanifest, sw.js, offline.html, App-Icons
   akademie/           Erklärvideos der Akademie (mp4, Vorschaubild, Untertitel)
-ios/                  Native iPad-/iPhone-App (Capacitor-Hülle, lädt die Live-Adresse)
-native/www/           Was in der App selbst liegt: Offline-Seite für den Start ohne Netz
 docs/
-  IPHONE-IPAD.md      Installation auf dem Handy, native App und ihre Verteilwege
+  IPHONE-IPAD.md      Installation auf dem Handy und iPad (Home-Bildschirm)
   AKADEMIE.md         Akademie: Fundstellen, Hausregeln, Prüfliste vor dem Ausrollen
 video/
   einfuehrung/        Einführungsvideo als Code (Chromium + ffmpeg)
