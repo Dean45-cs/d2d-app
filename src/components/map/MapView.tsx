@@ -405,45 +405,40 @@ export function MapView({
       {children}
 
       {controls && engine && (
-        <div className="pointer-events-none absolute bottom-8 right-2 z-[500] flex flex-col items-end gap-2">
-          {engine.canSwitchType && !saving && (
-            <button
-              type="button"
-              className="map-ctrl pointer-events-auto"
-              onClick={toggleType}
-              aria-pressed={mapType === "hybrid"}
-              title={mapType === "hybrid" ? "Kartenansicht" : "Satellitenansicht"}
-              aria-label={mapType === "hybrid" ? "Kartenansicht zeigen" : "Satellitenansicht zeigen"}
-            >
-              <IconLayers className="h-[18px] w-[18px]" />
-            </button>
-          )}
-          <button
-            type="button"
-            className="map-ctrl pointer-events-auto"
-            onClick={locate}
-            aria-pressed={Boolean(location)}
-            title="Mein Standort"
-            aria-label="Karte auf meinen Standort setzen"
-          >
-            <IconNavigate className="h-[18px] w-[18px]" />
-          </button>
-          {onFit && (
-            <button
-              type="button"
-              className="map-ctrl pointer-events-auto"
-              onClick={onFit}
-              title="Alles zeigen"
-              aria-label="Alles ins Bild holen"
-            >
-              <IconFit className="h-[18px] w-[18px]" />
-            </button>
-          )}
+        <div className="map-controls pointer-events-none absolute z-[500] flex flex-col items-end gap-2">
+          {/* Ansicht: Ebene, Standort, alles zeigen - eine Kapsel, wie in Karten-Apps. */}
           <div className="map-ctrl-group pointer-events-auto">
-            <button type="button" onClick={() => engine.zoomBy(1)} aria-label="Hineinzoomen">
+            {engine.canSwitchType && !saving && (
+              <button
+                type="button"
+                onClick={toggleType}
+                aria-pressed={mapType === "hybrid"}
+                title={mapType === "hybrid" ? "Kartenansicht" : "Satellitenansicht"}
+                aria-label={mapType === "hybrid" ? "Kartenansicht zeigen" : "Satellitenansicht zeigen"}
+              >
+                <IconLayers className="h-[18px] w-[18px]" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={locate}
+              aria-pressed={Boolean(location)}
+              title="Mein Standort"
+              aria-label="Karte auf meinen Standort setzen"
+            >
+              <IconNavigate className="h-[18px] w-[18px]" />
+            </button>
+            {onFit && (
+              <button type="button" onClick={onFit} title="Alles zeigen" aria-label="Alles ins Bild holen">
+                <IconFit className="h-[18px] w-[18px]" />
+              </button>
+            )}
+          </div>
+          <div className="map-ctrl-group pointer-events-auto">
+            <button type="button" onClick={() => engine.zoomBy(1)} title="Hineinzoomen" aria-label="Hineinzoomen">
               <IconPlus className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => engine.zoomBy(-1)} aria-label="Herauszoomen">
+            <button type="button" onClick={() => engine.zoomBy(-1)} title="Herauszoomen" aria-label="Herauszoomen">
               <IconMinus className="h-4 w-4" />
             </button>
           </div>
@@ -456,12 +451,11 @@ export function MapView({
         </p>
       )}
 
-      {!engine && (
-        <div className="absolute inset-0 z-[600] grid place-items-center bg-map-ground">
-          <div className="map-loading" aria-hidden />
-          <p className="sr-only">Karte wird geladen</p>
-        </div>
-      )}
+      {/* Bis die Karte steht: ruhiger Grund mit Puls - danach blendet er weich aus. */}
+      <div className="map-cover absolute inset-0 z-[600] grid place-items-center" data-ready={engine ? "" : undefined}>
+        <div className="map-loading" aria-hidden />
+        {!engine && <p className="sr-only">Karte wird geladen</p>}
+      </div>
     </div>
   );
 }

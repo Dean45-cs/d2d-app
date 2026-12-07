@@ -1047,8 +1047,9 @@ ist es wieder ein normales Gebiet mit dem Namen des Ganzen.
   abgleichen“) – beides mit Vorschau vor dem Speichern.
 - Der Pfeil **➤** neben einer Straße öffnet die Navigation in **Apple Karten** – in der
   Gebietsliste und an der Tür in der Türerfassung (am Rechner die Web-Version).
-- Auf jeder Karte schaltet der Ebenen-Knopf zwischen Karte und **Satellit** um (nur mit
-  Apple Karten); der Rahmen-Knopf holt alle Gebiete zurück ins Bild.
+- Unten rechts auf jeder Karte zwei Glaskapseln: oben Ebene (zwischen Karte und
+  **Satellit**, nur mit Apple Karten), eigener Standort und der Rahmen-Knopf, der alle
+  Gebiete zurück ins Bild holt; darunter Zoom.
 
 ### Die Arbeitskarte im Gebiet
 
@@ -1070,10 +1071,14 @@ Die Gebietsseite ist das Werkzeug für unterwegs:
 
 ### Karten: OpenFreeMap und Apple Karten
 
-Standard ist **OpenFreeMap** – eine moderne Vektorkarte (Stil „Liberty“, im Dunkelmodus
-„Dark“), kostenlos, ohne Konto und ohne Limit. Es muss nichts eingerichtet werden.
-Eigene Stile lassen sich über `NEXT_PUBLIC_MAP_STYLE_URL` und
-`NEXT_PUBLIC_MAP_STYLE_URL_DARK` eintragen.
+Standard ist **OpenFreeMap** – eine Vektorkarte, kostenlos, ohne Konto und ohne Limit.
+Es muss nichts eingerichtet werden. Gezeichnet wird sie im **eigenen Stil der App**
+(`src/components/map/style.ts`): heller, ruhiger Grund, weiße Straßen mit feinem Rand,
+keine Straßenschilder, Namen auf Deutsch, Hausnummern ab Straßenzoom und Orte (Läden,
+Cafés, Ärzte, Haltestellen …) als farbige Knöpfe mit Zeichen (`poi.ts`). Gebietsflächen
+liegen unter der Beschriftung, im Arbeitsmodus stehen die Gebäude hell in 3D. Einzelheiten:
+[docs/DESIGN.md](docs/DESIGN.md#die-karte-srccomponentsmapstylets). Ein fremder Stil
+lässt sich über `NEXT_PUBLIC_MAP_STYLE_URL` und `NEXT_PUBLIC_MAP_STYLE_URL_DARK` eintragen.
 
 **Apple Karten (MapKit JS)** übernimmt automatisch, sobald Zugangsdaten aus einem
 Apple-Developer-Konto hinterlegt sind (99 €/Jahr, dasselbe Konto wie für den App Store):
@@ -1441,7 +1446,7 @@ entstehen zwei getrennte Datenbestände.
 | Styling | Tailwind CSS v4 mit eigenen Marken-Tokens |
 | Datenbank | SQLite über `better-sqlite3` – kein Datenbankserver nötig |
 | Hausnummern | eigene Tabelle je Straße, aus OpenStreetMap übernommen |
-| Karte | OpenFreeMap über MapLibre GL; Apple Karten (MapKit JS), wenn eingerichtet; Rückfall Leaflet |
+| Karte | OpenFreeMap über MapLibre GL im eigenen Stil (`style.ts`); Apple Karten (MapKit JS), wenn eingerichtet; Rückfall Leaflet |
 | Gebietszuschnitt | Overpass (Straßen in der Fläche), Rückweg OpenFreeMap-Vektorkacheln, Nominatim (Ortssuche) |
 | Aufteilung | hausgenau: Potenzdiagramm mit Kapazitätsausgleich nach Türen (`src/lib/geo/split.ts`) |
 | Login | Signiertes Session-Cookie (HMAC), Passwörter als scrypt-Hash |
@@ -1499,7 +1504,7 @@ src/
     offline-queue.ts  Puffer für Türeinträge ohne Netz
     offline-pages.ts  Gespeicherte Seiten für den Start ohne Netz (löschen, auffrischen)
   components/         UI-Bausteine, Diagramme, Navigation
-    map/              Kartenschicht: OpenFreeMap (MapLibre), Apple Karten, OSM-Rückfall
+    map/              Kartenschicht: OpenFreeMap (MapLibre, eigener Stil), Apple Karten, OSM-Rückfall
     academy/          Akademie: Regeln, Beispiele, Quiz
 public/
   manifest.webmanifest, sw.js, offline.html, App-Icons

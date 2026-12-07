@@ -227,6 +227,32 @@ beiden vor.
   Ausrichtung beliebig) und das Symbol der nativen App – aus `public/marke-neu/` (§ 7).
 - Die dunklen Werte stehen noch in `themes.css`, werden aber nicht mehr benutzt.
 
+### Die Karte (src/components/map/style.ts)
+
+Die Karte im Browser und in der installierten Web-App (OpenFreeMap über MapLibre)
+zeichnet die App in einem **eigenen Stil** – ruhig wie eine moderne Karten-App, damit
+Gebiete und Türen vorn stehen:
+
+- **Grund und Flächen:** heller, leicht warmer Grund `#F4F3EF`, Wohngebiete kaum
+  dunkler, Grün `#D5EBC9`/Wald `#C8E3BC`, Wasser `#A7D3F5`, Gebäude flach `#E8E6E1`
+  mit feiner Kante, gekippt in 3D fast weiß (`#F5F4F1`) mit weichem Licht von links oben.
+- **Straßen:** weiß mit feinem grauen Rand, Autobahn hellgelb `#FFD48C`, Bundesstraße
+  heller `#FFE5AA`; Wege gestrichelt. Keine Straßenschilder (B 54, K 16), keine Schraffuren.
+- **Schrift:** Noto Sans von OpenFreeMap, Namen auf Deutsch (`name:de`, sonst vor Ort),
+  Ortsteile in Versalien mit Sperrung, Gewässer kursiv in Blau. Hausnummern ab
+  Straßenzoom – nur flach; gekippt trägt das Haus seine Nummer selbst.
+- **Orte** (Läden, Cafés, Ärzte …): runder Knopf in der Farbe der Gruppe mit einem
+  Zeichen in der Strichsprache der App (`poi.ts`), der Name daneben eine Stufe dunkler.
+  Die Gruppenfarben meiden Königsblau und Mandarine – die gehören den Türen. Gezeigt
+  nach Rang: wichtige ab Straßenzoom, der Rest und Bushaltestellen erst nah dran.
+- **Eigene Ebenen:** Gebietsflächen und -ränder liegen **unter** der Beschriftung,
+  jeder Rand mit hellem Saum; Punkte und Marker liegen oben.
+- **Knöpfe:** zwei Glaskapseln unten rechts (Ansicht: Ebene, Standort, alles zeigen –
+  darunter Zoom), Haarlinien zwischen den Knöpfen; die Quellenangabe klein und leise
+  in einer Glaskapsel. Der Ladegrund blendet weich aus, statt zu springen.
+- Ein fremder Stil per `NEXT_PUBLIC_MAP_STYLE_URL` ersetzt den eigenen. Apple Karten
+  (im Browser per MapKit JS, in der iPad-App nativ) zeigt Apples eigenes Aussehen.
+
 ### Einstellungen am `<html>`
 
 Was man sieht, setzt `PREFS_SCRIPT` (`src/lib/preferences.ts`) vor dem ersten Bild als
@@ -242,7 +268,7 @@ dazu stehen gesammelt in `globals.css` – der Server rendert alles, nichts blit
 ## 2. Material „Liquid Glass“
 
 `.glass` / `.glass-strong` und alle Glas-Bausteine (`.tabbar`, `.sidebar`,
-`.toolbar[data-stuck]`, `.seg-glass`, `.sheet`, `.menu`, `.toast`, `.map-ctrl`,
+`.toolbar[data-stuck]`, `.seg-glass`, `.sheet`, `.menu`, `.toast`, `.map-ctrl-group`,
 `.map-chip`, `.tray`) teilen dieselben Tokens:
 
 - `--glass-bg` (72 % deckend) bzw. `--glass-strong` (88 %), darüber `--glass-sheen`

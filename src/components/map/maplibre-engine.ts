@@ -20,11 +20,15 @@ import type {
 } from "./types";
 import { ringsOf } from "./types";
 import { centerOf, joinLabels, matchHouses, type BuildingPiece } from "./house-match";
+import { poiBadge } from "./poi";
+import { appMapStyle, FLAT_ONLY_LAYERS, TILE_SOURCE, TILT_ONLY_LAYERS, type StyleSpecification } from "./style";
 
 /*
  * OpenFreeMap ueber MapLibre GL: Vektorkarten, kostenlos, ohne Schluessel
  * und ohne Limit. Gebiete, Linien und Punkte werden direkt auf der
  * Grafikkarte gezeichnet - auch Tausende Hausnummern bleiben fluessig.
+ * Wie die Karte aussieht, steht in style.ts (eigener Stil der App); eine
+ * Adresse in NEXT_PUBLIC_MAP_STYLE_URL nimmt stattdessen einen fremden Stil.
  *
  * MapLibre rechnet mit 512-Pixel-Kacheln, die Seiten mit den gewohnten
  * Zoomstufen der 256-Pixel-Kachelkarten ("15 = Strasse"). Die Engine
@@ -73,9 +77,15 @@ export async function createMapLibreEngine(
   /** Super-Energiesparmodus (src/lib/power.ts) */
   saving = false,
 ): Promise<MapEngine> {
+  /** Leer = der eigene Stil der App. */
+  const styleFor = (isDark: boolean): string | StyleSpecification =>
+    (isDark ? styles.dark : styles.light) || appMapStyle(isDark ? "dark" : "light");
+  const ownStyle = (isDark: boolean) => !(isDark ? styles.dark : styles.light);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, saving ? 1 : 2);
+
   const map: MlMap = new ml.Map({
     container: element,
-    style: dark ? styles.dark : styles.light,
+    style: styleFor(dark),
     center: [start.center[1], start.center[0]],
     zoom: start.zoom - ZOOM_OFFSET,
     attributionControl: { compact: true },
@@ -90,12 +100,19 @@ export async function createMapLibreEngine(
      * Haelfte der Pixel. Im Energiesparmodus einfache Aufloesung, Schrift
      * ohne Ueberblenden und abgelaufene Kacheln nicht neu laden.
      */
-    pixelRatio: Math.min(window.devicePixelRatio || 1, saving ? 1 : 2),
+    pixelRatio,
     fadeDuration: saving ? 0 : 300,
     refreshExpiredTiles: !saving,
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
+
+  // Die Knoepfe der Orte (Laeden, Cafes ...) zeichnet die Karte erst, wenn sie einen braucht.
+  map.setMissingStyleImageResolver((id) => {
+    if (map.hasImage(id)) return;
+    const image = poiBadge(id, pixelRatio);
+    if (image) map.addImage(id, image, { pixelRatio });
+  });
 
   // Erst weitermachen, wenn der Kartenstil geladen ist - sonst lassen sich
   // keine Ebenen anlegen. Laedt er nicht, springt MapView auf OSM zurueck.
@@ -121,7 +138,15 @@ export async function createMapLibreEngine(
   const handlers = new Map<string, Handler>();
   let tapHandler: ((point: LatLng) => void) | null = null;
   let popup: InstanceType<MapLibre["Popup"]> | null = null;
-  let currentStyle = dark ? styles.dark : styles.light;
+  let currentDark = dark;
+
+  /**
+   * Eigene Flaechen und Linien liegen unter der Beschriftung der Karte -
+   * Strassennamen bleiben auf Gebieten lesbar. Punkte und Marker liegen oben.
+   */
+  function labelLayerId(): string | undefined {
+    return map.getStyle().layers.find((entry) => entry.type === "symbol" && !entry.id.startsWith("d2d-"))?.id;
+  }
 
   /* ------------------------------ Sprechblase ----------------------------- */
 
@@ -269,37 +294,64 @@ export async function createMapLibreEngine(
         map.addSource(id, { type: "geojson", data: { type: "FeatureCollection", features } });
         const polygon = ["==", ["geometry-type"], "Polygon"];
         const notPoint = ["!=", ["geometry-type"], "Point"];
-        map.addLayer({
-          id: `${id}-fill`,
-          type: "fill",
-          source: id,
-          filter: polygon as never,
-          paint: { "fill-color": ["get", "color"], "fill-opacity": ["get", "fillOpacity"] },
-        });
-        map.addLayer({
-          id: `${id}-line`,
-          type: "line",
-          source: id,
-          filter: ["all", notPoint, ["!", ["get", "dashed"]]] as never,
-          layout: { "line-join": "round", "line-cap": "round" },
-          paint: {
-            "line-color": ["get", "color"],
-            "line-width": ["get", "weight"],
-            "line-offset": ["get", "offset"],
+        const below = labelLayerId();
+        map.addLayer(
+          {
+            id: `${id}-fill`,
+            type: "fill",
+            source: id,
+            filter: polygon as never,
+            paint: { "fill-color": ["get", "color"], "fill-opacity": ["get", "fillOpacity"] },
           },
-        });
-        map.addLayer({
-          id: `${id}-dash`,
-          type: "line",
-          source: id,
-          filter: ["all", notPoint, ["get", "dashed"]] as never,
-          layout: { "line-join": "round" },
-          paint: {
-            "line-color": ["get", "color"],
-            "line-width": ["get", "weight"],
-            "line-dasharray": [3, 2.5],
+          below,
+        );
+        // Heller Saum unter jedem Rand: Gebiete heben sich von Strassen und Flaechen ab.
+        map.addLayer(
+          {
+            id: `${id}-halo`,
+            type: "line",
+            source: id,
+            filter: ["all", notPoint, ["!", ["get", "dashed"]], [">=", ["get", "weight"], 1.5]] as never,
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": "#ffffff",
+              "line-opacity": 0.85,
+              "line-width": ["+", ["get", "weight"], 3],
+              "line-offset": ["get", "offset"],
+            },
           },
-        });
+          below,
+        );
+        map.addLayer(
+          {
+            id: `${id}-line`,
+            type: "line",
+            source: id,
+            filter: ["all", notPoint, ["!", ["get", "dashed"]]] as never,
+            layout: { "line-join": "round", "line-cap": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "weight"],
+              "line-offset": ["get", "offset"],
+            },
+          },
+          below,
+        );
+        map.addLayer(
+          {
+            id: `${id}-dash`,
+            type: "line",
+            source: id,
+            filter: ["all", notPoint, ["get", "dashed"]] as never,
+            layout: { "line-join": "round" },
+            paint: {
+              "line-color": ["get", "color"],
+              "line-width": ["get", "weight"],
+              "line-dasharray": [3, 2.5],
+            },
+          },
+          below,
+        );
         map.addLayer({
           id: `${id}-dot`,
           type: "circle",
@@ -419,12 +471,24 @@ export async function createMapLibreEngine(
   const BUILDINGS = "d2d-buildings-3d";
 
   /*
-   * Gebaeude in 3D: der helle Stil bringt sie mit, dem dunklen fehlen sie -
-   * dann zeichnet die Karte sie selbst aus denselben Kacheln, unter allen
-   * eigenen Ebenen. Ruhig gehalten: eine Farbe, leicht durchscheinend.
+   * Gebaeude in 3D. Der eigene Stil bringt sie mit (style.ts) - gekippt
+   * gehen sie an, die flachen Grundrisse und Hausnummern aus. Fremden Stilen
+   * ohne 3D zeichnet die Karte sie selbst aus denselben Kacheln, unter allen
+   * eigenen Ebenen: eine Farbe, leicht durchscheinend.
    */
   function ensureBuildings() {
-    if (tilt === 0 || destroyed) return;
+    if (destroyed) return;
+    if (ownStyle(currentDark)) {
+      const set = (ids: string[], visible: boolean) => {
+        for (const layerId of ids) {
+          if (map.getLayer(layerId)) map.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
+        }
+      };
+      set(TILT_ONLY_LAYERS, tilt > 0);
+      set(FLAT_ONLY_LAYERS, tilt === 0);
+      return;
+    }
+    if (tilt === 0) return;
     const style = map.getStyle();
     const own = style.layers.filter((entry) => entry.type === "fill-extrusion" && !entry.id.startsWith("d2d-houses"));
     if (own.length > 0) {
@@ -435,18 +499,17 @@ export async function createMapLibreEngine(
       }
       return;
     }
-    if (!map.getSource("openmaptiles")) return;
-    const darkStyle = currentStyle === styles.dark;
+    if (!map.getSource(TILE_SOURCE)) return;
     const below = layers.length > 0 ? `${layers[0].id}-fill` : undefined;
     map.addLayer(
       {
         id: BUILDINGS,
         type: "fill-extrusion",
-        source: "openmaptiles",
+        source: TILE_SOURCE,
         "source-layer": "building",
         minzoom: 14,
         paint: {
-          "fill-extrusion-color": darkStyle ? "#3a3a40" : "#e9e9ee",
+          "fill-extrusion-color": currentDark ? "#3a3a40" : "#e9e9ee",
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
           "fill-extrusion-opacity": 0.75,
@@ -532,10 +595,10 @@ export async function createMapLibreEngine(
   }
 
   function buildingPieces(): BuildingPiece[] {
-    if (!map.getSource("openmaptiles")) return [];
+    if (!map.getSource(TILE_SOURCE)) return [];
     const pieces: BuildingPiece[] = [];
     const seen = new Set<string>();
-    for (const feature of map.querySourceFeatures("openmaptiles", { sourceLayer: "building" })) {
+    for (const feature of map.querySourceFeatures(TILE_SOURCE, { sourceLayer: "building" })) {
       const geometry = feature.geometry;
       const polygons =
         geometry.type === "Polygon"
@@ -594,7 +657,7 @@ export async function createMapLibreEngine(
 
   // Neue Kacheln: es kann Grundrisse geben, die vorher fehlten.
   map.on("sourcedata", (event) => {
-    if (houseList.length === 0 || event.sourceId !== "openmaptiles" || !event.isSourceLoaded) return;
+    if (houseList.length === 0 || event.sourceId !== TILE_SOURCE || !event.isSourceLoaded) return;
     scheduleHouses(150);
   });
 
@@ -665,10 +728,9 @@ export async function createMapLibreEngine(
       scheduleHouses();
     },
     setDark(isDark) {
-      const next = isDark ? styles.dark : styles.light;
-      if (next === currentStyle) return;
-      currentStyle = next;
-      map.setStyle(next);
+      if (isDark === currentDark) return;
+      currentDark = isDark;
+      map.setStyle(styleFor(isDark));
     },
     resize: () => map.resize(),
     destroy() {
