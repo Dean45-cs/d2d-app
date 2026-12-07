@@ -32,7 +32,6 @@ export function StructureList({ structure, viewerId }: { structure: CommissionSt
       <PageHeader
         title="Provisionen"
         subtitle={plural(people.length, "Person", "Personen")}
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
       >
         <SegmentedLinks
           ariaLabel="Provisionen"

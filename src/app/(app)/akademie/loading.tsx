@@ -4,7 +4,7 @@ import { ListLabel, SkeletonHeader, SkeletonList, SkeletonText } from "@/compone
 export default function LoadingAcademy() {
   return (
     <div className="page-narrow" aria-busy="true" aria-label="Akademie wird geladen">
-      <SkeletonHeader title="Akademie" back={{ href: "/profil", label: "Profil", mobileOnly: true }} />
+      <SkeletonHeader title="Akademie" />
       <div className="surface flex items-center gap-4 p-4" aria-hidden="true">
         <span className="skeleton h-14 w-14 shrink-0 rounded-full" />
         <span className="min-w-0 flex-1">

@@ -2,44 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { IconCloudUp, IconUndo } from "@/components/icons";
-import { usePowerSaving } from "@/components/PowerSave";
-import { usePrefs } from "@/components/PrefsSync";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
 import { Cell } from "@/components/ui";
 import { PrefSwitch, SettingIcon } from "@/components/settings/controls";
-import { ACCENT_LABEL, BRAND_LABEL } from "@/lib/accents";
 import { HOME_COOKIE } from "@/lib/home";
 import { setPowerSaving } from "@/lib/power";
 import { resetPrefs } from "@/lib/preferences";
 import { PUSH_BANNER_KEY } from "@/components/community/PushToggle";
 
-/** "Rot · Dunkel · Groß" - was unter Darstellung gerade gilt; mit der neuen Marke deren Name statt der Farbe. */
-export function AppearanceDetail() {
-  const prefs = usePrefs();
-  const saving = usePowerSaving();
-  const mode = saving ? "Dunkel" : prefs.theme === "light" ? "Hell" : prefs.theme === "dark" ? "Dunkel" : "Automatisch";
-  const size = prefs.textSize === "l" ? "Groß" : prefs.textSize === "xl" ? "Sehr groß" : null;
-  return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-      <span className="truncate">{[prefs.brandBeta ? BRAND_LABEL : ACCENT_LABEL[prefs.accent], mode, size].filter(Boolean).join(" · ")}</span>
-    </span>
-  );
-}
-
-/** "20 Türen" - das Tagesziel. */
-export function GoalDetail() {
-  const prefs = usePrefs();
-  return <>{prefs.goalDoors} Türen</>;
-}
-
-/** Wie viele Bereiche oder Abschnitte ausgeblendet sind. */
-export function AreaDetail() {
-  const prefs = usePrefs();
-  const hidden = prefs.hiddenAreas.length + prefs.hiddenStart.length;
-  return <>{hidden === 0 ? "Alle" : `${hidden} aus`}</>;
-}
 
 export function OfflineWarmCell() {
   return (

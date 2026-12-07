@@ -91,7 +91,6 @@ export function TeamTable({
   return (
     <>
       <PageHeader
-        back={{ href: "/verwaltung", label: "Verwaltung" }}
         title="Mitglieder"
         subtitle={[
           `${active.length} aktiv`,

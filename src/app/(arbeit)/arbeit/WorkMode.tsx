@@ -7,12 +7,10 @@ import type { TourData } from "@/app/(app)/tour/load";
 import { useToast } from "@/components/Toast";
 import { buzz } from "@/lib/preferences";
 import { firstName } from "@/lib/ranking";
-import { msSql } from "@/lib/work-model";
 import type { Totals } from "@/lib/queries";
 import type { LiveEvent, WorkLive, WorkMessage, WorkShift } from "@/lib/work";
 import { ShiftDone } from "./ShiftDone";
 import { StandSheet } from "./StandSheet";
-import { StartScreen } from "./StartScreen";
 import { TeamSheet, type TeamTab } from "./TeamSheet";
 import { WorkBar, type News } from "./WorkBar";
 import { useWorkLive, workRequest, WorkRequestError } from "./useWorkLive";
@@ -66,8 +64,10 @@ function messageNews(message: WorkMessage, meId: number): string {
 }
 
 /**
- * Der Arbeitsmodus: vor der Schicht der Start, waehrend der Schicht die Tuer
- * mit der Schichtleiste darueber, danach die Bilanz. Neues aus dem Team
+ * Der Arbeitsmodus - der eine Ort fuer die Tuer: die Schichtleiste, darunter
+ * die Strasse als Liste (Karte auf Wunsch). Die Schicht beginnt von selbst
+ * mit der ersten Tuer und endet nach langer Ruhe oder ueber das Menue - dann
+ * die Bilanz. Neues aus dem Team
  * (Abschluesse, Funk, ein Platz gutgemacht) meldet sich kurz unter der
  * Leiste - nie als Toast, damit das "Rueckgaengig" der Tuer nicht verdraengt wird.
  */
@@ -89,8 +89,6 @@ export function WorkMode({
   const [sheet, setSheet] = useState<"stand" | "team" | null>(openTeam ? "team" : null);
   const [teamTab, setTeamTab] = useState<TeamTab>(openTeam ?? "live");
   const [busy, setBusy] = useState(false);
-  /** Ohne Netz gestartet: die Schicht laeuft schon, der Server erfaehrt es bei Empfang. */
-  const [pendingStart, setPendingStart] = useState<number | null>(null);
   const [done, setDone] = useState<{ shift: WorkShift; totals: Totals | null; live: WorkLive } | null>(null);
   const [news, setNews] = useState<News | null>(null);
   const [seen, setSeen] = useState<Seen | null>(null);
@@ -143,10 +141,7 @@ export function WorkMode({
     const climbed =
       before.me.place !== null && live.me.place !== null && live.me.place < before.me.place ? live.me.place : null;
 
-    if (message && message.kind === "CHEER" && message.to_user_id === me.id) {
-      buzz([12, 60, 12]);
-      setNews({ key: `m${message.id}`, avatar: message.avatar, name: message.name, text: messageNews(message, me.id), tab: "funk" });
-    } else if (climbed !== null) {
+    if (climbed !== null) {
       buzz([12, 60, 12]);
       setNews({ key: `p${climbed}-${live.serverNow}`, avatar: me.avatar, name: me.name, text: `Platz ${climbed} bei den Abschlüssen heute`, tab: "live" });
     } else if (fresh) {
@@ -156,7 +151,6 @@ export function WorkMode({
         name: fresh.name,
         text: eventNews(fresh),
         tab: "live",
-        cheer: fresh.post_id && !fresh.liked ? { postId: fresh.post_id, label: "Glückwunsch" } : undefined,
       });
     } else if (message) {
       setNews({ key: `m${message.id}`, avatar: message.avatar, name: message.name, text: messageNews(message, me.id), tab: "funk" });
@@ -172,46 +166,6 @@ export function WorkMode({
   /* ------------------------------------ Aktionen ----------------------------------- */
 
   const fail = useCallback((error: unknown) => toast(error instanceof Error ? error.message : "Das hat nicht geklappt"), [toast]);
-
-  const start = useCallback(async () => {
-    setBusy(true);
-    try {
-      accept(await workRequest<WorkLive>("/api/arbeit", { method: "POST" }));
-      setPendingStart(null);
-      setDone(null);
-      buzz(12);
-    } catch (error) {
-      if (error instanceof WorkRequestError && error.offline) {
-        // An der Tuer zaehlt die Tuer: die Schicht startet trotzdem, gemeldet wird bei Empfang.
-        setPendingStart((value) => value ?? Date.now());
-        setDone(null);
-        toast("Kein Netz – die Schicht wird bei Empfang gemeldet");
-      } else fail(error);
-    } finally {
-      setBusy(false);
-    }
-  }, [accept, fail, toast]);
-
-  // Offline gestartet: bei Empfang nachmelden.
-  useEffect(() => {
-    if (pendingStart === null) return;
-    const retry = () => {
-      if (!navigator.onLine) return;
-      void workRequest<WorkLive>("/api/arbeit", { method: "POST" })
-        .then((next) => {
-          accept(next);
-          setPendingStart(null);
-        })
-        .catch(() => undefined);
-    };
-    retry();
-    const timer = window.setInterval(retry, 30_000);
-    window.addEventListener("online", retry);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("online", retry);
-    };
-  }, [pendingStart, accept]);
 
   const pause = useCallback(
     async (on: boolean) => {
@@ -247,30 +201,14 @@ export function WorkMode({
   }, [accept, fail, toast]);
 
   const sendMessage = useCallback(
-    async (body: string, to?: { id: number; name: string }) => {
+    async (body: string) => {
       try {
-        await workRequest("/api/arbeit/funk", {
-          method: "POST",
-          body: JSON.stringify(to ? { kind: "CHEER", toUserId: to.id, body } : { body }),
-        });
-        if (to) toast(`${firstName(to.name)} angefeuert`);
+        await workRequest("/api/arbeit/funk", { method: "POST", body: JSON.stringify({ body }) });
         await refresh();
         return true;
       } catch (error) {
         fail(error);
         return false;
-      }
-    },
-    [fail, refresh, toast],
-  );
-
-  const congratulate = useCallback(
-    async (postId: number, liked: boolean) => {
-      try {
-        await workRequest(`/api/posts/${postId}/like`, { method: liked ? "DELETE" : "POST" });
-        await refresh();
-      } catch (error) {
-        fail(error);
       }
     },
     [fail, refresh],
@@ -285,7 +223,7 @@ export function WorkMode({
         totals={done.totals}
         live={done.live}
         busy={busy}
-        onAgain={() => void start()}
+        onAgain={() => setDone(null)}
         onFinish={() => {
           router.push("/");
           router.refresh();
@@ -294,23 +232,8 @@ export function WorkMode({
     );
   }
 
-  const shift: WorkShift | null =
-    live.shift ??
-    (pendingStart !== null
-      ? {
-          id: 0,
-          user_id: me.id,
-          started_at: msSql(pendingStart),
-          ended_at: null,
-          paused_at: null,
-          paused_ms: 0,
-          last_seen_at: msSql(pendingStart),
-        }
-      : null);
-
-  if (!shift) {
-    return <StartScreen live={live} meId={me.id} busy={busy} onStart={() => void start()} />;
-  }
+  // Die Schicht startet von selbst mit der ersten Tuer (api/visits) - bis dahin gibt es keine.
+  const shift: WorkShift | null = live.shift;
 
   return (
     <>
@@ -318,7 +241,6 @@ export function WorkMode({
         shift={shift}
         live={live}
         meId={me.id}
-        now={now}
         unread={unread}
         news={news}
         busy={busy}
@@ -327,10 +249,6 @@ export function WorkMode({
           setTeamTab(tab);
           setSheet("team");
         }}
-        onNewsCheer={(postId) => {
-          setNews(null);
-          void congratulate(postId, false);
-        }}
         onNewsDismiss={() => setNews(null)}
         onPause={(on) => void pause(on)}
         onEnd={() => void end()}
@@ -338,7 +256,7 @@ export function WorkMode({
       <main className="work-main">
         <TourClient {...tour} basePath="/arbeit" mode="work" />
       </main>
-      {sheet === "stand" && (
+      {sheet === "stand" && shift && (
         <StandSheet
           shift={shift}
           live={live}
@@ -355,10 +273,7 @@ export function WorkMode({
           meId={me.id}
           tab={teamTab}
           onTab={setTeamTab}
-          now={now}
           onSend={(body) => sendMessage(body)}
-          onCheer={(person) => void sendMessage("Weiter so!", person)}
-          onCongratulate={(postId, liked) => void congratulate(postId, liked)}
           onClose={() => setSheet(null)}
         />
       )}

@@ -61,7 +61,6 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
       <PageHeader
         title="Provisionsregeln"
         subtitle={latest ? `Stand ${shortDay(latest.valid_from, true)} · ${plural(counts.tariffs, "Tarif", "Tarife")}` : "Noch keine Liste"}
-        back={{ href: "/verwaltung", label: "Verwaltung" }}
       />
 
       <div className="space-y-6">

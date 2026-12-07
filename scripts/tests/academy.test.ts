@@ -14,7 +14,7 @@ import {
 } from "../../src/lib/academy/content";
 import { checkAnswer, percentOf, publicQuiz, readAnswers, scoreAttempt } from "../../src/lib/academy/score";
 import { passedCount, progressFor, recordAttempt, teamAcademy } from "../../src/lib/academy/store";
-import { activeHref, navigation } from "../../src/lib/nav";
+import { activeArea, activeHref, navigation } from "../../src/lib/nav";
 import { permissionsFor } from "../../src/lib/permissions";
 import type { User } from "../../src/lib/types";
 
@@ -277,28 +277,26 @@ test("Navigation: Akademie für alle, Team-Stand mit der Teamauswertung", () => 
   for (const user of [leader, member]) {
     const nav = navigation(user.role, permissionsFor(user), user.id);
     assert.ok(nav.items.some((item) => item.href === "/akademie" && item.icon === "academy"));
-    // Auf iPad und Rechner unter "Werkzeuge" - die erste Gruppe bleibt dem Tagesgeschaeft.
-    assert.ok(nav.sidebar.find((section) => section.title === "Werkzeuge")?.items.some((item) => item.href === "/akademie"));
-    // Auf dem Handy gehoert die Akademie zum Reiter "Profil".
-    assert.ok(nav.tabs.find((tab) => tab.href === "/profil")?.match?.includes("/akademie"));
+    // Die Akademie gehoert zum Bereich "Team" - und markiert ihn.
+    assert.ok(nav.areas.find((area) => area.key === "team")?.items.some((item) => item.href === "/akademie"));
+    assert.equal(activeArea(nav.areas, "/akademie/einwaende")?.area.key, "team");
   }
   assert.equal(permissionsFor(leader)["reports.team"], true);
   assert.equal(permissionsFor(member)["reports.team"], false);
 });
 
-test("Navigation: Verwaltung ist ein Ordner - ein Eintrag statt vieler", () => {
+test("Navigation: die Verwaltung steht in der Spalte der Einstellungen", () => {
   const team = newTeam();
   const leader = person(team, "Lea Leitung", "LEADER");
   const nav = navigation(leader.role, permissionsFor(leader), leader.id);
   assert.ok(nav.admin.length > 1);
-  const all = nav.sidebar.flatMap((section) => section.items);
-  const folder = all.find((item) => item.href === "/verwaltung");
-  assert.ok(folder);
-  // Die einzelnen Seiten stehen nicht mehr in der Seitenleiste, markieren aber den Ordner.
+  const settings = nav.areas.find((area) => area.key === "einstellungen")!;
+  assert.equal(settings.layout, "column");
+  // Jede Seite der Verwaltung steht dort - in der Gruppe "Verwaltung", und nur dort.
   for (const item of nav.admin) {
-    assert.ok(!all.some((entry) => entry.href === item.href));
-    assert.ok(folder.match?.includes(item.href));
+    assert.ok(settings.items.some((entry) => entry.href === item.href && entry.group === "Verwaltung"));
+    assert.equal(activeArea(nav.areas, item.href)?.area.key, "einstellungen");
+    for (const area of nav.areas) if (area !== settings) assert.ok(!area.items.some((entry) => entry.href === item.href));
   }
-  assert.equal(activeHref(all, nav.admin[0].href + "/x"), "/verwaltung");
-  assert.ok(nav.tabs.find((tab) => tab.href === "/profil")?.match?.includes("/verwaltung"));
+  assert.equal(activeHref(settings.items, nav.admin[0].href + "/x"), nav.admin[0].href);
 });

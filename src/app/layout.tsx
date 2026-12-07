@@ -40,17 +40,17 @@ export const viewport: Viewport = {
   userScalable: false,
   // Inhalt bis unter Notch und Home-Indikator; Abstaende per env(safe-area-inset-*).
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-  ],
+  // Immer hell: der Grund der Marke.
+  themeColor: "#f1f2f9",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // Energiesparmodus und Einstellungen (Farbe, Hell/Dunkel, Textgroesse ...)
     // setzen ihre Merkmale schon vor React (POWER_SCRIPT, PREFS_SCRIPT).
-    <html lang="de" suppressHydrationWarning>
+    // Die Marke (Schwarz, Koenigsblau, Mandarine) und Hell sind fest - schon im HTML vom Server.
+    <html lang="de" data-brand="neu" data-theme="light" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: POWER_SCRIPT + PREFS_SCRIPT }} />
         {children}

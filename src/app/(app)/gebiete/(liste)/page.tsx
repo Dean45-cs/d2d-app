@@ -10,14 +10,12 @@ import {
   EmptyState,
   PageHeader,
   ProgressRing,
-  SegmentedLinks,
   StatusBadge,
   plural,
 } from "@/components/ui";
 import { IconMap } from "@/components/icons";
 import { NewTerritoryButton } from "../NewTerritory";
 import { TerritoryOverviewMap, type OverviewTerritory } from "../TerritoryOverviewMap";
-import { MAP_VIEWS } from "../views";
 import { progressShare, territoryProgress } from "@/lib/progress";
 
 export const dynamic = "force-dynamic";
@@ -99,7 +97,7 @@ export default async function TerritoriesPage() {
   return (
     <div className="page">
       <PageHeader
-        title="Karte"
+        title="Gebiete"
         subtitle={summary}
         actions={
           canCreate ? (
@@ -111,7 +109,6 @@ export default async function TerritoriesPage() {
           ) : undefined
         }
       >
-        <SegmentedLinks ariaLabel="Ansicht der Karte" current="gebiete" options={MAP_VIEWS} className="max-w-xs" />
       </PageHeader>
 
       {territories.length === 0 ? (

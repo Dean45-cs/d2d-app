@@ -91,7 +91,7 @@ function matches(state: DoorState, filter: Filter): boolean {
 }
 
 function tourLink(door: WorkDoor): string {
-  return `/tour?street=${door.streetId}&house=${encodeURIComponent(door.number)}`;
+  return `/arbeit?street=${door.streetId}&house=${encodeURIComponent(door.number)}`;
 }
 
 /**
@@ -204,7 +204,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
         title: street.name,
         subtitle: street.hint,
         actions: [
-          ...(canRing ? [{ label: "Hier klingeln", href: `/tour?street=${street.id}`, primary: true }] : []),
+          ...(canRing ? [{ label: "Hier klingeln", href: `/arbeit?street=${street.id}`, primary: true }] : []),
           { label: "Route", href: routeUrl(street.lat, street.lng, "walk"), external: true },
         ],
       });

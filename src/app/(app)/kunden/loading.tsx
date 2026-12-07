@@ -5,7 +5,7 @@ export default function LoadingCustomers() {
   return (
     <div className="page-narrow" aria-busy="true" aria-label="Kunden werden geladen">
       {/* Welche Ansicht offen ist, entscheidet erst die Seite (dort, wo etwas zu tun ist). */}
-      <SkeletonHeader title="Kunden" back={{ href: "/profil", label: "Profil", mobileOnly: true }}>
+      <SkeletonHeader title="Kunden">
         <SkeletonSegmented />
       </SkeletonHeader>
       <SkeletonList rows={6} icon="glyph" />

@@ -14,6 +14,7 @@ import {
   storedPowerSaving,
   whileActive,
 } from "../../src/lib/power";
+import { LIGHT_STATUS, STATUS_META_ID } from "../../src/lib/preferences";
 import { powerReason, type DeviceState } from "../../src/lib/native-power";
 import { SAVE_WARM_INTERVAL_MS, WARM_INTERVAL_MS, shouldWarm } from "../../src/lib/offline-pages";
 
@@ -112,7 +113,7 @@ function setVisibility(state: DocumentVisibilityState) {
 
 /* ------------------------------ Der Schalter ----------------------------- */
 
-test("switching on darkens the app, blackens the status bar and is remembered", () => {
+test("switching on keeps the app light, holds one status colour and is remembered", () => {
   let changes = 0;
   const stop = onPowerChange(() => changes++);
 
@@ -120,16 +121,16 @@ test("switching on darkens the app, blackens the status bar and is remembered", 
   assert.equal(storage.getItem(POWER_KEY), "save");
   assert.equal(storedPowerSaving(), true);
   assert.equal(powerSaving(), true);
-  assert.equal(fakeDocument.documentElement.dataset.theme, "dark");
-  assert.equal(statusBar(), "#000");
+  // Die App ist immer hell - der Modus spart ueber Glas, Bewegung und Ortung.
+  assert.equal(fakeDocument.documentElement.dataset.theme, "light");
+  assert.equal(statusBar(), LIGHT_STATUS);
 
   setPowerSaving(false);
   assert.equal(storage.getItem(POWER_KEY), null);
   assert.equal(powerSaving(), false);
-  assert.equal(fakeDocument.documentElement.dataset.theme, undefined);
-  // Die Statusleiste hat wieder ihre eigene Farbe - die Tags von Next.js blieben unberuehrt.
-  assert.equal(statusBar(), "#f2f2f7");
-  assert.equal(head.children.length, 2);
+  assert.equal(fakeDocument.documentElement.dataset.theme, "light");
+  assert.equal(statusBar(), LIGHT_STATUS);
+  assert.equal(head.children.filter((meta) => meta.id === STATUS_META_ID).length, 1);
   assert.equal(changes, 2);
   stop();
 });
@@ -140,10 +141,10 @@ test("applying again adds no second colour and keeps it in front", () => {
   head.prepend(Object.assign(new FakeMeta(), { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f2f2f7" }));
   assert.equal(statusBar(), "#f2f2f7");
   applyPowerSaving(true);
-  assert.equal(statusBar(), "#000");
-  assert.equal(head.children.filter((meta) => meta.content === "#000").length, 1);
+  assert.equal(statusBar(), LIGHT_STATUS);
+  assert.equal(head.children.filter((meta) => meta.content === LIGHT_STATUS).length, 1);
   applyPowerSaving(false);
-  assert.equal(statusBar(), "#f2f2f7");
+  assert.equal(statusBar(), LIGHT_STATUS);
 });
 
 test("another window of the app switching the mode is picked up", () => {
@@ -167,12 +168,12 @@ test("the early script sets the mode before React, and only when it is stored", 
   storage.setItem(POWER_KEY, "save");
   new Function(POWER_SCRIPT)();
   assert.equal(fakeDocument.documentElement.dataset.power, "save");
-  assert.equal(fakeDocument.documentElement.dataset.theme, "dark");
-  assert.equal(statusBar(), "#000");
+  assert.equal(fakeDocument.documentElement.dataset.theme, "light");
+  assert.equal(statusBar(), LIGHT_STATUS);
   // Und wieder aus: das Tag des Skripts ist dasselbe, das applyPowerSaving kennt.
   applyPowerSaving(false);
-  assert.equal(statusBar(), "#f2f2f7");
-  assert.equal(head.children.length, 2);
+  assert.equal(statusBar(), LIGHT_STATUS);
+  assert.equal(head.children.length, 3);
 });
 
 test("without storage the mode is simply off", () => {

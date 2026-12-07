@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
-import { IconChat, IconCheckCircle, IconFlame, IconHeart, IconSend, IconUsers } from "@/components/icons";
+import { IconChat, IconCheckCircle, IconFlame, IconSend, IconUsers } from "@/components/icons";
 import { Avatar, EmptyState, ListLabel, OutcomeGlyph, Segmented } from "@/components/ui";
 import { sqlTime } from "@/lib/format";
 import { firstName } from "@/lib/ranking";
-import { CHEER_GAP_MS, MESSAGE_MAX, QUICK_PHRASES, sqlMs } from "@/lib/work-model";
+import { MESSAGE_MAX, QUICK_PHRASES } from "@/lib/work-model";
 import type { LiveEvent, LivePerson, WorkLive, WorkMessage } from "@/lib/work";
 
 export type TeamTab = "live" | "funk";
@@ -15,8 +15,8 @@ const PRODUCT: Record<string, string> = { STROM: "Strom", GAS: "Gas", BEIDES: "S
 
 /**
  * Das Team waehrend der Schicht. "Live": wer draussen ist, wie es bei
- * jedem steht (mit "Anfeuern"), und was heute passiert ist (Abschluesse mit
- * "Glueckwunsch"). "Funk": kurze Nachrichten an alle - mit Saetzen zum
+ * jedem steht, und was heute passiert ist (Abschluesse und Termine).
+ * "Funk": kurze Nachrichten an alle - mit Saetzen zum
  * Antippen, damit man an der Tuer nicht tippen muss.
  */
 export function TeamSheet({
@@ -24,20 +24,14 @@ export function TeamSheet({
   meId,
   tab,
   onTab,
-  now,
   onSend,
-  onCheer,
-  onCongratulate,
   onClose,
 }: {
   live: WorkLive;
   meId: number;
   tab: TeamTab;
   onTab: (tab: TeamTab) => void;
-  now: number;
   onSend: (body: string) => Promise<boolean>;
-  onCheer: (person: { id: number; name: string }) => void;
-  onCongratulate: (postId: number, liked: boolean) => void;
   onClose: () => void;
 }) {
   const out = live.people.filter((p) => p.state !== "off");
@@ -59,7 +53,7 @@ export function TeamSheet({
         className="mb-5"
       />
       {tab === "live" ? (
-        <LiveTab live={live} meId={meId} now={now} onCheer={onCheer} onCongratulate={onCongratulate} />
+        <LiveTab live={live} meId={meId} />
       ) : (
         <FunkTab messages={live.messages} meId={meId} onSend={onSend} />
       )}
@@ -69,27 +63,9 @@ export function TeamSheet({
 
 /* ------------------------------------ Live ------------------------------------ */
 
-function LiveTab({
-  live,
-  meId,
-  now,
-  onCheer,
-  onCongratulate,
-}: {
-  live: WorkLive;
-  meId: number;
-  now: number;
-  onCheer: (person: { id: number; name: string }) => void;
-  onCongratulate: (postId: number, liked: boolean) => void;
-}) {
+function LiveTab({ live, meId }: { live: WorkLive; meId: number }) {
   const out = live.people.filter((p) => p.state !== "off");
   const earlier = live.people.filter((p) => p.state === "off");
-  // Wen ich gerade erst angefeuert habe - der Knopf ruht zehn Minuten.
-  const cheered = new Set(
-    live.messages
-      .filter((m) => m.kind === "CHEER" && m.user_id === meId && now - sqlMs(m.at) < CHEER_GAP_MS)
-      .map((m) => m.to_user_id),
-  );
 
   return (
     <div className="space-y-6">
@@ -100,7 +76,7 @@ function LiveTab({
         ) : (
           <ul className="list">
             {out.map((person) => (
-              <PersonRow key={person.id} person={person} meId={meId} cheered={cheered.has(person.id)} onCheer={onCheer} />
+              <PersonRow key={person.id} person={person} meId={meId} />
             ))}
           </ul>
         )}
@@ -111,7 +87,7 @@ function LiveTab({
           <ListLabel>Heute schon draußen</ListLabel>
           <ul className="list">
             {earlier.map((person) => (
-              <PersonRow key={person.id} person={person} meId={meId} cheered={cheered.has(person.id)} onCheer={onCheer} />
+              <PersonRow key={person.id} person={person} meId={meId} />
             ))}
           </ul>
         </section>
@@ -124,7 +100,7 @@ function LiveTab({
         ) : (
           <ul className="list">
             {live.events.map((event) => (
-              <EventRow key={event.visit_id} event={event} meId={meId} onCongratulate={onCongratulate} />
+              <EventRow key={event.visit_id} event={event} meId={meId} />
             ))}
           </ul>
         )}
@@ -133,17 +109,7 @@ function LiveTab({
   );
 }
 
-function PersonRow({
-  person,
-  meId,
-  cheered,
-  onCheer,
-}: {
-  person: LivePerson;
-  meId: number;
-  cheered: boolean;
-  onCheer: (person: { id: number; name: string }) => void;
-}) {
+function PersonRow({ person, meId }: { person: LivePerson; meId: number }) {
   const self = person.id === meId;
   const state =
     person.state === "live"
@@ -169,31 +135,11 @@ function PersonRow({
           {state} · {numbers}
         </span>
       </span>
-      {!self && (
-        <button
-          type="button"
-          className="icon-btn icon-btn-accent shrink-0"
-          disabled={cheered}
-          onClick={() => onCheer({ id: person.id, name: person.name })}
-          aria-label={cheered ? `${firstName(person.name)} gerade angefeuert` : `${firstName(person.name)} anfeuern`}
-          title={cheered ? "Gerade angefeuert" : "Anfeuern"}
-        >
-          <IconFlame className="h-5 w-5" />
-        </button>
-      )}
     </li>
   );
 }
 
-function EventRow({
-  event,
-  meId,
-  onCongratulate,
-}: {
-  event: LiveEvent;
-  meId: number;
-  onCongratulate: (postId: number, liked: boolean) => void;
-}) {
+function EventRow({ event, meId }: { event: LiveEvent; meId: number }) {
   const sale = event.outcome === "SALE";
   const where = [sale ? PRODUCT[event.energy_type] : null, event.territory, sqlTime(event.at)].filter(Boolean).join(" · ");
   return (
@@ -208,25 +154,6 @@ function EventRow({
         </span>
         <span className="block truncate text-footnote text-muted">{where}</span>
       </span>
-      {sale && event.post_id !== null && (
-        <button
-          type="button"
-          className="btn btn-plain btn-sm shrink-0 gap-1"
-          aria-pressed={event.liked}
-          disabled={event.user_id === meId}
-          onClick={() => onCongratulate(event.post_id!, event.liked)}
-          aria-label={
-            event.user_id === meId
-              ? `${event.likes} Glückwünsche`
-              : event.liked
-                ? "Glückwunsch zurücknehmen"
-                : `${firstName(event.name)} gratulieren`
-          }
-        >
-          <IconHeart className={`h-5 w-5 ${event.liked ? "check-pop" : ""}`} filled={event.liked} />
-          <span>{event.likes || ""}</span>
-        </button>
-      )}
     </li>
   );
 }

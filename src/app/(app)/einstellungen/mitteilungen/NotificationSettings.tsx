@@ -101,7 +101,7 @@ export function NotificationSettings({ initialKinds }: { initialKinds: Record<Pu
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Mitteilungen" back={{ href: "/einstellungen", label: "Einstellungen" }} />
+      <PageHeader title="Mitteilungen" />
 
       <ListLabel>Dieses Gerät</ListLabel>
       <ul className="list list-icons">

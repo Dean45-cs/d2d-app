@@ -31,7 +31,7 @@ export function TourSettings() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Klinken" back={{ href: "/einstellungen", label: "Einstellungen" }} />
+      <PageHeader title="Arbeitsmodus" />
 
       <ListLabel>Liste</ListLabel>
       <ul className="list list-icons">

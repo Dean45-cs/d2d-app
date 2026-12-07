@@ -20,7 +20,7 @@ export const WARM_INTERVAL_MS = 5 * 60 * 1000;
 export const SAVE_WARM_INTERVAL_MS = 30 * 60 * 1000;
 
 /** Die Seiten, die man an der Tuer ohne Netz braucht: Klinken und Termine. */
-export const FIELD_PAGES = ["/tour", "/termine"];
+export const FIELD_PAGES = ["/arbeit", "/termine"];
 
 /** Alle gespeicherten Seiten loeschen - beim Abmelden und auf der Anmeldeseite. */
 export async function clearOfflinePages(): Promise<void> {

@@ -160,7 +160,6 @@ export function CommissionList({
       <PageHeader
         title="Provisionen"
         subtitle={subtitle || undefined}
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
         actions={
           view.admin && (
             <Link href="/einstellungen/provisionen" className="btn btn-plain btn-sm">

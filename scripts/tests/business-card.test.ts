@@ -25,7 +25,7 @@ import {
   type PublicCard,
 } from "../../src/lib/business-card";
 import { cardSettings, publicCard, teamCards, updateCard, updateTeamCards } from "../../src/lib/card-queries";
-import { activeHref, navigation } from "../../src/lib/nav";
+import { activeArea, navigation } from "../../src/lib/nav";
 import { permissionsFor } from "../../src/lib/permissions";
 import type { User } from "../../src/lib/types";
 
@@ -210,13 +210,13 @@ test("folding never splits an umlaut and the file name is plain ASCII", () => {
   assert.equal(vcardFilename("???"), "Kontakt.vcf");
 });
 
-test("the card settings belong to the profile tab, other people's profiles to the team", () => {
+test("the card settings belong to the settings area, other people's profiles to the team", () => {
   const id = person();
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(id) as User;
-  const { tabs } = navigation(user.role, permissionsFor(user), user.id);
-  assert.equal(activeHref(tabs, "/profil/visitenkarte"), "/profil");
-  assert.equal(activeHref(tabs, `/profil/${user.id}`), "/profil");
-  assert.equal(activeHref(tabs, `/profil/${user.id + 1000}`), "/team");
+  const { areas } = navigation(user.role, permissionsFor(user), user.id);
+  assert.equal(activeArea(areas, "/profil/visitenkarte")?.area.key, "einstellungen");
+  assert.equal(activeArea(areas, `/profil/${user.id}`)?.href, "/profil");
+  assert.equal(activeArea(areas, `/profil/${user.id + 1000}`)?.area.key, "team");
 });
 
 test("the QR path draws exactly the dark modules, inside a quiet zone", async () => {

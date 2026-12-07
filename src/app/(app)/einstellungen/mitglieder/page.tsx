@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Mitglieder" };
 export default async function MembersPage() {
   const user = await requireUser();
   const rights = permissionsFor(user);
-  if (!rights["team.manage"] && !rights["structure.manage"] && !rights["team.roles"]) redirect("/tour");
+  if (!rights["team.manage"] && !rights["structure.manage"] && !rights["team.roles"]) redirect("/arbeit");
 
   const members = listMembers(user.team_id).filter((member) => member.id === user.id || canManageMember(user, member));
   const stats = rights["reports.team"] ? memberStats(user.team_id) : [];

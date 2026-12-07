@@ -35,7 +35,7 @@ export default async function AppointmentsPage() {
       back={
         hasPermission(user, "reports.team")
           ? { href: "/start", label: "Übersicht", mobileOnly: true }
-          : { href: "/tour", label: "Klinken", mobileOnly: true }
+          : { href: "/arbeit", label: "Arbeitsmodus", mobileOnly: true }
       }
       userId={user.id}
       sender={{ name: user.name, teamName: card.teamName, cardToken: card.token }}

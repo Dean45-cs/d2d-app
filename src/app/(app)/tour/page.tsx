@@ -1,16 +1,20 @@
-import type { Metadata } from "next";
-import { requireUser } from "@/lib/auth";
-import { TourClient } from "./TourClient";
-import { loadTour } from "./load";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Klinken" };
 
+/**
+ * Klinken ist im Arbeitsmodus aufgegangen - es gibt einen Ort fuer die Tuer.
+ * Alte Links (Lesezeichen, Push, Termine) fuehren mit ihrer Strasse dorthin.
+ */
 export default async function TourPage({
   searchParams,
 }: {
-  searchParams: Promise<{ gebiet?: string; street?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await requireUser();
-  return <TourClient {...loadTour(user, await searchParams)} />;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") params.set(key, value);
+  }
+  const query = params.toString();
+  redirect(query ? `/arbeit?${query}` : "/arbeit");
 }

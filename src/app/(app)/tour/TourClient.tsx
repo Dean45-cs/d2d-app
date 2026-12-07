@@ -985,6 +985,9 @@ export function TourClient({
           : `${text} · offline gemerkt`;
     // Kurzes Summen als Bestaetigung - nur wenn eingeschaltet (Einstellungen -> Mitteilungen).
     buzz();
+    // Im Mehrfamilienhaus ist danach keine Klingel gewaehlt: die naechste waehlt man
+    // selbst in der Liste. Im Einfamilienhaus bleibt die Tuer gewaehlt.
+    if (activeBell) setBellLabel("");
     // Rueckgaengig bleibt auch nach dem Toast erreichbar (Tagesblatt).
     setLastSaved(result.status === "saved" ? { id: result.id, door: result.door, text } : null);
     toast(
@@ -1115,7 +1118,9 @@ export function TourClient({
     () => window.matchMedia(WIDE).matches,
     () => false,
   );
-  const showMap = mode === "work" && wide;
+  /* Die Liste ist die Hauptsache - die Karte kommt auf Wunsch (Knopf "Karte"). */
+  const [mapOpen, setMapOpen] = useState(false);
+  const showMap = mode === "work" && wide && mapOpen;
   const { factsOf, lastOf, typeOf, bellsOf, isBellOpen } = book;
   const mapDoors = useMemo<MapDoor[]>(() => {
     if (!showMap) return [];
@@ -1635,7 +1640,10 @@ export function TourClient({
                       onClick: () => void goNearby(),
                     }
             }
-            onList={street && !housesPending ? () => setSheet("houses") : null}
+            onList={() => {
+              setMapOpen(false);
+              window.scrollTo({ top: 0 });
+            }}
           />
         </TourMap>
       )}
@@ -1683,6 +1691,8 @@ export function TourClient({
                 onCard={sender.cardToken ? () => setSheet("card") : undefined}
                 onCompare={() => setSheet("compare")}
                 onPrices={() => setSheet("prices")}
+                onMap={mode === "work" && wide ? () => setMapOpen(true) : undefined}
+                progress={street && !housesPending && houses.length > 0 ? `${openHouses.length} von ${houses.length} offen` : null}
                 inWork={mode === "work"}
               />
             )}

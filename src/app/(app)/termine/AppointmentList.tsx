@@ -255,7 +255,7 @@ export function AppointmentList({
             {detail.street_id && (
               <li>
                 <Cell
-                  href={`/tour?street=${detail.street_id}&house=${encodeURIComponent(detail.house_number)}`}
+                  href={`/arbeit?street=${detail.street_id}&house=${encodeURIComponent(detail.house_number)}`}
                   icon={<span className="glyph glyph-round"><IconDoor className="h-4 w-4" /></span>}
                   title="An der Tür öffnen"
                 />

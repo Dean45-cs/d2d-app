@@ -1,10 +1,10 @@
 "use client";
 
-import { IconChart, IconHeart, IconMore, IconPause, IconPlay, IconX } from "@/components/icons";
+import Link from "next/link";
+import { IconChart, IconChevronLeft, IconMore, IconPause, IconPlay, IconX } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
 import { Avatar, ProgressRing } from "@/components/ui";
 import { usePrefs } from "@/components/PrefsSync";
-import { clock, workedMs } from "@/lib/work-model";
 import type { WorkLive, WorkShift } from "@/lib/work";
 import type { TeamTab } from "./TeamSheet";
 
@@ -14,47 +14,44 @@ export interface News {
   name: string;
   text: string;
   tab: TeamTab;
-  /** Abschluss eines Kollegen: gleich gratulieren. */
-  cheer?: { postId: number; label: string };
 }
 
 /**
- * Die Schichtleiste: oben aus Glas, immer da. Links die Uhr der Schicht
- * (Tipp: der eigene Stand), daneben was heute zaehlt - Abschluesse und der
- * Platz im Team -, rechts das Team im Einsatz und das Menue mit Pause und
- * Beenden. Neues aus dem Team erscheint kurz darunter.
+ * Die Schichtleiste: oben aus Glas, immer da. Links zurueck in die App,
+ * daneben was heute zaehlt - Abschluesse mit Ring zum Tagesziel und der
+ * Platz im Team (Tipp: der eigene Stand) -, rechts das Team im Einsatz und
+ * das Menue. Die Schicht startet von selbst mit der ersten Tuer; Pause und
+ * Beenden stehen im Menue, sobald sie laeuft. Neues aus dem Team erscheint
+ * kurz darunter.
  */
 export function WorkBar({
   shift,
   live,
   meId,
-  now,
   unread,
   news,
   busy,
   onStand,
   onTeam,
-  onNewsCheer,
   onNewsDismiss,
   onPause,
   onEnd,
 }: {
-  shift: WorkShift;
+  /** Noch keine Schicht: sie beginnt mit der ersten Tuer. */
+  shift: WorkShift | null;
   live: WorkLive;
   meId: number;
-  now: number;
   unread: number;
   news: News | null;
   busy: boolean;
   onStand: () => void;
   onTeam: (tab: TeamTab) => void;
-  onNewsCheer: (postId: number) => void;
   onNewsDismiss: () => void;
   onPause: (on: boolean) => void;
   onEnd: () => void;
 }) {
   const { goalSales } = usePrefs();
-  const paused = Boolean(shift.paused_at);
+  const paused = Boolean(shift?.paused_at);
   const sales = live.me.today.sales ?? 0;
   const out = live.people.filter((p) => p.state !== "off" && p.id !== meId);
   const faces = out.slice(0, 3);
@@ -63,22 +60,18 @@ export function WorkBar({
   return (
     <header className="work-bar" data-paused={paused || undefined}>
       <div className="work-bar-row">
-        <button
-          type="button"
-          className="work-clock"
-          onClick={onStand}
-          aria-label={`${paused ? "Pause" : "Schicht"} ${clock(workedMs(shift, now))} Stunden – deinen Stand öffnen`}
-        >
-          <span className="work-dot" aria-hidden="true" />
-          <span className="kpi text-title-3">{clock(workedMs(shift, now))}</span>
-          {paused && <span className="text-footnote text-ink-2">Pause</span>}
-        </button>
+        <Link href="/start" className="work-exit" aria-label="Zurück zur App">
+          <IconChevronLeft className="h-5 w-5" />
+          <span className="work-exit-label">App</span>
+        </Link>
 
         <button type="button" className="work-score" onClick={onStand} aria-label={`Heute ${sales} Abschlüsse${place ? `, Platz ${place}` : ""} – deinen Stand öffnen`}>
           <ProgressRing value={sales} max={goalSales} size={26} stroke={4} />
           <span className="min-w-0 truncate text-subhead">
             <span className="font-semibold">{sales}</span>
-            {place !== null ? (
+            {paused ? (
+              <span className="text-ink-2"> · Pause</span>
+            ) : place !== null ? (
               <span className="text-ink-2"> · Platz {place}</span>
             ) : (
               <span className="text-ink-2"> {sales === 1 ? "Abschluss" : "Abschlüsse"}</span>
@@ -115,18 +108,21 @@ export function WorkBar({
           <MenuItem icon={<IconChart className="h-5 w-5" />} onSelect={onStand}>
             Mein Stand
           </MenuItem>
-          {paused ? (
-            <MenuItem icon={<IconPlay className="h-5 w-5" />} onSelect={() => !busy && onPause(false)}>
-              Pause beenden
-            </MenuItem>
-          ) : (
-            <MenuItem icon={<IconPause className="h-5 w-5" />} onSelect={() => !busy && onPause(true)}>
-              Pause
+          {shift &&
+            (paused ? (
+              <MenuItem icon={<IconPlay className="h-5 w-5" />} onSelect={() => !busy && onPause(false)}>
+                Pause beenden
+              </MenuItem>
+            ) : (
+              <MenuItem icon={<IconPause className="h-5 w-5" />} onSelect={() => !busy && onPause(true)}>
+                Pause
+              </MenuItem>
+            ))}
+          {shift && (
+            <MenuItem icon={<IconX className="h-5 w-5" />} onSelect={() => !busy && onEnd()}>
+              Schicht beenden
             </MenuItem>
           )}
-          <MenuItem icon={<IconX className="h-5 w-5" />} onSelect={() => !busy && onEnd()}>
-            Schicht beenden
-          </MenuItem>
         </Menu>
       </div>
 
@@ -140,12 +136,6 @@ export function WorkBar({
               <Avatar name={news.name} src={news.avatar} size={28} />
               <span className="min-w-0 truncate text-subhead font-semibold">{news.text}</span>
             </button>
-            {news.cheer && (
-              <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={() => onNewsCheer(news.cheer!.postId)}>
-                <IconHeart className="h-4 w-4" />
-                {news.cheer.label}
-              </button>
-            )}
           </div>
         )}
       </div>

@@ -6,14 +6,39 @@ stehen in `src/app/brand.css` (Marke: Akzent, Signale, Datenfarben) und
 dort nicht steht, gibt es nicht – Tailwinds eigene Farben, Schriftgrößen,
 Radien und Schatten sind per `@theme { --color-*: initial; … }` gelöscht.
 
-Leitbild: so, als käme die App von Apple selbst. **Navigation und
-Bedienelemente aus Glas**, **Inhalt auf ruhigen, festen Flächen ohne Kante und
-ohne Schatten** – Weiß auf dem gruppierten Grund trägt sich selbst. Neutrale
-sind die Systemgraus von iOS, genau **ein Akzent** (Energie-Grün), und Farbe
-steht nur dort, wo etwas bedienbar ist oder etwas bedeutet. Die **Hauptaktion
-ist die einzige volle Farbfläche** je Bildschirm. Keine Verläufe als Schmuck,
-keine Lichter, keine Versalien – Größe, Gewicht und Abstand der Schrift
-ordnen die Seite. Kompakt, ohne Erklärtexte.
+Leitbild: **eine App aus einer Hand – fürs iPad und den Mac.** Eine feste Marke
+(die offene Tür: Schwarz, Königsblau, Mandarine), nur hell, kein Handy-Layout.
+Jede Seite ist gleich gebaut: links die Seitenleiste mit fünf Bereichen, oben im
+Bereich die Bereichsleiste mit seinen Seiten, darunter ein kompakter Kopf (Titel,
+was gerade gilt, Aktionen rechts) und der Inhalt auf ruhigen weißen Flächen. Was in
+der Bereichsleiste steht, steht nicht noch einmal auf der Seite – keine zweite
+Reiterleiste, kein „Zurück“ zu einer Seite, die links schon zu sehen ist. Die
+**Hauptaktion ist die einzige volle Farbfläche** (Mandarine) je Bildschirm.
+Kompakt, ohne Erklärtexte.
+
+## Aufbau: fünf Bereiche
+
+Alle Rollen sehen dieselben fünf Bereiche, der Inhalt richtet sich nach Rolle und
+Rechten (`navigation()` in `src/lib/nav.ts`):
+
+| Bereich | Seiten |
+| --- | --- |
+| **Heute** | Übersicht (Leitung: „Meine Zahlen“), Termine |
+| **Gebiete** | Gebiete (mit Karte), Arbeitsmodus |
+| **Kunden** | Kundenliste (mit Recht), Tarifvergleich, Energiepreise |
+| **Team** | Feed, Rangliste, Erfolge, Karriere, Provisionen, Akademie – ausblendbar |
+| **Einstellungen** | Spalte statt Reiter: Ich (Profil, Visitenkarte, Einführung), App (Allgemein, Darstellung, Arbeitsmodus, Karte, Bereiche, Ziele, Mitteilungen), Verwaltung (je nach Recht) |
+
+- **Seitenleiste** (`Sidebar`): Logo, darunter „Arbeitsmodus“ als Mandarine-Knopf, die
+  vier Bereiche, unten Einstellungen und die Person. Ab 1024 px offen (232 px), darunter
+  als Leiste mit Zeichen (64 px); per Knopf umschaltbar (`data-sidebar`).
+- **Bereichsleiste** (`AreaFrame`, `.areabar`): Glas, klebt oben, Titel des Bereichs und
+  seine Seiten als Reiter (`.areabar-tab`, gewählt in Schwarz).
+- **Einstellungsspalte** (`.settings-frame`): links die Gruppen (`.settings-nav`),
+  rechts die Seite – Verwaltung ist kein eigener Bereich mehr.
+- **Arbeitsmodus** (`/arbeit`): eigenes Vollbild ohne Seitenleiste, oben die Leiste mit
+  „‹ App“, Abschlüssen samt Ring, Team und „⋯“. Die Schicht beginnt mit dem ersten
+  Eintrag von selbst und endet mit der Bilanz.
 
 ---
 
@@ -136,7 +161,11 @@ Haarlinien und `--muted` werden dunkler.
 
 ### Akzentfarben (themes.css)
 
-Unter Einstellungen › Darstellung wählt jeder eine von zehn Akzentfarben – Grün
+> **Nicht mehr wählbar.** Die App trägt fest die neue Marke (unten); `PREFS_SCRIPT`
+> löscht `data-accent` und `data-tint`. Die Regeln bleiben in `themes.css` stehen, weil
+> die neue Marke auf ihnen aufbaut.
+
+Früher wählte jeder unter Einstellungen › Darstellung eine von zehn Akzentfarben – Grün
 (Standard), Petrol, Blau, Indigo, Violett, Pink, Rot, Orange, Gold, Graphit. Jede soll
 aussehen, als wäre die App in ihr erschienen, darum wechseln **alle Rollen** mit:
 Akzent, Akzentschrift, Hauptaktion, Logo (`--logo-*`), Diagramme, Preisstufen und der
@@ -165,14 +194,14 @@ wenig Buntheit ist das ein Hauch, keine Färbung.
   Gold gilt umso mehr: Signale nie allein, immer mit Wort oder Zeichen.
 - Das App-Symbol auf dem Home-Bildschirm (`public/icon*.png`) bleibt grün.
 
-### Neue Marke (Beta, themes.css)
+### Die Marke (themes.css)
 
-Ein Rebranding zum Ausprobieren: Einstellungen › Darstellung › „Neue Marke testen“
-setzt `data-brand="neu"` am `<html>`. Drei Farben, genau wie auf den Farbkarten
+Fest: `data-brand="neu"` und `data-theme="light"` stehen schon im ausgelieferten
+`<html>` und werden von `PREFS_SCRIPT` noch einmal gesetzt – es gibt keinen Schalter
+mehr und kein Dunkel. Drei Farben, genau wie auf den Farbkarten
 (`BRAND_COLORS` in `src/lib/accents.ts`), und ein eigenes Zeichen (§ 7). Die Regel steht
 in `themes.css` **nach** allen Akzentfarben und nach „Flächen tönen aus“ – sie geht
-beiden vor; die gewählte Akzentfarbe bleibt gespeichert und gilt wieder, sobald die
-Beta aus ist. Ohne das Merkmal sieht die App aus wie bisher, Pixel für Pixel.
+beiden vor.
 
 | Farbe | Wert | Rolle |
 | --- | --- | --- |
@@ -194,14 +223,14 @@ Beta aus ist. Ohne das Merkmal sieht die App aus wie bisher, Pixel für Pixel.
 - Alles Übrige (Preisstufen, Linien, Glas, Schatten) entsteht wie bei jeder Akzentfarbe
   – abgeleitet im Ton des Königsblaus, die Neutralen im Ton des Schwarz
   (`buildBrandPalette` in `theme-palette.ts`). Signale bleiben, was sie sind.
-- Noch nicht umgestellt: das Symbol auf dem Home-Bildschirm, Favicon, Manifest und die
-  native App. Ihre Dateien liegen bereit in `public/marke-neu/` (§ 7).
+- Umgestellt sind auch Home-Bildschirm-Symbol, Favicon, Manifest (Grund `#F1F2F9`,
+  Ausrichtung beliebig) und das Symbol der nativen App – aus `public/marke-neu/` (§ 7).
+- Die dunklen Werte stehen noch in `themes.css`, werden aber nicht mehr benutzt.
 
 ### Einstellungen am `<html>`
 
 Was man sieht, setzt `PREFS_SCRIPT` (`src/lib/preferences.ts`) vor dem ersten Bild als
-Merkmal: `data-accent`, `data-tint="off"`, `data-brand="neu"` (neue Marke, Beta), `data-theme` (Hell/Dunkel erzwungen, samt
-eigener Farbe der Statusleiste), `data-text="l|xl"` (Schriftgröße 106 % bzw. 112 % –
+Merkmal: fest `data-brand="neu"` und `data-theme="light"` (Statusleiste `#F1F2F9`), `data-text="l|xl"` (Schriftgröße 106 % bzw. 112 % –
 alles in rem wächst mit), `data-glass="off"`, `data-motion="off"`, `data-contrast="more"`
 (wie `prefers-contrast: more`), `data-map-dark="off"` und `data-hide` mit je einem Wort
 pro ausgeblendetem Bereich (`area-team`, `start-radar`, `tour-provider` …). Die Seite
@@ -325,7 +354,7 @@ Alle in `src/components/`. Stil per Klassen aus `globals.css` (`@layer component
 
 | Baustein | Datei | Zweck |
 | --- | --- | --- |
-| `PageHeader` | `PageHeader.tsx` | Werkzeugleiste (Zurück, Aktionen) + großer Titel; wird beim Scrollen zu Glas mit kleinem Titel. `back.mobileOnly` für Seiten, die ab dem iPad selbst in der Seitenleiste stehen |
+| `PageHeader` | `PageHeader.tsx` | Kompakter Kopf jeder Seite (`.page-head`): Titel (`text-title-2`) mit dem, was gerade gilt, daneben; Aktionen rechts. Zurück nur in die Tiefe (z. B. ein Gebiet → Gebiete), nie zu einer Seite der Bereichsleiste |
 | `Cell` | `ui.tsx` | Zeile einer gruppierten Liste (`ul.list`, `ul.list list-icons`) – Link, Knopf oder statisch; `wrap` lässt den Untertitel zweizeilig umbrechen statt ihn abzuschneiden |
 | `ListLabel`, `SectionHeader` | `ui.tsx` | Gruppenüberschrift (Versalien, klein) bzw. Abschnittstitel mit „Alle“ |
 | `HeroStats`, `SkeletonHero` | `HeroStats.tsx` | Kopf der Übersicht auf einer ruhigen weißen Fläche: „Abschlüsse“ im Akzent, die Zahl groß (`text-display`) mit der Quote daneben als leiser Text, darunter hinter einer Haarlinie Türen, Gespräche, Termine |
@@ -343,11 +372,11 @@ Alle in `src/components/`. Stil per Klassen aus `globals.css` (`@layer component
 | `Segmented`, `SegmentedLinks` | `ui.tsx` | Wahl aus wenigen (auch Glas-Variante über Karten) |
 | `Switch` | `ui.tsx` | Kippschalter |
 | `PrefSwitch`, `PrefChoice`, `ChoiceRows`, `GoalStepper` | `settings/controls.tsx` | Zeilen der Einstellungen: Schalter, Auswahl mit Haken (eine Zeile je Möglichkeit), Regler für Tagesziele – je an eine Einstellung gebunden, ohne Toast (die Wirkung ist zu sehen) |
-| `Sheet` | `Sheet.tsx` | Blatt von unten (Handy, ziehbar) / mittiger Dialog (iPad, Rechner); rückt bei offener Bildschirmtastatur in den sichtbaren Teil darüber (`visualViewport`), damit der Hauptknopf zu sehen bleibt |
+| `Sheet` | `Sheet.tsx` | Mittiger Dialog; sperrt das Scrollen der Seite mit einem Zähler (`lockPageScroll`) – auch wenn zwei Blätter übereinander liegen, ist die Seite danach wieder frei; rückt bei offener Bildschirmtastatur in den sichtbaren Teil darüber (`visualViewport`), damit der Hauptknopf zu sehen bleibt |
 | `Menu`, `MenuItem` | `Menu.tsx` | Glas-Menü hinter „…“ |
 | `ToastProvider`, `useToast` | `Toast.tsx` | Eine Rückmeldung zur Zeit, optional mit Aktion („Rückgängig“) |
 | `useConfirm` | `useConfirm.tsx` | Rückfrage nur für Unumkehrbares (Löschen) |
-| `TabBar`, `Sidebar` | `AppNav.tsx` | Schwebende Glas-Reiterleiste (Handy) / einklappbare Seitenleiste (iPad, Rechner) |
+| `Sidebar`, `AreaFrame` | `AppNav.tsx` | Seitenleiste mit den fünf Bereichen / Bereichsleiste bzw. Einstellungsspalte um die Seite |
 | `DailyBars`, `ReasonBars`, `HourBars` | `charts.tsx` | Diagramme |
 | `ProfileRadar` | `ProfileRadar.tsx` | Netzdiagramm der Übersicht: sechs Achsen gegen den Zeitraum davor (gestrichelt = wie vorher, Rand = doppelt so viel), Achse antippen zeigt die Zahlen dahinter |
 | `ActivityRings`, `LevelSummary`, `LevelBadge` | `levels/LevelCard.tsx` | Fitness-Ringe, Level |
@@ -455,7 +484,10 @@ Dateien: `public/logo.svg`, `public/logo-mark.svg`, `public/icon.svg`,
 `public/icon-maskable.svg`; PNGs (inkl. Benachrichtigungs-Symbol
 `badge-96.png`) erzeugt `scripts/build-icons.mjs`.
 
-### Neue Marke (Beta): die offene Tür
+### Die offene Tür (die Marke der App)
+
+Das bisherige Zeichen (Ring mit Punkt, Energie-Grün) oben ist abgelöst; die Dateien in
+`public/` sind jetzt die der offenen Tür.
 
 Ein Türrahmen, das Blatt in Schwarz nach innen aufgeschwungen – rechts angeschlagen, die
 freie Kante steht hinten und wirkt darum kürzer. Durch den Spalt fällt Licht in

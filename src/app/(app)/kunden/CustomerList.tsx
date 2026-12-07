@@ -117,7 +117,6 @@ export function CustomerList({
       <PageHeader
         title="Kunden"
         subtitle={summary}
-        back={{ href: "/profil", label: "Profil", mobileOnly: true }}
         actions={
           counts.total > 0 && (
             <a href="/api/customers/export" download className="btn btn-plain btn-sm" aria-label="Kundenliste als Datei exportieren">

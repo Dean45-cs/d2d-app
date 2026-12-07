@@ -211,7 +211,7 @@ export default async function TerritoryDetailPage({
               canDelete={rights["territories.delete"]}
             />
             {startStreet && territory.status !== "DONE" && (
-              <Link href={`/tour?street=${startStreet.id}`} className="btn btn-primary btn-sm">
+              <Link href={`/arbeit?street=${startStreet.id}`} className="btn btn-primary btn-sm">
                 <IconDoor className="h-4 w-4" />
                 Klingeln
               </Link>

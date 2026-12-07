@@ -175,7 +175,7 @@ function StreetSheet({
             </a>
           )}
           {canRing && (
-            <Link href={`/tour?street=${street.id}`} className="btn btn-primary btn-lg flex-1">
+            <Link href={`/arbeit?street=${street.id}`} className="btn btn-primary btn-lg flex-1">
               <IconDoor className="h-5 w-5" />
               Klingeln
             </Link>
@@ -360,7 +360,7 @@ function HouseChip({ house, canRing }: { house: HouseNumberWithStats; canRing: b
   }
   return (
     <Link
-      href={`/tour?street=${house.street_id}&house=${encodeURIComponent(house.number)}`}
+      href={`/arbeit?street=${house.street_id}&house=${encodeURIComponent(house.number)}`}
       className={className}
       title={description}
       aria-label={description}

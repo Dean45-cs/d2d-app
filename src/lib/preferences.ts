@@ -1,4 +1,4 @@
-import { ACCENT_IDS, BRAND_ID, DEFAULT_ACCENT, isAccent, type AccentId } from "./accents";
+import { BRAND_ID, DEFAULT_ACCENT, isAccent, type AccentId } from "./accents";
 
 /*
  * Persoenliche Einstellungen - je Geraet, wie der Energiesparmodus.
@@ -151,6 +151,8 @@ export const STATUS_META_ID = "d2d-power-color";
  * aus layout.tsx. Aus demselben Grund steht Hell als rgb() da.
  */
 export const DARK_STATUS = "#000";
+/** Der helle Grund der Marke (#F1F2F9) - Farbe der Statusleiste. */
+export const LIGHT_STATUS = "rgb(241 242 249)";
 
 /* ------------------------------ Pruefen -------------------------------- */
 
@@ -295,10 +297,11 @@ export function prefAttributes(prefs: Preferences): Record<string, string | unde
     ...(prefs.tourCard ? [] : ["tour-card"]),
     ...(prefs.tourGoalRing ? [] : ["tour-ring"]),
   ];
+  // Die Marke ist fest: Schwarz, Koenigsblau, Mandarine - keine Akzentfarben, keine Toenung.
   return {
-    accent: prefs.accent === DEFAULT_ACCENT ? undefined : prefs.accent,
-    tint: prefs.tint ? undefined : "off",
-    brand: prefs.brandBeta ? BRAND_ID : undefined,
+    accent: undefined,
+    tint: undefined,
+    brand: BRAND_ID,
     text: prefs.textSize === "m" ? undefined : prefs.textSize,
     glass: prefs.glass ? undefined : "off",
     motion: prefs.motion ? undefined : "off",
@@ -312,9 +315,10 @@ export function prefAttributes(prefs: Preferences): Record<string, string | unde
  * Hell oder dunkel: der Energiesparmodus ist immer dunkel, sonst gilt die
  * Wahl (Automatisch = wie das System, kein Merkmal).
  */
-export function themeFor(theme: ThemeChoice, saving: boolean): "light" | "dark" | undefined {
-  if (saving) return "dark";
-  return theme === "system" ? undefined : theme;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function themeFor(_theme: ThemeChoice, _saving: boolean): "light" | "dark" | undefined {
+  // Die App ist immer hell - auch im Energiesparmodus (der spart ueber Glas, Bewegung und Ortung).
+  return "light";
 }
 
 /** Hell/Dunkel samt Statusleiste nach Energiesparmodus und Einstellung setzen. */
@@ -340,7 +344,7 @@ export function applyTheme(theme: ThemeChoice = readPrefs().theme): void {
 
 /** Der helle Seitengrund des Themas als rgb() - die Statusleiste geht in ihn ueber. */
 function lightStatus(): string {
-  const fallback = "rgb(242 244 243)";
+  const fallback = LIGHT_STATUS;
   try {
     const value = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     const match = /^#([0-9a-f]{6})$/i.exec(value);
@@ -368,12 +372,17 @@ export function applyPrefs(prefs: Preferences = readPrefs()): void {
  * scripts/tests/preferences.test.ts prueft, dass es dasselbe tut wie applyPrefs.
  */
 export const PREFS_SCRIPT = [
+  // Marke und Hell stehen fest - zuerst, damit auch kaputter Speicher nichts daran aendert.
+  "var d=document.documentElement,s=d.dataset;",
+  `delete s.accent;delete s.tint;s.brand=${JSON.stringify(BRAND_ID)};s.theme="light";`,
   "try{",
-  `var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}")||{},d=document.documentElement,s=d.dataset,h=[],a,i;`,
+  `var m=document.getElementById(${JSON.stringify(STATUS_META_ID)})||document.createElement("meta");m.id=${JSON.stringify(STATUS_META_ID)};m.name="theme-color";`,
+  `m.content=${JSON.stringify(LIGHT_STATUS)};`,
+  "document.head.prepend(m);",
+  "}catch(e){}",
+  "try{",
+  `var p=JSON.parse(localStorage.getItem(${JSON.stringify(PREFS_KEY)})||"{}")||{},h=[],a,i;`,
   "function L(x,k){return Array.isArray(x)?k.filter(function(v){return x.indexOf(v)>=0}):[]}",
-  `if(p.accent!==${JSON.stringify(DEFAULT_ACCENT)}&&${JSON.stringify(ACCENT_IDS)}.indexOf(p.accent)>=0)s.accent=p.accent;`,
-  'if(p.tint===false)s.tint="off";',
-  `if(p.brandBeta===true)s.brand=${JSON.stringify(BRAND_ID)};`,
   'if(p.textSize==="l"||p.textSize==="xl")s.text=p.textSize;',
   'if(p.glass===false)s.glass="off";',
   'if(p.motion===false)s.motion="off";',
@@ -385,14 +394,6 @@ export const PREFS_SCRIPT = [
   'if(p.tourCard===false)h.push("tour-card");',
   'if(p.tourGoalRing===false)h.push("tour-ring");',
   'if(h.length)s.hide=h.join(" ");',
-  // Hell/Dunkel nur ohne Energiesparmodus - der setzt (POWER_SCRIPT) schon Dunkel samt Statusleiste.
-  'if(s.power!=="save"&&(p.theme==="light"||p.theme==="dark")){',
-  "s.theme=p.theme;",
-  `var m=document.createElement("meta");m.id=${JSON.stringify(STATUS_META_ID)};m.name="theme-color";`,
-  `m.content=p.theme==="dark"?${JSON.stringify(DARK_STATUS)}:"rgb(242 244 243)";`,
-  'if(p.theme==="light"){try{var b=getComputedStyle(d).getPropertyValue("--bg").trim();',
-  'if(/^#[0-9a-f]{6}$/i.test(b)){var n=parseInt(b.slice(1),16);m.content="rgb("+(n>>16&255)+" "+(n>>8&255)+" "+(n&255)+")"}}catch(e){}}',
-  "document.head.prepend(m)}",
   "}catch(e){}",
 ].join("");
 

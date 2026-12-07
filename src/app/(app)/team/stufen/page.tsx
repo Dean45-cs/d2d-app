@@ -6,8 +6,7 @@ import { careerFor, loadGoals, loadRanks, rankSince, readyIds } from "@/lib/rank
 import { firstName } from "@/lib/ranking";
 import { goalSummary } from "@/lib/ranks-model";
 import { TIERS, rankLabel } from "@/lib/tiers";
-import { PageHeader, SegmentedLinks, plural } from "@/components/ui";
-import { TEAM_VIEWS } from "../views";
+import { PageHeader, plural } from "@/components/ui";
 import { CareerLadder, type LadderRung } from "./CareerLadder";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +66,6 @@ export default async function CareerPage() {
         title="Karriere"
         subtitle={[career ? `du bist ${career.label}` : null, plural(total, "Person", "Personen")].filter(Boolean).join(" · ")}
       >
-        <SegmentedLinks ariaLabel="Team" current="stufen" options={TEAM_VIEWS} className="max-w-md seg-tight" />
       </PageHeader>
 
       <CareerLadder rungs={rungs} career={career} since={since} ready={readyPeople} canPromote={canPromote} />

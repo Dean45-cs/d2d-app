@@ -144,6 +144,24 @@ export function startShift(user: Pick<User, "id" | "team_id">, now = Date.now())
   return getDb().prepare(`SELECT ${SHIFT_COLUMNS} FROM work_sessions WHERE id = ?`).get(id) as WorkShift;
 }
 
+/** Eine Tuer, die laenger her ist, startet keine Schicht mehr (nachgereichte Offline-Eintraege). */
+export const AUTO_START_MAX_AGE_MS = 15 * 60 * 1000;
+
+/**
+ * Die Schicht beginnt von selbst mit der ersten Tuer - niemand muss an der
+ * Tuer an einen Knopf denken. Laeuft schon eine, bleibt es diese. Ein
+ * nachgereichter Eintrag von vor Stunden startet keine Schicht "jetzt".
+ */
+export function autoStartShift(
+  user: Pick<User, "id" | "team_id">,
+  recordedAt: unknown,
+  now = Date.now(),
+): WorkShift | null {
+  const at = typeof recordedAt === "string" ? Date.parse(recordedAt) : Number.NaN;
+  if (Number.isFinite(at) && now - at > AUTO_START_MAX_AGE_MS) return openShift(user, now);
+  return startShift(user, now);
+}
+
 /** Schicht beenden; eine laufende Pause endet mit. Ohne offene Schicht: null. */
 export function endShift(user: Pick<User, "id" | "team_id">, now = Date.now()): WorkShift | null {
   const shift = openShift(user, now);

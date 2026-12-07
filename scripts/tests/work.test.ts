@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { getDb } from "../../src/lib/db";
 import { ValidationError } from "../../src/lib/api";
-import { endShift, messagePush, openShift, sendMessage, setPaused, startShift, workLive } from "../../src/lib/work";
+import { autoStartShift, endShift, messagePush, openShift, sendMessage, setPaused, startShift, workLive } from "../../src/lib/work";
 import { clock, durationText, msSql, pace, personState, verdict, workedMs } from "../../src/lib/work-model";
 import type { User } from "../../src/lib/types";
 
@@ -106,6 +106,26 @@ test("Schicht starten, pausieren, beenden - eine offene Schicht je Person", () =
   assert.equal(openShift(anna, start + 121 * MIN), null);
   assert.equal(endShift(anna, start + 122 * MIN), null);
   invalid(() => setPaused(anna, true, start + 123 * MIN), /keine Schicht/);
+});
+
+test("die erste Tuer startet die Schicht von selbst - ein alter Offline-Eintrag nicht", () => {
+  const t = team("Automatisch");
+  const ben = person(t, "Ben Auto");
+  const now = Date.parse("2026-12-04T09:00:00Z");
+
+  // Nachgereicht von vor zwei Stunden: keine Schicht "jetzt".
+  assert.equal(autoStartShift(ben, new Date(now - 120 * MIN).toISOString(), now), null);
+  assert.equal(openShift(ben, now), null);
+
+  // Frisch an der Tuer (mit oder ohne Zeitstempel): die Schicht laeuft.
+  const shift = autoStartShift(ben, new Date(now - MIN).toISOString(), now)!;
+  assert.ok(shift);
+  assert.equal(shift.started_at, msSql(now));
+  // Jede weitere Tuer setzt dieselbe Schicht fort.
+  assert.equal(autoStartShift(ben, undefined, now + 10 * MIN)?.id, shift.id);
+  // Pause bleibt moeglich - und eine Tuer in der Pause beendet sie nicht still.
+  setPaused(ben, true, now + 20 * MIN);
+  assert.ok(autoStartShift(ben, undefined, now + 25 * MIN)?.paused_at);
 });
 
 test("Beenden mitten in der Pause zaehlt die Pause nicht als Arbeit", () => {

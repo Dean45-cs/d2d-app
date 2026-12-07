@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconChart, IconComment, IconMap } from "@/components/icons";
+import { IconComment } from "@/components/icons";
 import { usePrefs } from "@/components/PrefsSync";
 import { ListLabel, PageHeader } from "@/components/ui";
 import { ChoiceRows, SettingIcon, SwitchRow } from "@/components/settings/controls";
@@ -29,9 +29,8 @@ const SECTION_LABEL: Record<StartSection, { title: string; subtitle: string }> =
 };
 
 /**
- * Was die App zeigt: Bereiche der Reiter- und Seitenleiste, die Abschnitte
- * der Uebersicht und womit die App startet. Ausgeblendetes bleibt im
- * Profil erreichbar - verloren geht nichts.
+ * Was die App zeigt: ob "Team" in der Seitenleiste steht, die Abschnitte
+ * der Uebersicht und womit die App startet.
  */
 export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights; home: HomeChoice }) {
   const prefs = usePrefs();
@@ -65,35 +64,19 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Bereiche" back={{ href: "/einstellungen", label: "Einstellungen" }} />
+      <PageHeader title="Bereiche" />
 
-      <ListLabel>Reiter und Seitenleiste</ListLabel>
+      <ListLabel>Seitenleiste</ListLabel>
       <ul className="list list-icons">
-        {rights.reports && (
-          <SwitchRow
-            title="Übersicht"
-            subtitle="Zahlen, Termine und Team auf einen Blick"
-            icon={<SettingIcon tone="teal"><IconChart /></SettingIcon>}
-            checked={!prefs.hiddenAreas.includes("start")}
-            onChange={(on) => toggleArea("start", on)}
-          />
-        )}
-        <SwitchRow
-          title="Karte"
-          subtitle="Gebiete und Preise"
-          icon={<SettingIcon tone="blue"><IconMap /></SettingIcon>}
-          checked={!prefs.hiddenAreas.includes("map")}
-          onChange={(on) => toggleArea("map", on)}
-        />
         <SwitchRow
           title="Team"
-          subtitle="Feed, Rangliste und Erfolge"
+          subtitle="Feed, Rangliste, Erfolge, Karriere, Provisionen, Akademie"
           icon={<SettingIcon tone="purple"><IconComment /></SettingIcon>}
           checked={!prefs.hiddenAreas.includes("team")}
           onChange={(on) => toggleArea("team", on)}
         />
       </ul>
-      <p className="list-footer">Klinken und Profil bleiben immer. Ausgeblendetes steht im Profil.</p>
+      <p className="list-footer">Arbeitsmodus, Heute, Gebiete, Kunden und Einstellungen bleiben immer.</p>
 
       <ListLabel>Beim Öffnen</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Beim Öffnen der App">
@@ -102,12 +85,11 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
           value={home}
           onChange={chooseHome}
           choices={[
-            { value: "auto", label: "Automatisch", subtitle: rights.reports ? "Übersicht" : "Klinken" },
-            { value: "tour", label: "Klinken" },
+            { value: "auto", label: "Automatisch", subtitle: rights.reports ? "Übersicht" : "Arbeitsmodus" },
             { value: "arbeit", label: "Arbeitsmodus" },
             { value: "start", label: startLabel },
             { value: "termine", label: "Termine" },
-            { value: "gebiete", label: "Karte" },
+            { value: "gebiete", label: "Gebiete" },
             { value: "team", label: "Team" },
           ]}
         />

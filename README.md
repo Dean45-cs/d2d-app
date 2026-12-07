@@ -91,6 +91,24 @@ Geräte abgemeldet. Neu gesetzt von der Leitung wird es unter Profil › Verwalt
 
 ---
 
+## Navigation
+
+Gebaut für iPad (hochkant und quer) und Mac – fürs Handy gibt es kein eigenes Layout mehr.
+Links die Seitenleiste mit **fünf Bereichen**, für alle Rollen gleich; was darin steht,
+richtet sich nach Rolle und Rechten:
+
+| Bereich | Seiten |
+| --- | --- |
+| **Heute** | Übersicht (Leitung: Meine Zahlen), Termine |
+| **Gebiete** | Gebiete mit Karte, Arbeitsmodus |
+| **Kunden** | Kundenliste, Tarifvergleich, Energiepreise |
+| **Team** | Feed, Rangliste, Erfolge, Karriere, Provisionen, Akademie |
+| **Einstellungen** | Ich, App, Verwaltung – als Spalte |
+
+Oben in jedem Bereich stehen seine Seiten als Reiter (Bereichsleiste); jede Seite hat
+denselben kompakten Kopf. Der Arbeitsmodus hat einen eigenen Knopf ganz oben in der
+Seitenleiste. Code: `src/lib/nav.ts`, `src/components/AppNav.tsx`.
+
 ## Rollen und Berechtigungen
 
 | | Geschäftsführung | Vertrieb |
@@ -152,19 +170,13 @@ automatisch beim Serverstart. **Nach dem Update einen laufenden Server neu start
 Die Sicherheitstests laufen über `npm test`, einschließlich
 `scripts/tests/permissions.test.ts`.
 
-Auf dem Handy schwebt unten eine Reiterleiste aus Glas: **Klinken · Karte · Team ·
-Profil**, mit dem Recht „Teamauswertung“ vorne zusätzlich **Übersicht**. Der Vertrieb
-landet direkt beim Klinken. „Karte“ umfasst Gebiete und Preise, „Team“ Feed, Rangliste, Erfolge
-und Stufen, „Profil“ die eigenen Listen in zwei Gruppen – **Unterwegs** (Termine, Kunden,
-Tarifvergleich, Tarifrechner, Visitenkarte) und **Ich** (Meine Zahlen, Provisionen, Akademie) –,
-dazu Einstellungen und – je nach Recht – **Verwaltung**: ein einziger Eintrag, dahinter
-(`/verwaltung`) Mitglieder, Visitenkarten, Einladungen, Rechte, Ränge, Ablehnungsgründe,
-Energie & Tarif und Provisionsregeln. Auf
-iPad (ab 744 pt Breite, also auch iPad mini hochkant) und Rechner steht alles in einer
-einklappbaren Seitenleiste – oben das Tagesgeschäft, darunter Karte, Team und **Werkzeuge**
-(Tarifvergleich, Provisionen, Akademie, Verwaltung); beim Klinken bleibt sie im Auto-Modus schmal.
+Die Navigation (fünf Bereiche, siehe oben) ist für alle Rollen gleich; der Vertrieb
+landet beim Öffnen im Arbeitsmodus, die Leitung auf der Übersicht. Die Verwaltung
+(Mitglieder, Visitenkarten, Einladungen, Rechte, Ränge, Ablehnungsgründe, Energie & Tarif,
+Provisionsregeln) steht – je nach Recht – in der Spalte der Einstellungen; `/verwaltung`
+führt zur ersten Seite davon.
 
-Beim Klinken hat der Kopf rechts nur **einen** Knopf (**⋯ Werkzeuge**): Visitenkarte zeigen,
+Im Arbeitsmodus hat der Kopf der Straße neben „Karte“ nur **einen** Knopf (**⋯ Werkzeuge**): Visitenkarte zeigen,
 Tarife vergleichen, Termine. Fällige Termine stehen als Zahl am Knopf. Derselbe Knopf steht
 auch im Mehrfamilienhaus. Alte Adressen
 (`/feed`, `/vergleich`, `/level`, `/auswertung`, `/mehr`, `/einladungen`,
@@ -183,14 +195,15 @@ auch im Mehrfamilienhaus. Alte Adressen
    Abschluss. Darüber **„Nr. filtern“** (statt blättern; fehlt eine Nummer, lässt sie sich
    dort öffnen), **In meiner Nähe** und **Nur offene**. Die gewählte Nummer wird zur grünen
    Plakette, und die Ergebnisleiste nennt darüber dieselbe Tür.
-3. Eines der Ergebnisse tippen. **Die Tür bleibt danach gewählt** – nichts springt von
+3. Eines der Ergebnisse tippen. **Die Tür bleibt danach gewählt** (im Mehrfamilienhaus
+   nicht – dort wählt man die nächste Klingel selbst) – nichts springt von
    selbst weiter, die Zeile zeigt sofort den neuen Stand (auch ohne Netz):
    - **Nicht angetroffen** – sofort gespeichert. Gezählt wird jeder Versuch („3×“), eine
      Grenze gibt es nicht: die Tür bleibt offen, bis jemand angetroffen wird.
    - **Angetroffen – kein Abschluss** – es öffnet sich die Kachel-Auswahl mit den
      Ablehnungsgründen; ein Tap speichert. Optional eine Notiz dazu.
    - **Termin vereinbart** – kurze Abfrage: Vorschläge wie „Morgen 18:00“ oder freie
-     Eingabe, dazu Name und Rufnummer. Ein Termin ohne Uhrzeit verfällt, deshalb fragt die
+     Eingabe; Name, Rufnummer und Notiz sind optional. Ein Termin ohne Uhrzeit verfällt, deshalb fragt die
      App danach.
 4. **Auftrag erfassen** – der große grüne Button merkt den Auftrag vor **und öffnet im selben
    Moment den Tarifrechner des Partners**
@@ -221,12 +234,12 @@ Eine Hausnummer antippen, Ergebnis antippen – mehr braucht eine Tür nicht. Na
 Mehrfamilienhaus** fragt die App nur, wo die Karte mehrere Wohnungen kennt; sonst macht der
 Knopf „MFH“ neben der Adresse aus der Tür ein Mehrfamilienhaus.
 Im Mehrfamilienhaus werden die Klingelschilder angelegt – entweder die Namen vom Brett
-abtippen oder „6 Klingeln ohne Namen“. Danach zählt jede Klingel als eigene Tür.
+zuerst als Anzahl („14 Klingeln“), Namen bei Bedarf. Danach zählt jede Klingel als eigene Tür.
 
 Ein Mehrfamilienhaus **öffnet sich wie ein Ordner**: ein Tipp auf die Zeile, und man ist
 *im* Haus – oben „‹ Bahnhofstraße“ und „Nr. 12“, darunter nur seine Klingeln in der
 Reihenfolge am Brett (Name, Etage, Stand). Die Hausnummern der Straße sind dort bewusst
-weg. Klingel antippen, Ergebnis tippen – die Klingel bleibt gewählt, die nächste wählt
+weg. Klingel antippen, Ergebnis tippen – danach ist keine Klingel gewählt, die nächste wählt
 man selbst. „Bearbeiten“ pflegt Schilder, Haustyp und Sperre; „‹ Bahnhofstraße“ führt
 zurück in die Straße, das Haus dabei im Blick. Ab neun Klingeln gibt es „Name filtern“.
 
@@ -305,40 +318,41 @@ Gründe aus älteren Versionen bekommen beim ersten Start das passende Zeichen.
 
 ## Arbeitsmodus
 
-Für die Schicht draußen gibt es unter **`/arbeit`** einen eigenen Vollbild-Modus –
-ohne Reiter- und Seitenleiste, nur mit dem, was man an der Tür braucht.
+Klinken und Arbeitsmodus sind **eins**: unter **`/arbeit`** liegt der einzige Ort für die
+Tür, als Vollbild ohne Seitenleiste (alte Links auf `/tour` führen samt Straße dorthin).
+Gebaut fürs iPad – hochkant wie quer – und den Mac.
 
-- **Start:** Tagesziele, wer schon draußen ist, ein Knopf „Schicht starten“. Ohne Netz
-  läuft die Schicht trotzdem los und wird bei Empfang gemeldet.
-- **Während der Schicht:** oben die Schichtleiste aus Glas – Uhr (ohne Pausen), Abschlüsse
-  heute mit Ring zum Tagesziel und Platz im Team, rechts die Kollegen im Einsatz und das
-  Menü (Mein Stand, Pause, Schicht beenden). Darunter die Tür genau wie beim Klinken.
-- **iPad (ab 744 px): Karte und Haus.** Hauptfläche ist eine leicht gekippte 3D-Karte des
-  Gebiets (OpenFreeMap; ist Apple Karten eingestellt, nimmt diese Karte trotzdem OpenFreeMap,
-  weil nur sie Gebäude in 3D kann). Jede Tür der Straße steht mit ihrer Hausnummer im Kreis
-  darauf – offen hohl, Nochmal grau, Termin dunkel, Abschluss grün, auch eigene Einträge ohne
-  Netz; andere Straßen als kleine Punkte. Oben links Straße und „x von y offen“ (Tipp wechselt
-  die Straße) und der nächste fällige Termin, unten „Nächste offene Tür“ und „Liste“.
-  Ein Tipp auf die Nummer oder das Gebäude fährt heran und **betritt das Haus**: ein eigener,
-  ruhiger Bildschirm mit „‹ Karte“, Adresse, Stand bzw. den Klingeln und unten den vier
-  Ergebnissen. Zurück steht die Karte am selben Ort, das zuletzt betretene Haus mit Ring.
-  Code: `src/app/(app)/tour/TourMap.tsx`, `MapScreens.tsx`, 3D in `maplibre-engine.ts` (`setTilt`).
-- **Mein Stand:** Türen, Gespräche, Termine, Abschlüsse; Tempo der Schicht (Türen/Std.),
-  Quoten, Tagesziele, Platz bei den Abschlüssen mit „Noch 1 Abschluss und du überholst …“
-  und der Vergleich mit dem eigenen Durchschnittstag.
-- **Team:** „Live“ zeigt, wer draußen ist (oder Pause macht), mit Zahlen und Platz, einen
-  Knopf zum Anfeuern und alle Abschlüsse und Termine des Tages mit „Glückwunsch“ (dasselbe
-  Herz wie im Feed). „Funk“ sind kurze Nachrichten an alle – mit Sätzen zum Antippen
-  („Straße fertig“, „Brauche Unterstützung“ …). Neues erscheint kurz unter der Leiste.
-- **Ende:** Bilanz der Schicht – Dauer, Zahlen, Tempo, Quoten, Platz und ein ehrlicher Satz.
-- Läuft eine Schicht, öffnet die App direkt im Arbeitsmodus. Eine vergessene Schicht
-  endet nach drei Stunden ohne Lebenszeichen beim letzten Abgleich bzw. der letzten Tür.
+- **Oben die Leiste:** „‹ App“ zurück in die App, Abschlüsse heute mit Ring zum Tagesziel
+  (und Platz im Team), rechts „Team“ und „⋯“ (Mein Stand, Pause, Schicht beenden).
+- **Darunter die Straße:** Name (Tipp wählt eine andere Straße aus der Liste), fett
+  „x von y offen“, Versorger und Preis, rechts **Karte** und die Werkzeuge hinter „⋯“.
+  Hauptansicht ist die **Liste** der Türen; die Karte gibt es auf Wunsch und „‹ Liste“
+  führt zurück.
+- **Unten die vier Knöpfe wie gewohnt:** Nicht da, Ohne Abschluss, Termin, Auftrag starten
+  (öffnet den Tarifrechner des Partners wie bisher).
+- **Die Schicht läuft von selbst:** Der erste Eintrag des Tages startet sie (nur wenn er
+  frisch ist, nicht beim Nachreichen alter Einträge ohne Netz). Sie endet mit „Schicht
+  beenden“ oder nach drei Stunden ohne Lebenszeichen.
+- **Einfamilienhaus:** die Tür bleibt nach dem Ergebnis gewählt.
+  **Mehrfamilienhaus:** nach dem Ergebnis ist **keine** Klingel gewählt – die nächste wählt
+  man selbst in der Liste (die Liste scrollt frei, auch nachdem Blätter offen waren).
+  Klingeln legt man über die **Anzahl** an („14“ → „Klingeln anlegen“); Namen sind
+  optional („Lieber Namen eintippen“) und lassen sich später je Klingel nachtragen.
+- **Termin:** nur die Uhrzeit ist Pflicht; Name, Telefon und Notiz stehen aufgeklappt
+  bereit, wenn man sie braucht.
+- **Team:** „Live“ zeigt, wer draußen ist (oder Pause macht), mit Zahlen und Platz, dazu
+  alle Abschlüsse und Termine des Tages. „Funk“ sind kurze Nachrichten an alle – mit
+  Sätzen zum Antippen. Neues erscheint kurz unter der Leiste.
+- **Mein Stand und Bilanz:** Türen, Gespräche, Termine, Abschlüsse; Tempo (Türen/Std.),
+  Quoten, Platz im Team und der Vergleich mit dem eigenen Durchschnittstag. Am Ende der
+  Schicht steht dieselbe Bilanz als Zusammenfassung.
 - Push „Funk im Arbeitsmodus“ (Einstellungen › Mitteilungen): Nachrichten an alle, die
-  gerade eine Schicht haben, und das Anfeuern an die Person.
+  gerade eine Schicht haben.
 
-Einstiege: Übersicht (Knopf oben rechts), Seitenleiste, Klinken › „…“ › Arbeitsmodus,
-oder als Startseite unter Einstellungen › Bereiche › Beim Öffnen. Code:
-`src/app/(arbeit)/`, `src/lib/work.ts`, `src/lib/work-model.ts`, API unter `/api/arbeit`.
+Einstiege: der Mandarine-Knopf „Arbeitsmodus“ oben in der Seitenleiste, Gebiete ›
+Arbeitsmodus, eine Straße im Gebiet, oder als Startseite unter Einstellungen › Bereiche ›
+Beim Öffnen. Code: `src/app/(arbeit)/`, die Tür in `src/app/(app)/tour/`,
+`src/lib/work.ts` (inkl. `autoStartShift`), `src/lib/work-model.ts`, API unter `/api/arbeit`.
 
 ### Preisentwicklung zeigen
 
@@ -881,39 +895,29 @@ Rolle und Zugang bleiben bei der Geschäftsführung.
 
 ## Einstellungen
 
-Unter **Profil › Einstellungen** (`/einstellungen`) richtet sich jeder die App selbst ein –
-gruppiert wie die iOS-Einstellungen, je Bereich eine Seite. Alles wirkt sofort und gilt
-für **dieses Gerät** (localStorage `d2d.prefs`, nur was vom Standard abweicht); nur die
-Push-Anlässe hängen am Konto. „Alle Einstellungen zurücksetzen“ stellt den ersten Start
-wieder her.
+**Einstellungen** ist der fünfte Bereich, unten in der Seitenleiste – alles an einem Ort, als
+Spalte statt Reiter: **Ich** (Profil, Visitenkarte, Einführung), **App** (die Seiten unten)
+und **Verwaltung** (je nach Recht: Mitglieder, Einladungen, Provisionen, Gebiete …). Alles
+wirkt sofort und gilt für **dieses Gerät** (localStorage `d2d.prefs`, nur was vom Standard
+abweicht); nur die Push-Anlässe hängen am Konto.
 
 | Seite | Was sich einstellen lässt |
 | --- | --- |
-| **Darstellung** | Automatisch / Hell / Dunkel, **zehn Akzentfarben** (Grün, Petrol, Blau, Indigo, Violett, Pink, Rot, Orange, Gold, Graphit), Flächen tönen, Textgröße (Standard, Groß, Sehr groß), Glas, Animationen, Kontrast erhöhen, Reiterleiste verkleinern |
-| **Klinken** | Nur offene Türen beim Öffnen, Straßen nach Nähe oder wie im Gebiet, Tagesziel-Ring, Versorger und Preis, Visitenkarte im Kopf, fällige Termine, „Nächste offene Tür“, Entfernung zur Tür, Terminbestätigung anbieten, Standort automatisch oder nur auf Antippen, vorgewähltes Produkt |
-| **Karte** | Karte oder Satellit beim Öffnen, dunkle Karte im Dunkelmodus, Standort im Gebiet mitverfolgen |
-| **Bereiche** | Übersicht, Karte und Team in Reiter- und Seitenleiste, womit die App startet, jeder Abschnitt der Übersicht bzw. von „Meine Zahlen“ |
+| **Allgemein** | Dieses Gerät (Super-Energiesparmodus, für den Start ohne Netz speichern, als App installieren, alles zurücksetzen) und Konto (Passwort ändern) |
+| **Darstellung** | Die Marke zur Ansicht, Textgröße (Standard, Groß, Sehr groß), Glas, Animationen, Kontrast erhöhen |
+| **Arbeitsmodus** | Nur offene Türen beim Öffnen, Straßen nach Nähe oder wie im Gebiet, Tagesziel-Ring, Versorger und Preis, Visitenkarte im Kopf, fällige Termine, „Nächste offene Tür“, Entfernung zur Tür, Terminbestätigung anbieten, Standort automatisch oder nur auf Antippen, vorgewähltes Produkt |
+| **Karte** | Karte oder Satellit beim Öffnen, Standort im Gebiet mitverfolgen |
+| **Bereiche** | Team ein- oder ausblenden, womit die App startet, jeder Abschnitt der Übersicht bzw. von „Meine Zahlen“ |
 | **Ziele & Erfolge** | Tagesziele für Türen, Gespräche und Abschlüsse |
-| **Mitteilungen** | Push auf diesem Gerät, Push je Anlass (Konto), Push-Hinweis im Feed, Vibration (Android), wie lange Meldungen stehen |
-| **Dieses Gerät** | Super-Energiesparmodus, Klinken und Termine für den Start ohne Netz speichern, als App installieren, alles zurücksetzen |
-| **Konto** | Passwort ändern |
+| **Mitteilungen** | Push auf diesem Gerät, Push je Anlass (Konto), Push-Hinweis im Feed, Vibration, wie lange Meldungen stehen |
 
-**Akzentfarben – als wäre die App in dieser Farbe erschienen.** Eine Farbe ist mehr als
-ein Knopf: Hauptaktion, Schrift im Akzent, Kopfkarte, Licht hinter der Anmeldung, Logo,
-Diagramme, Preisstufen der Karte und der Hauch Farbe in Grund, Linien und Glas wechseln
-mit. Abgeleitet wird alles aus dem gestalteten Grün (gleiche Helligkeit in OKLCH, Ton und
-Buntheit der neuen Farbe), danach wird jede Rolle auf ihren Kontrast nachgezogen –
-dieselben Regeln wie fürs Grün (Schrift ≥ 4,5 : 1, Bedienelemente ≥ 3 : 1, weiße Schrift
-auf der Hauptaktion ≥ 4,5 : 1, auf der Kopfkarte ≥ 9 : 1), hell und dunkel. Das Symbol auf
-dem Home-Bildschirm bleibt grün.
+Die App trägt fest die Marke „offene Tür“ (Schwarz, Königsblau, Mandarine) und ist nur hell –
+Akzentfarben, Dunkelmodus und Handy-Reiterleiste gibt es nicht mehr. Was man sieht, steht als
+Merkmal am `<html>` (`data-brand`, `data-theme`, `data-text`, `data-hide` …) und wird **vor dem
+ersten Bild** gesetzt (`PREFS_SCRIPT`). Ausgeblendete Bereiche bleiben über die Einstellungen
+erreichbar; gezählt wird weiter alles.
 
-Was man sieht, steht als Merkmal am `<html>` (`data-accent`, `data-theme`, `data-text`,
-`data-hide` …) und wird **vor dem ersten Bild** gesetzt (`PREFS_SCRIPT`) – nichts blitzt
-grün oder hell auf, auch nicht in gespeicherten Seiten ohne Netz. Ausgeblendete Bereiche
-bleiben im Profil erreichbar; gezählt wird weiter alles.
-
-Umsetzung: `src/lib/preferences.ts` (Speicher, Merkmale, Skript), `src/lib/theme-palette.ts`
-(Farben) → `npm run themes` schreibt `src/app/themes.css`; Seiten unter
+Umsetzung: `src/lib/preferences.ts` (Speicher, Merkmale, Skript); Seiten unter
 `src/app/(app)/einstellungen/`. Tests: `scripts/tests/preferences.test.ts`,
 `themes.test.ts`, `push-kinds.test.ts`.
 
@@ -1287,8 +1291,9 @@ prüft `npm run energy:check` jede Zeile (plausible Preise, Quelle, Prüfdatum).
 Das Gestaltungssystem ist in **`docs/DESIGN.md`** beschrieben – Tokens, gemessene
 Kontraste (hell und dunkel), Glas-Material, Schrift, Radien, Bewegung, Bausteine.
 
-- **Markenfarben** stehen in `src/app/brand.css`: genau ein Akzent (Energie-Grün,
-  `--accent` für Flächen, `--accent-ink` für Schrift), zwei Signale (`--danger`,
+- **Markenfarben** stehen in `src/app/brand.css` und im Block `:root[data-brand="neu"]` in
+  `src/app/themes.css`: Königsblau als Akzent (`--accent`, `--accent-ink`), Mandarine als
+  Hauptaktion und Abschluss (`--primary`, `--result*`), Schwarz für Schrift, zwei Signale (`--danger`,
   `--warn`), die Datenfarben für Diagramme (`--chart-*`), Teilgebiete (`--plot-1…6`)
   und Preisstufen (`--price-0…4`).
 - **Neutrales und Material** (Flächen, Schrift, Glas, Radien, Schriftstufen) steht in
@@ -1301,8 +1306,8 @@ Kontraste (hell und dunkel), Glas-Material, Schrift, Radien, Bewegung, Bausteine
   `favicon-32.png` und das einfarbige Benachrichtigungs-Symbol `badge-96.png` neu. Danach
   in `public/sw.js` die `VERSION` erhöhen.
 
-- **Akzentfarben** zum Auswählen (Einstellungen › Darstellung) entstehen aus dem Grün in
-  `src/lib/theme-palette.ts`. Nach einer Änderung dort oder an den grünen Werten
+- **Akzentfarben** sind nicht mehr wählbar; `src/lib/theme-palette.ts` leitet aber weiter
+  die Werte der Marke ab. Nach einer Änderung dort oder an den grünen Werten
   `npm run themes` – das schreibt `src/app/themes.css`; ein Test prüft, dass die Datei
   zum Code passt, und hält jede Farbe auf denselben Kontrasten wie das Grün.
 
