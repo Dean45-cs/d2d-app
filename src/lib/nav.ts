@@ -28,6 +28,7 @@ export type IconName =
   | "cog"
   | "euro"
   | "calculator"
+  | "external"
   | "qr"
   | "academy"
   | "play"
@@ -43,7 +44,12 @@ export interface NavItem {
   area?: AreaId;
   /** Gruppe in der Spalte der Einstellungen ("Ich", "App", "Verwaltung"). */
   group?: string;
+  /** Fremde Seite (Tarifrechner des Partners) - oeffnet in einem neuen Fenster. */
+  external?: boolean;
 }
+
+/** Tarifrechner des Partners - dort wird der Auftrag aufgenommen und unterschrieben. */
+export const TARIFRECHNER_URL = process.env.NEXT_PUBLIC_TARIFRECHNER_URL ?? "https://stromundgasportal.de/eingabe/";
 
 export type AreaKey = "heute" | "gebiete" | "kunden" | "team" | "einstellungen";
 
@@ -103,6 +109,7 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
   /* ------------------------------ Kunden ------------------------------- */
   const kunden: NavItem[] = rights["customers.manage"] ? [{ href: "/kunden", label: "Kunden", icon: "contacts" }] : [];
   const vergleich: NavItem = { href: "/tarifvergleich", label: "Tarifvergleich", icon: "calculator" };
+  const rechner: NavItem = { href: TARIFRECHNER_URL, label: "Tarifrechner", icon: "external", external: true };
   const preise: NavItem = { href: "/karte", label: "Energiepreise", icon: "bolt" };
 
   /* ------------------------------- Team -------------------------------- */
@@ -171,7 +178,7 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
       label: "Kunden",
       icon: "contacts",
       href: kunden[0]?.href ?? vergleich.href,
-      items: [...kunden, vergleich, preise],
+      items: [...kunden, vergleich, preise, rechner],
       layout: "tabs",
     },
     {

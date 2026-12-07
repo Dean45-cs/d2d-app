@@ -26,6 +26,7 @@ import {
   IconUserPlus,
   IconUsers,
   IconUsersFill,
+  IconExternal,
 } from "./icons";
 import type { IconName } from "@/lib/nav";
 
@@ -53,6 +54,7 @@ export const NAV_ICONS: Record<IconName, { line: IconComponent; fill: IconCompon
   cog: { line: IconCog, fill: IconCog },
   euro: { line: IconEuro, fill: IconEuro },
   calculator: { line: IconCalculator, fill: IconCalculator },
+  external: { line: IconExternal, fill: IconExternal },
   qr: { line: IconQr, fill: IconQr },
   academy: { line: IconGraduation, fill: IconGraduation },
   trash: { line: IconTrash, fill: IconTrash },

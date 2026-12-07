@@ -1,6 +1,6 @@
 "use client";
 
-import { IconLayers, IconMoon, IconNavigate } from "@/components/icons";
+import { IconLayers, IconNavigate } from "@/components/icons";
 import { usePowerSaving } from "@/components/PowerSave";
 import { ListLabel, PageHeader } from "@/components/ui";
 import { ChoiceRows, PrefSwitch, SettingIcon, useStoredChoice } from "@/components/settings/controls";
@@ -32,16 +32,6 @@ export function MapSettings() {
       <p className="list-footer">
         {saving ? "Im Super-Energiesparmodus immer „Karte“ – Luftbilder sind die schwersten Kacheln." : "Der Ebenen-Knopf auf der Karte wechselt jederzeit."}
       </p>
-
-      <ListLabel>Darstellung</ListLabel>
-      <ul className="list list-icons">
-        <PrefSwitch
-          name="mapDark"
-          title="Dunkle Karte"
-          subtitle="Im Dunkelmodus auch die Karte dunkel – aus: immer hell, besser bei Sonne"
-          icon={<SettingIcon tone="indigo"><IconMoon /></SettingIcon>}
-        />
-      </ul>
 
       <ListLabel>Standort</ListLabel>
       <ul className="list list-icons">

@@ -198,6 +198,14 @@ export function AreaFrame({ areas, children }: { areas: Area[]; children: ReactN
 function AreaTab({ item, active }: { item: NavItem; active: boolean }) {
   const icons = NAV_ICONS[item.icon];
   const Icon = active ? icons.fill : icons.line;
+  if (item.external) {
+    return (
+      <a href={item.href} target="_blank" rel="noopener noreferrer" className="areabar-tab">
+        <Icon className="h-[18px] w-[18px] shrink-0" />
+        {item.label}
+      </a>
+    );
+  }
   return (
     <Link
       href={item.href}

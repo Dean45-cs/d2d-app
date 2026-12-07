@@ -101,7 +101,7 @@ richtet sich nach Rolle und Rechten:
 | --- | --- |
 | **Heute** | Übersicht (Leitung: Meine Zahlen), Termine |
 | **Gebiete** | Gebiete mit Karte, Arbeitsmodus |
-| **Kunden** | Kundenliste, Tarifvergleich, Energiepreise |
+| **Kunden** | Kundenliste, Tarifvergleich, Energiepreise, Tarifrechner (öffnet das Portal) |
 | **Team** | Feed, Rangliste, Erfolge, Karriere, Provisionen, Akademie |
 | **Einstellungen** | Ich, App, Verwaltung – als Spalte |
 
