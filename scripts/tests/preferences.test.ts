@@ -185,6 +185,16 @@ test("Hell/Dunkel faerbt die Statusleiste mit - und der Energiesparmodus geht vo
   assert.equal(head.children.length, 2);
 });
 
+test("die neue Marke steht als data-brand neben der Akzentfarbe - und geht ihr vor (themes.css)", () => {
+  setPrefs({ accent: "rot", brandBeta: true });
+  assert.equal(dataset.brand, "neu");
+  assert.equal(dataset.accent, "rot", "die Akzentfarbe bleibt gespeichert - aus der Beta zurueck ist sie wieder da");
+  assert.deepEqual(JSON.parse(storage.getItem(PREFS_KEY)!), { accent: "rot", brandBeta: true });
+  setPrefs({ brandBeta: false });
+  assert.equal(dataset.brand, undefined);
+  assert.equal(sanitizePrefs({ brandBeta: "ja" }).brandBeta, false);
+});
+
 test("Ausblenden landet als Woerter in data-hide", () => {
   setPrefs({ hiddenAreas: ["team", "start"], hiddenStart: ["radar", "contacts"], tourProvider: false, tourGoalRing: false });
   assert.equal(dataset.hide, "area-start area-team start-radar start-contacts tour-provider tour-ring");
@@ -205,6 +215,8 @@ const CASES: Array<Partial<Preferences>> = [
   { theme: "light", tint: false, textSize: "l" },
   { glass: false, motion: false, contrast: true, accent: "graphit", mapDark: false },
   { hiddenAreas: ["map", "team"], hiddenStart: ["hero", "team"], tourCard: false, tourProvider: false, tourGoalRing: false },
+  { brandBeta: true },
+  { brandBeta: true, accent: "pink", tint: false, theme: "light" },
 ];
 
 for (const prefs of CASES) {

@@ -55,7 +55,7 @@ const DOOR_LOOK: Record<string, { fill: string; text: string; stroke: string; wi
   open: { fill: "var(--surface)", text: "var(--ink)", stroke: "var(--ink)", width: 2.5 },
   retry: { fill: "#8e8e93", text: "#ffffff", stroke: "#ffffff", width: 2 },
   appointment: { fill: "var(--ink)", text: "var(--surface)", stroke: "var(--surface)", width: 2 },
-  sale: { fill: "var(--accent)", text: "#ffffff", stroke: "#ffffff", width: 2 },
+  sale: { fill: "var(--result)", text: "var(--result-label)", stroke: "#ffffff", width: 2 },
   done: { fill: "#aeaeb2", text: "#ffffff", stroke: "#ffffff", width: 1.5, scale: 0.8 },
   blocked: { fill: "var(--danger)", text: "#ffffff", stroke: "#ffffff", width: 1.5, scale: 0.8 },
 };

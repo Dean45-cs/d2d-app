@@ -279,7 +279,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
     { key: "todo", label: "Offen", swatch: "bg-surface ring-2 ring-inset ring-[var(--ink)]" },
     { key: "retry", label: "Nochmal", swatch: "bg-[#8e8e93]" },
     { key: "appointment", label: "Termine", swatch: "bg-ink" },
-    { key: "sale", label: "Abschlüsse", swatch: "bg-accent" },
+    { key: "sale", label: "Abschlüsse", swatch: "bg-[var(--result)]" },
     { key: "finished", label: "Erledigt", swatch: "bg-[#aeaeb2] scale-75" },
     { key: "all", label: "Alle" },
   ];

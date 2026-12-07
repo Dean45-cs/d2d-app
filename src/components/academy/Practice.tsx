@@ -141,7 +141,7 @@ export function PracticeBlocks({ practice }: { practice: Practice }) {
               {steps.slice(0, placed).map((step, index) => (
                 <li key={step.name} className="flex gap-3 rounded-xl bg-accent-tint p-3">
                   <span
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-footnote font-semibold text-white"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--primary)] text-footnote font-semibold text-[var(--on-primary)]"
                     aria-hidden="true"
                   >
                     {index + 1}
@@ -192,7 +192,7 @@ export function PracticeBlocks({ practice }: { practice: Practice }) {
                   {steps.map((step, index) => (
                     <span
                       key={step.name}
-                      className="grid place-items-center bg-[var(--primary)] text-footnote font-semibold text-white"
+                      className="grid place-items-center bg-[var(--primary)] text-footnote font-semibold text-[var(--on-primary)]"
                       style={{ flexGrow: step.seconds, opacity: 0.55 + (0.45 * (index + 1)) / steps.length }}
                     >
                       {index + 1}
