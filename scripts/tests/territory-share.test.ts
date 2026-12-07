@@ -20,6 +20,8 @@ import {
   type ShareSummary,
 } from "../../src/lib/territory-share";
 import { publicShare, shareTerritory } from "../../src/lib/territory-share-queries";
+import { mapsAppFor, navigationUrl } from "../../src/lib/map";
+import { returnPath } from "../../src/lib/return-path";
 import type { User } from "../../src/lib/types";
 
 const dir = mkdtempSync(path.join(tmpdir(), "d2d-share-"));
@@ -244,6 +246,21 @@ test("one link per territory: stable, renewable, gone with the territory, no tea
     ],
   );
   assert.deepEqual(page.parts[0].startPoint, [50.95 + 0.0001, 6.95], "erste offene Tuer der Startstrasse");
+  // Hausnummern fuer das Handy: offen oder erledigt, mit Punkt fuer Karte und Route.
+  const houses = page.parts[0].streetList[0].houses;
+  assert.deepEqual(
+    houses.map((house) => [house.number, house.open]),
+    [
+      ["1", false],
+      ["2", true],
+      ["3", true],
+      ["4", true],
+    ],
+  );
+  assert.deepEqual(houses[1].point, [50.95 + 0.0001, 6.95]);
+  assert.deepEqual(page.parts[0].streetList[0].point, [50.95 + 0.0001, 6.95], "Route je Strasse: erste offene Tuer");
+  // Was an der Tuer war, bleibt in der App - nur "erledigt".
+  assert.ok(!JSON.stringify(page).includes("MET_NO_SALE"));
   // Die oeffentliche Seite kennt weder Notiz noch vollen Namen.
   assert.ok(!JSON.stringify(page).includes("Hausmeister"));
   assert.ok(!JSON.stringify(page).includes("Müller"));
@@ -329,4 +346,38 @@ test("a split territory is shared once for all parts", () => {
   mergeTerritories(person(f.boss), ids[0], [ids[1]]);
   assert.equal(publicShare(fromFirst.token), null);
   assert.ok(publicShare(single.token), "der Link des verbliebenen Gebiets gilt weiter");
+});
+
+/* --------------------------------- Handy --------------------------------- */
+
+test("navigation opens the phone's own maps app", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/2.24";
+  const android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+  assert.equal(mapsAppFor(iphone), "apple");
+  assert.equal(mapsAppFor(android), "google");
+  assert.equal(mapsAppFor(""), "google");
+  assert.equal(navigationUrl(50.95, 6.95, "apple"), "https://maps.apple.com/?daddr=50.95,6.95");
+  assert.equal(navigationUrl(50.95, 6.95, "google"), "https://www.google.com/maps/dir/?api=1&destination=50.95,6.95");
+});
+
+test("after login from a shared territory only pages of this app are followed", () => {
+  assert.equal(returnPath("/gebiete/12"), "/gebiete/12");
+  assert.equal(returnPath("/gebiete/12?teil=3"), "/gebiete/12?teil=3");
+  for (const bad of [
+    undefined,
+    ["/gebiete/1", "/gebiete/2"],
+    "",
+    "gebiete/12",
+    "//boese.de",
+    "/\\boese.de",
+    "https://boese.de",
+    "/gebiete/../api/users",
+    "/%2F%2Fboese.de",
+    "/login",
+    "/login?weiter=/start",
+    "/api/territories/1/share",
+    "/gebiete/12 javascript:alert(1)",
+  ]) {
+    assert.equal(returnPath(bad), null, String(bad));
+  }
 });

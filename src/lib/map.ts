@@ -63,3 +63,21 @@ export function routeUrl(lat: number, lng: number, mode?: "walk" | "drive"): str
   const flag = mode === "walk" ? "&dirflg=w" : mode === "drive" ? "&dirflg=d" : "";
   return `https://maps.apple.com/?daddr=${lat},${lng}${flag}`;
 }
+
+/** Welche Karten-App ein Routen-Link oeffnen soll. */
+export type MapsApp = "apple" | "google";
+
+/**
+ * Karten-App zum Geraet: iPhone, iPad und Mac nehmen Apple Karten, alles
+ * andere (Android) Google Maps - dort oeffnet der Link direkt die App.
+ */
+export function mapsAppFor(userAgent: string): MapsApp {
+  return /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(userAgent) ? "apple" : "google";
+}
+
+/** Navigation zu einem Punkt in der Karten-App des Geraets. */
+export function navigationUrl(lat: number, lng: number, app: MapsApp): string {
+  return app === "apple"
+    ? routeUrl(lat, lng)
+    : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}

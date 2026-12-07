@@ -77,6 +77,8 @@ export async function createMapLibreEngine(
   dark: boolean,
   /** Super-Energiesparmodus (src/lib/power.ts) */
   saving = false,
+  /** Karte in einer Seite, die rollt: verschoben wird mit zwei Fingern (am Rechner Strg + Mausrad). */
+  cooperative = false,
 ): Promise<MapEngine> {
   /** Leer = der eigene Stil der App. */
   const styleFor = (isDark: boolean): string | StyleSpecification =>
@@ -104,6 +106,12 @@ export async function createMapLibreEngine(
     pixelRatio,
     fadeDuration: saving ? 0 : 300,
     refreshExpiredTiles: !saving,
+    cooperativeGestures: cooperative,
+    locale: {
+      "CooperativeGesturesHandler.WindowsHelpText": "Strg + Mausrad zum Zoomen",
+      "CooperativeGesturesHandler.MacHelpText": "⌘ + Mausrad zum Zoomen",
+      "CooperativeGesturesHandler.MobileHelpText": "Mit zwei Fingern verschieben",
+    },
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();

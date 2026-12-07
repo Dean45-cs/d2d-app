@@ -43,6 +43,11 @@ interface Props {
   onEngine: (engine: MapEngine | null) => void;
   /** Zeigt einen Knopf, der alles wieder ins Bild holt. */
   onFit?: () => void;
+  /**
+   * Karte mitten in einer Seite, die rollt (Handy): verschoben wird mit zwei
+   * Fingern, ein Finger rollt die Seite weiter. Nicht fuer Apple Karten.
+   */
+  cooperative?: boolean;
   /** Zoom- und Ebenen-Knoepfe (Standard: an) */
   controls?: boolean;
   /** Eigene Bedienelemente, die ueber der Karte liegen */
@@ -104,6 +109,7 @@ export function MapView({
   autoLocate = false,
   onLocation,
   tilt = 0,
+  cooperative = false,
 }: Props) {
   const config = useMapConfig();
   const saving = usePowerSaving();
@@ -156,7 +162,7 @@ export function MapView({
         } else if (provider === "openfreemap") {
           const ml = await loadMapLibre();
           if (cancelled) return;
-          created = await createMapLibreEngine(ml, element, startRef.current, config.styles, isDark(), savingNow);
+          created = await createMapLibreEngine(ml, element, startRef.current, config.styles, isDark(), savingNow, cooperative);
           if (cancelled) {
             created.destroy();
             return;
@@ -164,7 +170,7 @@ export function MapView({
         } else {
           const L = await loadLeaflet();
           if (cancelled) return;
-          created = createLeafletEngine(L, element, startRef.current, config.tileUrl, savingNow);
+          created = createLeafletEngine(L, element, startRef.current, config.tileUrl, savingNow, cooperative);
         }
       } catch (error) {
         console.error("[karte]", error);

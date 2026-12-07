@@ -7,7 +7,8 @@ import { InlineError } from "@/components/ui";
 import { fetchWithTimeout } from "@/lib/offline-queue";
 import { clearOfflinePages } from "@/lib/offline-pages";
 
-export function LoginForm() {
+/** `next`: Seite nach der Anmeldung (schon geprueft, src/lib/return-path.ts) - sonst die Startseite der Rolle. */
+export function LoginForm({ next = null }: { next?: string | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,7 +42,7 @@ export function LoginForm() {
         return;
       }
       // Bis die naechste Seite steht, bleibt der Knopf im Ladezustand.
-      router.push(data.redirect);
+      router.push(next ?? data.redirect);
       router.refresh();
     } catch {
       setError("Keine Verbindung. Bitte Empfang prüfen.");
