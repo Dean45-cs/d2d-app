@@ -5,14 +5,13 @@ import { MapConfigProvider } from "@/components/map/MapConfig";
 import { MapView } from "@/components/map/MapView";
 import { badgeMarker, labelMarker } from "@/components/map/markers";
 import type { MapEngine } from "@/components/map/types";
-import { cssColor, doorStyle, plotColor } from "@/components/map-colors";
+import { cssColor, plotColor } from "@/components/map-colors";
 import type { LatLng } from "@/lib/geo/area";
 import { labelPoint, shapePoints, type Shape } from "@/lib/geo/shape";
-import { navigationUrl, type MapConfig, type MapsApp } from "@/lib/map";
+import type { MapConfig } from "@/lib/map";
 
 export interface ShareMapHouse {
   point: LatLng;
-  open: boolean;
   /** "Bahnhofstraße 5" */
   title: string;
 }
@@ -30,8 +29,8 @@ export interface ShareMapPart {
 const MAX_DOTS = 4000;
 
 /**
- * Die Flaeche(n) des geteilten Gebiets mit jedem Haus: offen hohl, erledigt
- * klein und blass - wie auf der Arbeitskarte der App. Aufgeteilt hat jeder
+ * Die Flaeche(n) des geteilten Gebiets mit jedem Haus als Punkt - eine
+ * Vorschau, was auf einen zukommt. Aufgeteilt hat jeder
  * Teil seine Farbe und Nummer; ist einer gewaehlt, stehen die anderen nur
  * noch blass daneben und die Karte zeigt ihn gross.
  */
@@ -41,7 +40,6 @@ export function ShareMap({
   group,
   start,
   config,
-  mapsApp,
   cooperative,
   className,
   onSelect,
@@ -54,7 +52,6 @@ export function ShareMap({
   /** Wo es losgeht - als Schild auf der Karte. */
   start: LatLng | null;
   config: MapConfig;
-  mapsApp: MapsApp;
   /** In der rollenden Seite: verschieben mit zwei Fingern. Im Vollbild: mit einem. */
   cooperative: boolean;
   className: string;
@@ -68,7 +65,6 @@ export function ShareMap({
         focus={focus}
         group={group}
         start={start}
-        mapsApp={mapsApp}
         cooperative={cooperative}
         className={className}
         onSelect={onSelect}
@@ -84,7 +80,6 @@ function Drawing({
   focus,
   group,
   start,
-  mapsApp,
   cooperative,
   className,
   onSelect,
@@ -107,7 +102,6 @@ function Drawing({
     const dots = engine.layer();
     const marks = engine.layer();
     const accent = cssColor("--accent", "#105bff");
-    const done = doorStyle("done");
     let drawn = 0;
 
     for (const part of parts) {
@@ -139,17 +133,13 @@ function Drawing({
       if (!inFocus) continue;
       for (const house of part.houses) {
         if (drawn++ >= MAX_DOTS) break;
-        const style = house.open
-          ? { color: cssColor("--surface", "#ffffff"), ringColor: color, ringWidth: 2.5, radius: 6 }
-          : done;
         dots.dot(house.point, {
-          ...style,
+          color: cssColor("--surface", "#ffffff"),
+          ringColor: color,
+          ringWidth: 2,
+          radius: 5,
           ring: true,
           title: house.title,
-          subtitle: house.open ? "offen" : "erledigt",
-          actions: house.open
-            ? [{ label: "Route", href: navigationUrl(house.point[0], house.point[1], mapsApp), external: true, primary: true }]
-            : undefined,
         });
       }
     }
@@ -164,7 +154,7 @@ function Drawing({
       dots.clear();
       marks.clear();
     };
-  }, [engine, parts, focus, group, start, mapsApp, fitPoints]);
+  }, [engine, parts, focus, group, start, fitPoints]);
 
   return (
     <MapView

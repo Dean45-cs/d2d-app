@@ -2,21 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { Avatar, EmptyState, ProgressRing } from "@/components/ui";
-import { IconCheck, IconChevronDown, IconChevronRight, IconDoor, IconMap, IconNavigate, IconX } from "@/components/icons";
+import { Avatar, EmptyState } from "@/components/ui";
+import { IconChevronDown, IconChevronRight, IconHome, IconMap, IconNavigate, IconX } from "@/components/icons";
 import { plotColor } from "@/components/map-colors";
-import type { LatLng } from "@/lib/geo/area";
 import { navigationUrl, type MapConfig, type MapsApp } from "@/lib/map";
-import { dueLabel, openLabel } from "@/lib/territory-share";
+import { dueLabel } from "@/lib/territory-share";
 import type { PublicShare, PublicSharePart, PublicShareStreet } from "@/lib/territory-share-queries";
 import { ShareMap, type ShareMapPart } from "./ShareMap";
 
-const STATUS_LABEL: Record<string, string> = {
-  OPEN: "Offen",
-  ACTIVE: "In Arbeit",
-  PAUSED: "Pausiert",
-  DONE: "Fertig",
-};
+/** "3 Straßen · 50 Häuser" - wie gross das Gebiet ist. */
+function sizeLabel(part: PublicSharePart): string {
+  const unit = part.unit === "houses" ? (part.total === 1 ? "Haus" : "Häuser") : part.total === 1 ? "Tür" : "Türen";
+  return [
+    part.streets === 1 ? "1 Straße" : `${part.streets} Straßen`,
+    part.total > 0 ? `${part.total.toLocaleString("de-DE")} ${unit}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** Merkt sich je Link, welchen Teil man zuletzt gewaehlt hat - meist den eigenen. */
 const storageKey = (token: string) => `d2d.share.${token}`;
@@ -88,7 +91,7 @@ export function ShareView({
         area: part.area,
         houses: part.streetList.flatMap((street) =>
           street.houses.flatMap((house) =>
-            house.point ? [{ point: house.point, open: house.open, title: `${street.name} ${house.number}` }] : [],
+            house.point ? [{ point: house.point, title: `${street.name} ${house.number}` }] : [],
           ),
         ),
       })),
@@ -112,7 +115,6 @@ export function ShareView({
       group={group}
       start={start}
       config={config}
-      mapsApp={mapsApp}
       cooperative={cooperative}
       className={className}
       onSelect={group ? choose : undefined}
@@ -167,16 +169,12 @@ export function ShareView({
           <div className="share-map relative h-[46svh] max-h-[560px] min-h-64 overflow-hidden sm:rounded-xl">
             {!full && map(true, "h-full w-full")}
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 px-4 text-caption-2 text-muted">
-            <span className="share-legend share-legend-open" aria-hidden="true" /> offen
-            <span className="share-legend share-legend-done ml-2" aria-hidden="true" /> erledigt
-          </p>
         </div>
       )}
 
       <div className="mx-auto w-full max-w-xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
         {current ? (
-          <PartDetail part={current} index={share.parts.indexOf(current)} group={group} mapsApp={mapsApp} />
+          <PartDetail part={current} index={share.parts.indexOf(current)} group={group} />
         ) : (
           <section className="mt-5" aria-label="Alle Teile">
             <p className="list-label">Tippe auf deinen Teil</p>
@@ -190,9 +188,8 @@ export function ShareView({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-semibold">{part.person || "Noch nicht zugeteilt"}</span>
                       <span className="block truncate text-footnote text-muted">
-                        {[part.title, openLabel(part) || null].filter(Boolean).join(" · ")}
+                        {[part.title, sizeLabel(part)].filter(Boolean).join(" · ")}
                       </span>
-                      <Meter part={part} />
                     </span>
                     <IconChevronRight className="cell-chevron" />
                   </button>
@@ -203,8 +200,8 @@ export function ShareView({
         )}
 
         <p className="list-footer mt-6">
-          Diese Seite kommt direkt aus der App von {share.teamName || "deinem Team"} und zeigt den Stand beim Öffnen –
-          ohne Anmeldung. Besuche, Kunden und Termine stehen nur in der App.
+          Vorschau aus der App von {share.teamName || "deinem Team"}: So sieht das Gebiet aus, das auf dich zukommt.
+          Gearbeitet wird in der App.
         </p>
       </div>
 
@@ -231,34 +228,8 @@ export function ShareView({
   );
 }
 
-/** Wie weit der Teil ist - als Balken, auf dem Handy besser lesbar als ein Ring. */
-function Meter({ part }: { part: PublicSharePart }) {
-  if (part.total <= 0) return null;
-  const done = part.total - part.open;
-  return (
-    <span
-      className="share-meter mt-1.5"
-      role="img"
-      aria-label={`${done} von ${part.total} erledigt`}
-    >
-      <span style={{ width: `${Math.round((done / part.total) * 100)}%` }} />
-    </span>
-  );
-}
-
-/** Ein Gebiet bzw. ein gewaehlter Teil: wer, wie weit, die Strassen. */
-function PartDetail({
-  part,
-  index,
-  group,
-  mapsApp,
-}: {
-  part: PublicSharePart;
-  index: number;
-  group: boolean;
-  mapsApp: MapsApp;
-}) {
-  const openStreets = part.streetList.filter((street) => !street.done).length;
+/** Ein Gebiet bzw. ein gewaehlter Teil: wer, bis wann, wie gross, wo es losgeht, die Strassen. */
+function PartDetail({ part, index, group }: { part: PublicSharePart; index: number; group: boolean }) {
   return (
     <>
       <section className="surface mt-5 p-4">
@@ -273,34 +244,33 @@ function PartDetail({
           <div className="min-w-0 flex-1">
             <p className="truncate text-headline">{part.person || "Noch nicht zugeteilt"}</p>
             <p className="truncate text-footnote text-muted">
-              {[group ? part.title : null, STATUS_LABEL[part.status] ?? part.status, part.dueDate ? `bis ${dueLabel(part.dueDate)}` : null]
+              {[group ? part.title : null, part.dueDate ? `bis ${dueLabel(part.dueDate)}` : null]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(" · ") || "Gebiet"}
             </p>
           </div>
         </div>
-        {part.total > 0 && (
-          <div className="mt-4">
-            <p className="text-subhead">
-              {part.open > 0 ? (
-                <>
-                  <span className="kpi text-title-3">{part.open.toLocaleString("de-DE")}</span>{" "}
-                  {part.unit === "houses" ? (part.open === 1 ? "Haus" : "Häuser") : part.open === 1 ? "Tür" : "Türen"} offen
-                  <span className="text-muted"> von {part.total.toLocaleString("de-DE")}</span>
-                </>
-              ) : (
-                "Alles erledigt"
-              )}
-            </p>
-            <Meter part={part} />
+        <dl className="share-facts mt-4">
+          <div>
+            <dt>Straßen</dt>
+            <dd className="kpi">{part.streets.toLocaleString("de-DE")}</dd>
           </div>
-        )}
+          {part.total > 0 && (
+            <div>
+              <dt>{part.unit === "houses" ? "Häuser" : "Türen"}</dt>
+              <dd className="kpi">{part.total.toLocaleString("de-DE")}</dd>
+            </div>
+          )}
+          {part.start && (
+            <div className="min-w-0">
+              <dt>Start</dt>
+              <dd className="truncate">{part.start}</dd>
+            </div>
+          )}
+        </dl>
       </section>
 
-      <p className="list-label mt-6">
-        {part.streets === 1 ? "1 Straße" : `${part.streets} Straßen`}
-        {openStreets > 0 && openStreets < part.streetList.length ? ` · ${openStreets} offen` : ""}
-      </p>
+      <p className="list-label mt-6">{part.streets === 1 ? "1 Straße" : `${part.streets} Straßen`}</p>
       {part.streetList.length === 0 ? (
         <div className="surface">
           <EmptyState title="Noch keine Straßen" />
@@ -309,86 +279,45 @@ function PartDetail({
         <ul className="list list-icons">
           {part.streetList.map((street, position) => (
             <li key={`${street.name}-${position}`}>
-              <StreetRow street={street} mapsApp={mapsApp} />
+              <StreetRow street={street} />
             </li>
           ))}
         </ul>
       )}
-
-      <ul className="list list-icons mt-4">
-        <li>
-          <a href={`/login?weiter=${encodeURIComponent(`/gebiete/${part.id}`)}`} className="cell cell-tap">
-            <span className="glyph glyph-round">
-              <IconDoor className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-body">Türen erfassen in der App</span>
-              <span className="block truncate text-footnote text-muted">Nur für das Team – mit Anmeldung</span>
-            </span>
-            <IconChevronRight className="cell-chevron" />
-          </a>
-        </li>
-      </ul>
     </>
   );
 }
 
-/**
- * Eine Strasse: Tippen klappt die Hausnummern auf (offen hervorgehoben),
- * der Pfeil rechts fuehrt zur ersten offenen Tuer. Ohne JavaScript klappt
- * es auch - <details> kann das selbst.
- */
-function StreetRow({ street, mapsApp }: { street: PublicShareStreet; mapsApp: MapsApp }) {
-  const target: LatLng | null = street.done ? null : street.point;
+/** Eine Strasse: Tippen klappt die Hausnummern auf - ohne JavaScript ueber <details>. */
+function StreetRow({ street }: { street: PublicShareStreet }) {
+  const count = street.houses.length || street.total;
   const detail = [
     street.numbers ? `Nr. ${street.numbers}` : null,
-    street.done ? "fertig" : street.total > 0 ? `${street.open} von ${street.total} offen` : null,
+    count > 0 ? (count === 1 ? "1 Haus" : `${count} Häuser`) : null,
   ]
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="flex items-stretch">
-      <details className="share-street min-w-0 flex-1">
-        <summary className="cell cell-tap min-h-14">
-          {street.done ? (
-            <span className="glyph glyph-round">
-              <IconCheck className="h-4 w-4" />
-            </span>
-          ) : (
-            <ProgressRing value={street.total - street.open} max={Math.max(street.total, 1)} size={32} stroke={4} />
-          )}
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-body">{street.name}</span>
-            {detail && <span className="block truncate text-footnote text-muted">{detail}</span>}
-          </span>
-          {street.houses.length > 0 && <IconChevronDown className="share-street-chevron h-4 w-4 shrink-0 text-muted" />}
-        </summary>
-        {street.houses.length > 0 && (
-          <ul className="share-houses" aria-label={`Hausnummern ${street.name}`}>
-            {street.houses.map((house, position) => (
-              <li
-                key={`${house.number}-${position}`}
-                className="share-house"
-                data-open={house.open || undefined}
-                aria-label={`${house.number} ${house.open ? "offen" : "erledigt"}`}
-              >
-                {house.number}
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
-      {target && (
-        <a
-          href={navigationUrl(target[0], target[1], mapsApp)}
-          target="_blank"
-          rel="noreferrer"
-          className="share-route"
-          aria-label={`Route zur ${street.name}`}
-        >
-          <IconNavigate className="h-5 w-5" />
-        </a>
+    <details className="share-street">
+      <summary className="cell cell-tap min-h-14">
+        <span className="glyph glyph-round">
+          <IconHome className="h-4 w-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body">{street.name}</span>
+          {detail && <span className="block truncate text-footnote text-muted">{detail}</span>}
+        </span>
+        {street.houses.length > 0 && <IconChevronDown className="share-street-chevron h-4 w-4 shrink-0 text-muted" />}
+      </summary>
+      {street.houses.length > 0 && (
+        <ul className="share-houses" aria-label={`Hausnummern ${street.name}`}>
+          {street.houses.map((house, position) => (
+            <li key={`${house.number}-${position}`} className="share-house">
+              {house.number}
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </details>
   );
 }

@@ -3818,37 +3818,18 @@
     font-size: var(--text-headline);
   }
 
-  /* Wie weit: duenner Balken, erledigt in der Akzentfarbe. */
-  .share-meter {
-    display: block;
-    height: 6px;
-    overflow: hidden;
-    border-radius: var(--radius-full);
-    background: var(--fill-strong);
+  /* Eckdaten des Gebiets: Strassen, Haeuser, Start - nebeneinander. */
+  .share-facts {
+    display: flex;
+    gap: 24px;
   }
-  .share-meter > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
+  .share-facts dt {
+    color: var(--muted);
+    font-size: var(--text-footnote);
   }
-
-  /* Legende unter der Karte: offen hohl im Akzent, erledigt klein und grau. */
-  .share-legend {
-    display: inline-block;
-    flex-shrink: 0;
-    border-radius: var(--radius-full);
-  }
-  .share-legend-open {
-    width: 12px;
-    height: 12px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 2.5px var(--accent);
-  }
-  .share-legend-done {
-    width: 8px;
-    height: 8px;
-    background: #aeaeb2;
+  .share-facts dd {
+    font-size: var(--text-title-3);
+    font-weight: 600;
   }
 
   /* Strasse zum Aufklappen: ohne Dreieck des Browsers, eigener Pfeil dreht sich. */
@@ -3867,7 +3848,7 @@
     transform: rotate(180deg);
   }
 
-  /* Hausnummern: Kacheln, offen hervorgehoben - so findet man sie auf der Strasse. */
+  /* Hausnummern als Kacheln - so sieht man, was auf einen zukommt. */
   .share-houses {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
@@ -3881,33 +3862,11 @@
     padding: 0 4px;
     border-radius: var(--radius-md);
     background: var(--fill);
-    color: var(--muted);
+    color: var(--ink);
     font-size: var(--text-footnote);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
     text-align: center;
-  }
-  .share-house[data-open] {
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 600;
-    box-shadow: inset 0 0 0 2px var(--accent);
-  }
-
-  /* Route zur ersten offenen Tuer der Strasse - gross genug fuer den Daumen. */
-  .share-route {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    align-self: flex-start;
-    width: 52px;
-    height: 56px;
-    color: var(--accent-ink);
-    box-shadow: inset 1px 0 0 var(--separator);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .share-route:active {
-    background: var(--press);
   }
 
   /* Unten fest: der Weg zum Start, da wo der Daumen ist. */
