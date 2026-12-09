@@ -132,7 +132,7 @@ const offline: Fetcher = async () => {
 };
 
 async function install(sw: ReturnType<typeof boot>) {
-  await sw.caches.open("d2d-shell-v6").then((cache) =>
+  await sw.caches.open("d2d-shell-v7").then((cache) =>
     cache.put("/offline.html", new Response("<h1>Keine Verbindung</h1>", { headers: { "content-type": "text/html" } })),
   );
 }
@@ -152,7 +152,7 @@ test("an app page loaded online is kept with a marker and its scripts", async ()
   assert.match(text, /<head><meta name="d2d-offline-copy" content="[^"]+">/);
   assert.ok(copy!.headers.get("x-d2d-cached-at"));
   // Seitenkopf und React-Daten: beide Skripte liegen bereit.
-  const assets = await sw.caches.open("d2d-assets-v6");
+  const assets = await sw.caches.open("d2d-assets-v7");
   assert.ok(await assets.match("/_next/static/chunks/main-abc.js"));
   assert.ok(await assets.match("/_next/static/chunks/page-def.js"));
 
@@ -244,7 +244,7 @@ test("pages older than a week are not shown", async () => {
   const sw = boot((input, init) => net(input, init));
   await sw.navigate("/tour");
   await install(sw);
-  const cache = await sw.caches.open("d2d-pages-v6");
+  const cache = await sw.caches.open("d2d-pages-v7");
   const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
   await cache.put("/tour", new Response("alt", { headers: { "content-type": "text/html", "x-d2d-cached-at": old } }));
   net = offline;
@@ -289,6 +289,6 @@ test("at most 30 pages are kept, the least recently used go first", async () => 
   for (let i = 0; i < 30; i += 1) await sw.navigate(`/team/beitrag/${i}`);
   assert.equal(sw.caches.page("/tour"), undefined);
   assert.ok(sw.caches.page("/team/beitrag/29"));
-  const cache = await sw.caches.open("d2d-pages-v6");
+  const cache = await sw.caches.open("d2d-pages-v7");
   assert.equal((await cache.keys()).length, 30);
 });

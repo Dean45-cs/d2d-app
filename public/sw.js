@@ -23,7 +23,7 @@
  * passende Seite. Versendet werden sie in src/lib/push.ts.
  */
 
-const VERSION = "v6";
+const VERSION = "v7";
 const SHELL_CACHE = `d2d-shell-${VERSION}`;
 const ASSET_CACHE = `d2d-assets-${VERSION}`;
 // Name muss mit "d2d-pages-" beginnen - src/lib/offline-pages.ts loescht danach.
