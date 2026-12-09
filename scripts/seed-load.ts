@@ -166,7 +166,8 @@ db.transaction(() => {
             WHERE (p.id * 7 + u.id * 13) % 11 = 0`);
 })();
 
-db.exec("ANALYZE");
+// Bewusst kein ANALYZE: Die App sammelt nie Planer-Statistik, mit ihr waehlte SQLite hier
+// andere Plaene als im Betrieb - und der Lasttest maesse etwas, das es so nicht gibt.
 const counts = db.prepare(`SELECT
   (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM territories) AS territories,
   (SELECT COUNT(*) FROM streets) AS streets, (SELECT COUNT(*) FROM house_numbers) AS houses,

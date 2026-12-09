@@ -165,6 +165,9 @@ function migrate(db: Database.Database) {
     DROP INDEX IF EXISTS idx_visits_user_created_outcome;
     -- Summen je Person kommen aus visit_days; fuer "Besuche einer Person" reicht idx_visits_user_created_team.
     DROP INDEX IF EXISTS idx_visits_user_team_outcome;
+    -- "Der wievielte Abschluss" im Feed: Abschluesse einer Person im Team bis zu einer id zaehlen.
+    -- Nur ueber Abschluesse - ein Bruchteil der Besuche, und das Erfassen einer Tuer kostet nichts.
+    CREATE INDEX IF NOT EXISTS idx_visits_user_sales           ON visits (user_id, team_id) WHERE outcome = 'SALE';
     DROP INDEX IF EXISTS idx_visits_street;
     CREATE INDEX IF NOT EXISTS idx_streets_territory   ON streets (territory_id);
     CREATE INDEX IF NOT EXISTS idx_numbers_street      ON house_numbers (street_id, sort_order);

@@ -256,8 +256,8 @@ const POST_SQL = `
          p.rank_tier, rb.name AS rank_by_name,
          v.energy_type, t.name AS territory_name, t.city AS territory_city,
          CASE WHEN p.visit_id IS NULL THEN NULL ELSE
-           -- Mit Team: Sprung in den Index (Person, Team, Ergebnis) - sonst liefe jeder Beitrag
-           -- durch alle Besuche der Person.
+           -- Sprung in idx_visits_user_sales (Person, Team, nur Abschluesse) - sonst liefe jeder
+           -- Beitrag durch alle Besuche der Person.
            (SELECT COUNT(*) FROM visits v2
              WHERE v2.user_id = p.user_id AND v2.team_id = p.team_id AND v2.outcome = 'SALE' AND v2.id <= p.visit_id)
          END AS sale_number,
