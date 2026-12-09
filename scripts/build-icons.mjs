@@ -1,19 +1,14 @@
 /**
  * Erzeugt die PNG-Symbole der App aus den SVG-Vorlagen in public/.
  *
- *   npm run icons              alle
- *   npm run icons -- neu       nur die der neuen Marke (klassisch: nur die bisherigen)
+ *   npm run icons
  *
- * Vorlagen (Geometrie wie in src/components/Logo.tsx):
- *   public/icon.svg           gerundetes Quadrat mit Verlauf, Licht und
- *                             Lichtkante; Marke hell mit weichem Schatten
- *   public/icon-maskable.svg  Verlauf randlos, Marke in der sicheren Zone (80 %)
- *   public/logo-mark.svg      nur die Form - weiss als Benachrichtigungs-Symbol
+ * Vorlagen (Zeichen von Carlsson Energie, wie in src/components/Logo.tsx;
+ * die Original-Dateien der Marke liegen in public/marke/):
+ *   public/icon.svg           dunkles, gerundetes Quadrat, Zeichen in Weiss und Mint
+ *   public/icon-maskable.svg  dunkles Quadrat randlos, Zeichen in der sicheren Zone (80 %)
+ *   public/logo-mark.svg      nur das Zeichen - weiss als Benachrichtigungs-Symbol
  *                             (badge) fuer die Statusleiste unter Android
- *
- * Die neue Marke (Beta, die offene Tuer) hat dieselben Vorlagen in
- * public/marke-neu/; ihre PNGs landen daneben. Noch zeigt das Manifest nicht
- * darauf - sie liegen fuer den Wechsel bereit.
  *
  * Nach jeder Aenderung an den Vorlagen erneut laufen lassen und die PNGs
  * mit einchecken. In public/sw.js die VERSION erhoehen, damit installierte
@@ -25,14 +20,8 @@ import sharp from "sharp";
 
 const pub = (name) => fileURLToPath(new URL(`../public/${name}`, import.meta.url));
 
-/**
- * Die Saetze von Vorlagen. opaque: dunkles Ende des Verlaufs - Hintergrund,
- * wo kein Alpha erlaubt ist.
- */
-const SETS = {
-  klassisch: { dir: "", opaque: "#06612f" },
-  neu: { dir: "marke-neu/", opaque: "#0a4ae0" },
-};
+/** Der dunkle Grund des Symbols - wo kein Alpha erlaubt ist. */
+const OPAQUE = "#0E1713";
 
 /** SVG direkt in der Zielgroesse rastern - schaerfer als nachtraegliches Skalieren. */
 async function render(svg, size) {
@@ -42,17 +31,15 @@ async function render(svg, size) {
   return sharp(buffer, { density }).resize(size, size, { fit: "fill" });
 }
 
-async function buildSet(name, { dir, opaque }) {
-  console.log(`- ${name}`);
-  const icon = await readFile(pub(`${dir}icon.svg`), "utf8");
-  const maskable = await readFile(pub(`${dir}icon-maskable.svg`), "utf8");
-  const mark = await readFile(pub(`${dir}logo-mark.svg`), "utf8");
+async function build() {
+  const icon = await readFile(pub("icon.svg"), "utf8");
+  const maskable = await readFile(pub("icon-maskable.svg"), "utf8");
+  const mark = await readFile(pub("logo-mark.svg"), "utf8");
   // Die Statusleiste nimmt nur die Deckkraft: Form weiss auf Transparenz.
   const badge = mark.replace(/<style>[\s\S]*?<\/style>/, "").replaceAll("currentColor", "#fff");
   // iOS rundet selbst ab und fuellt Transparenz schwarz: dort das Quadrat
-  // randlos und deckend (ohne rx), sonst bleiben dunkle Ecken stehen. Die
-  // Lichtkante folgt dem eigenen Radius - im Quadrat entfaellt sie.
-  const square = icon.replace(/\s*<rect class="rim"[^>]*\/>/, "").replace(/\srx="[^"]*"/g, "");
+  // randlos und deckend (ohne rx), sonst bleiben dunkle Ecken stehen.
+  const square = icon.replace(/\srx="[^"]*"/g, "");
 
   const jobs = [
     { name: "icon-192.png", svg: icon, size: 192 },
@@ -65,23 +52,14 @@ async function buildSet(name, { dir, opaque }) {
 
   for (const job of jobs) {
     let image = await render(job.svg, job.size);
-    if (job.opaque) image = image.flatten({ background: opaque });
+    if (job.opaque) image = image.flatten({ background: OPAQUE });
     const png = await image.png({ compressionLevel: 9, palette: false }).toBuffer();
-    await writeFile(pub(dir + job.name), png);
-    console.log(`${(dir + job.name).padEnd(34)} ${job.size} px  ${(png.length / 1024).toFixed(1)} KB`);
+    await writeFile(pub(job.name), png);
+    console.log(`${job.name.padEnd(34)} ${job.size} px  ${(png.length / 1024).toFixed(1)} KB`);
   }
 }
 
-async function main() {
-  const wanted = process.argv.slice(2);
-  const unknown = wanted.filter((name) => !(name in SETS));
-  if (unknown.length > 0) throw new Error(`Unbekannt: ${unknown.join(", ")} - es gibt ${Object.keys(SETS).join(", ")}`);
-  for (const [name, set] of Object.entries(SETS)) {
-    if (wanted.length === 0 || wanted.includes(name)) await buildSet(name, set);
-  }
-}
-
-main().catch((error) => {
+build().catch((error) => {
   console.error(error);
   process.exit(1);
 });

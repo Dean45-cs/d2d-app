@@ -61,7 +61,7 @@ export default async function CardPage({ params }: { params: Promise<{ token: st
   return (
     <main className="brand-backdrop min-h-dvh px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
       <div className="mx-auto w-full max-w-md">
-        <Logo size={32} className="mb-8" />
+        <Logo size={40} className="mb-8" />
         {card ? (
           <>
             <section className="surface flex flex-col items-center px-6 pb-6 pt-8 text-center">
