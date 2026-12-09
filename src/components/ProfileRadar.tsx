@@ -85,7 +85,7 @@ export function ProfileRadar({
 
   return (
     <section className={className} data-start={section}>
-      <SectionHeader title="Profil" action={picker} />
+      <SectionHeader title="Profil" action={picker} info="start.profil" />
       <figure className="surface m-0 flex flex-1 flex-col p-4">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}

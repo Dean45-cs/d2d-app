@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapView, type UserLocation } from "@/components/map/MapView";
+import { Info } from "@/components/Info";
 import { badgeMarker } from "@/components/map/markers";
 import type { MapEngine, MapLayer } from "@/components/map/types";
 import { cssColor, doorStyle, progressColor, type DoorState } from "@/components/map-colors";
@@ -310,6 +311,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
                     <span className="font-normal text-ink-2">{counts[f.key]}</span>
                   </button>
                 ))}
+                <Info id="gebiete.karte" className="map-chip map-chip-info" />
               </div>
             )}
             {todo.length > 1 && (
@@ -323,6 +325,7 @@ export function TerritoryWorkspace({ area, doors, streets, canRing }: Props) {
                   <IconNavigate className="h-4 w-4" />
                   {routeOn ? "Route beenden" : "Laufroute"}
                 </button>
+                <Info id="gebiete.laufroute" className="map-chip map-chip-info pointer-events-auto" />
                 {routeOn && route && (
                   <span className="map-chip pointer-events-auto">
                     {plural(route.stops.length, "Tür", "Türen")} · {distanceLabel(route.meters)} · ca.{" "}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
@@ -50,7 +51,7 @@ export function RankSettings({ rows, ranks, canEditPercent }: { rows: RankRow[];
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Ränge" subtitle="Satz, Team und Ziele je Rang" />
+      <PageHeader title="Ränge" subtitle="Satz, Team und Ziele je Rang" info="verw.raenge" />
 
       <ListLabel>Von oben nach unten</ListLabel>
       <ul className="list">
@@ -160,6 +161,7 @@ function RankSheet({
     <Sheet
       title={row.label}
       subtitle={row.people > 0 ? plural(row.people, "Person", "Personen") : "Noch niemand"}
+      action={<SheetInfo id="verw.rang" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">
@@ -317,6 +319,7 @@ function GoalSheet({
     <Sheet
       title={goal ? "Ziel ändern" : "Neues Ziel"}
       subtitle={`Für ${rankName}`}
+      action={<SheetInfo id="verw.rang-ziel" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

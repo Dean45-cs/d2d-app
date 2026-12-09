@@ -99,6 +99,7 @@ export default async function TerritoriesPage() {
       <PageHeader
         title="Gebiete"
         subtitle={summary}
+        info="gebiete.seite"
         actions={
           canCreate ? (
             <NewTerritoryButton

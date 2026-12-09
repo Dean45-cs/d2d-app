@@ -109,7 +109,7 @@ export function CardSettings({
   if (!settings.token) {
     return (
       <div className="page-narrow">
-        <PageHeader title="Visitenkarte" back={back} />
+        <PageHeader title="Visitenkarte" info="profil.visitenkarte" back={back} />
         <section className="surface flex flex-col items-center px-6 py-8 text-center">
           <span className="glyph glyph-lg glyph-round mb-4 text-accent-ink">
             <IconQr className="h-6 w-6" />
@@ -137,7 +137,7 @@ export function CardSettings({
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Visitenkarte" subtitle="Mit der Kamera scannen" back={back} />
+      <PageHeader title="Visitenkarte" subtitle="Mit der Kamera scannen" info="profil.visitenkarte" back={back} />
 
       <section className="surface flex flex-col items-center px-6 py-6">
         <QrCode value={url} size={232} label={`QR-Code der Visitenkarte von ${name}`} />

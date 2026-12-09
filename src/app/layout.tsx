@@ -5,6 +5,7 @@ import { PowerMode } from "@/components/PowerSave";
 import { POWER_SCRIPT } from "@/lib/power";
 import { PREFS_SCRIPT } from "@/lib/preferences";
 import { PrefsSync } from "@/components/PrefsSync";
+import { HelpHost } from "@/components/Info";
 
 export const metadata: Metadata = {
   title: { default: "CarlssonSales", template: "%s · CarlssonSales" },
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ServiceWorker />
         <PowerMode />
         <PrefsSync />
+        <HelpHost />
       </body>
     </html>
   );

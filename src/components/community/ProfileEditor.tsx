@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { Avatar, InlineError } from "@/components/ui";
@@ -82,6 +83,7 @@ export function ProfileEditor({
         <Sheet
           title="Profil bearbeiten"
           onClose={() => setOpen(false)}
+          action={<SheetInfo id="profil.bearbeiten" />}
           footer={
             <div className="space-y-3">
               {error && <InlineError>{error}</InlineError>}

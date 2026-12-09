@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Avatar, Cell, ListLabel, Notice, plural } from "@/components/ui";
+import { Info } from "@/components/Info";
 import { IconCheck, IconPyramid } from "@/components/icons";
 import { PromoteSheet } from "@/components/ranks/PromoteSheet";
 import { monthYear } from "@/lib/format";
@@ -66,7 +67,7 @@ export function CareerLadder({
     <div className="mx-auto max-w-[720px] space-y-6">
       {ready.length > 0 && (
         <section>
-          <ListLabel>Bereit für den Aufstieg</ListLabel>
+          <ListLabel info="karriere.bereit">Bereit für den Aufstieg</ListLabel>
           <ul className="list list-icons">
             {ready.map((person) => {
               const target = rungs.find((rung) => tierIndex(rung.tier) === tierIndex(person.tier) + 1);
@@ -108,6 +109,7 @@ export function CareerLadder({
                   <h2 className="min-w-0 flex-1 truncate text-headline">{rung.label}</h2>
                   {state === "now" && <span className="ladder-tag ladder-tag-now">Du</span>}
                   {state === "next" && <span className="ladder-tag">Nächster Rang</span>}
+                  {state === "next" && career && career.goals.length > 0 && <Info id="karriere.ziele" className="-ml-1 self-center" />}
                   {rung.people.length > 0 && (
                     <span className="shrink-0 text-footnote text-muted">
                       {rung.people.length}

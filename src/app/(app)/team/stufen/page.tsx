@@ -64,6 +64,7 @@ export default async function CareerPage() {
     <div className="page">
       <PageHeader
         title="Karriere"
+        info="karriere.seite"
         subtitle={[career ? `du bist ${career.label}` : null, plural(total, "Person", "Personen")].filter(Boolean).join(" · ")}
       >
       </PageHeader>

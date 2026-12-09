@@ -120,6 +120,7 @@ export function ReasonSettings({ reasons }: { reasons: RejectionReason[] }) {
     <div className="page-narrow">
       <PageHeader
         title="Ablehnungsgründe"
+        info="verw.gruende"
         subtitle={[`${active.length} an der Tür`, hidden.length > 0 && `${hidden.length} ausgeblendet`]
           .filter(Boolean)
           .join(" · ")}

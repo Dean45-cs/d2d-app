@@ -41,6 +41,7 @@ export function IntroVideo() {
       <PageHeader
         title="Einführung"
         subtitle="Alle Funktionen in zweieinhalb Minuten"
+        info="profil.einfuehrung"
       />
       <div className="surface overflow-hidden">
         <video

@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { IconCheck, IconMinus, IconPlus } from "@/components/icons";
 import { Cell, Switch, ToneTile, type SymbolTone } from "@/components/ui";
 import { usePrefs } from "@/components/PrefsSync";
+import { Info } from "@/components/Info";
 import { GOAL_LIMITS, setPrefs, type Preferences } from "@/lib/preferences";
+import type { HelpId } from "@/lib/help";
 
 /*
  * Bausteine der Einstellungen - Zeilen fuer ul.list, wie in den
@@ -31,12 +33,15 @@ export function PrefSwitch({
   subtitle,
   icon,
   disabled,
+  info,
 }: {
   name: BooleanKey;
   title: string;
   subtitle?: string;
   icon?: ReactNode;
   disabled?: boolean;
+  /** Erklaerung hinter einem (i) hinter dem Titel. */
+  info?: HelpId;
 }) {
   const prefs = usePrefs();
   return (
@@ -45,6 +50,7 @@ export function PrefSwitch({
         icon={icon}
         title={title}
         subtitle={subtitle}
+        info={info}
         wrap
         trailing={
           <Switch
@@ -67,6 +73,7 @@ export function SwitchRow({
   checked,
   onChange,
   disabled,
+  info,
 }: {
   title: string;
   subtitle?: string;
@@ -74,6 +81,8 @@ export function SwitchRow({
   checked: boolean;
   onChange: (on: boolean) => void;
   disabled?: boolean;
+  /** Erklaerung hinter einem (i) hinter dem Titel. */
+  info?: HelpId;
 }) {
   return (
     <li>
@@ -81,6 +90,7 @@ export function SwitchRow({
         icon={icon}
         title={title}
         subtitle={subtitle}
+        info={info}
         wrap
         trailing={<Switch checked={checked} onChange={onChange} label={title} disabled={disabled} />}
       />
@@ -165,12 +175,15 @@ export function GoalStepper({
   title,
   unit,
   icon,
+  info,
 }: {
   name: keyof typeof GOAL_LIMITS;
   title: string;
   /** "Türen" - fuer Bildschirmleser und den Untertitel. */
   unit: [one: string, many: string];
   icon?: ReactNode;
+  /** Erklaerung hinter einem (i) neben dem Titel. */
+  info?: HelpId;
 }) {
   const prefs = usePrefs();
   const { min, max, step } = GOAL_LIMITS[name];
@@ -184,6 +197,7 @@ export function GoalStepper({
           <span className="block truncate text-body">{title}</span>
           <span className="block text-footnote text-muted">je Tag</span>
         </span>
+        {info && <Info id={info} />}
         <div className="flex shrink-0 items-center gap-1" role="group" aria-label={title}>
           <button
             type="button"

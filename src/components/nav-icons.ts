@@ -12,6 +12,7 @@ import {
   IconDoorFill,
   IconEuro,
   IconGraduation,
+  IconInfo,
   IconList,
   IconMap,
   IconMapFill,
@@ -57,5 +58,6 @@ export const NAV_ICONS: Record<IconName, { line: IconComponent; fill: IconCompon
   external: { line: IconExternal, fill: IconExternal },
   qr: { line: IconQr, fill: IconQr },
   academy: { line: IconGraduation, fill: IconGraduation },
+  info: { line: IconInfo, fill: IconInfo },
   trash: { line: IconTrash, fill: IconTrash },
 };

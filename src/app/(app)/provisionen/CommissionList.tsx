@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Cell, EmptyState, ListLabel, Notice, PageHeader, Pill, Segmented, SegmentedLinks, plural } from "@/components/ui";
+import { Info } from "@/components/Info";
 import { IconCog, IconEuro, IconSearch, IconSparkles, IconX } from "@/components/icons";
 import { RankCard } from "@/components/ranks/RankCard";
 import type { CareerSummary } from "@/lib/ranks-model";
@@ -159,6 +160,7 @@ export function CommissionList({
     <div className="page-narrow">
       <PageHeader
         title="Provisionen"
+        info="provisionen.seite"
         subtitle={subtitle || undefined}
         actions={
           view.admin && (
@@ -259,9 +261,12 @@ export function CommissionList({
             ))}
 
             <div className="kwh-hero surface">
-              <label htmlFor="commission-kwh" className="block text-footnote font-semibold text-muted">
-                Verbrauch des Kunden
-              </label>
+              <div className="flex items-center">
+                <label htmlFor="commission-kwh" className="block text-footnote font-semibold text-muted">
+                  Verbrauch des Kunden
+                </label>
+                <Info id="provisionen.verbrauch" />
+              </div>
               <div className="mt-1 flex items-center gap-2">
                 <input
                   id="commission-kwh"

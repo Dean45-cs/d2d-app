@@ -10,7 +10,7 @@ export function GoalSettings() {
     <div className="page-narrow">
       <PageHeader title="Ziele & Erfolge" />
 
-      <ListLabel>Tagesziele</ListLabel>
+      <ListLabel info="ziele.tagesziele">Tagesziele</ListLabel>
       <ul className="list list-icons">
         <GoalStepper
           name="goalDoors"

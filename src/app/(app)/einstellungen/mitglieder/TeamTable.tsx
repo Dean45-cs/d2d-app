@@ -92,6 +92,7 @@ export function TeamTable({
     <>
       <PageHeader
         title="Mitglieder"
+        info="verw.mitglieder"
         subtitle={[
           `${active.length} aktiv`,
           leaders > 0 && `${leaders} in der Geschäftsführung`,

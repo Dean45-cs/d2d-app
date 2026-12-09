@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { IconBolt, IconList, IconPencil, IconPlus, IconRefresh, IconSearch, IconTrash } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
+import { Info, SheetInfo } from "@/components/Info";
 import { PriceBadge } from "@/components/ProviderRating";
 import { Sheet } from "@/components/Sheet";
 import { ShowMore } from "@/components/ShowMore";
@@ -252,6 +253,7 @@ export function EnergyMapClient({
     <div className="page">
       <PageHeader
         title="Karte"
+        info="preise.seite"
         subtitle={[
           prices.length > 0 ? plural(prices.length, "Ort", "Orte") : "Noch keine Preise",
           `Musterhaushalt ${consumption[energy].toLocaleString("de-DE")} kWh`,
@@ -326,7 +328,7 @@ export function EnergyMapClient({
                 onFit={() => fitAll(true)}
               >
                 {prices.length > 0 && (
-                  <div className="pointer-events-none absolute left-2 top-2 z-[500]">
+                  <div className="pointer-events-none absolute left-2 top-2 z-[500] flex items-center gap-2">
                     <Segmented<Energy>
                       glass
                       ariaLabel="Energieart"
@@ -338,6 +340,7 @@ export function EnergyMapClient({
                         { value: "gas", label: "Gas" },
                       ]}
                     />
+                    <Info id="preise.bewertung" className="map-chip map-chip-info pointer-events-auto" />
                   </div>
                 )}
                 <div className="map-chip pointer-events-none absolute bottom-2 left-2 z-[500] flex-col items-stretch gap-1 py-2">
@@ -360,7 +363,7 @@ export function EnergyMapClient({
               <StatGrid
                 columns={2}
                 items={[
-                  { label: "Bundesschnitt", value: euro(ref), hint: "pro Jahr" },
+                  { label: "Bundesschnitt", value: euro(ref), hint: "pro Jahr", info: "preise.bundesschnitt" },
                   {
                     label: "Orte",
                     value: prices.length,
@@ -390,7 +393,7 @@ export function EnergyMapClient({
 
             {ranked.length > 0 && (
               <section>
-                <ListLabel>{`Teuerste Orte · ${label}`}</ListLabel>
+                <ListLabel info="preise.quellen">{`Teuerste Orte · ${label}`}</ListLabel>
                 <ShowMore initial={8} className="list list-icons">
                   {ranked.map((point, index) => (
                     <li key={point.key}>
@@ -553,7 +556,14 @@ function PriceDetail({
       ]
         .filter(Boolean)
         .join(" · ")}
-      action={step !== null ? <PriceBadge step={step} /> : undefined}
+      action={
+        step !== null ? (
+          <>
+            <PriceBadge step={step} />
+            <SheetInfo id="preise.bewertung" />
+          </>
+        ) : undefined
+      }
       onClose={onClose}
       footer={
         isLeader && (

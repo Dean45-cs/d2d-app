@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { IconChat, IconCheckCircle, IconFlame, IconSend, IconUsers } from "@/components/icons";
 import { Avatar, EmptyState, ListLabel, OutcomeGlyph, Segmented } from "@/components/ui";
 import { sqlTime } from "@/lib/format";
@@ -41,6 +42,7 @@ export function TeamSheet({
       subtitle={out.length === 0 ? "Gerade niemand im Einsatz" : `${out.length} im Einsatz`}
       onClose={onClose}
       width="lg"
+      action={<SheetInfo id={tab === "funk" ? "arbeit.funk" : "arbeit.team"} />}
     >
       <Segmented
         ariaLabel="Team"

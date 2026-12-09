@@ -119,7 +119,7 @@ export function TeamCards({ cards }: { cards: TeamCard[] }) {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Visitenkarten" subtitle="Links und QR-Codes des Teams" back={BACK} />
+      <PageHeader title="Visitenkarten" subtitle="Links und QR-Codes des Teams" info="verw.visitenkarten" back={BACK} />
 
       {on.length === 0 ? (
         <EmptyState

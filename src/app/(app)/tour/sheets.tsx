@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { ReasonTile } from "@/components/ReasonIcon";
 import {
   IconBan,
@@ -110,7 +111,7 @@ export function StreetSheet({
   const shown = needle ? ranked.filter((s) => s.name.toLocaleLowerCase("de-DE").includes(needle)) : ranked;
 
   return (
-    <Sheet title="Wo bist du?" onClose={onClose}>
+    <Sheet title="Wo bist du?" onClose={onClose} action={<SheetInfo id="arbeit.strasse" />}>
       <ul className="list list-icons mb-4">
         <li>
           <Cell
@@ -252,7 +253,13 @@ export function ReasonSheet({
 
   return (
     // Auf dem iPad breit: drei Spalten, in denen auch "Keine Haustürgeschäfte" ohne Trennstrich passt.
-    <Sheet title="Gespräch ohne Abschluss" subtitle={place} onClose={onClose} width="lg">
+    <Sheet
+      title="Gespräch ohne Abschluss"
+      subtitle={place}
+      onClose={onClose}
+      width="lg"
+      action={<SheetInfo id="arbeit.ohne-abschluss" />}
+    >
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-2.5">
         {reasons.map((reason) => (
           <button
@@ -331,6 +338,7 @@ export function AppointmentSheet({
       title="Termin"
       subtitle={place}
       onClose={onClose}
+      action={<SheetInfo id="arbeit.termin" />}
       footer={
         <button
           type="button"
@@ -465,7 +473,7 @@ export function SaleSheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet title="Auftrag starten" subtitle={place} onClose={onClose}>
+    <Sheet title="Auftrag starten" subtitle={place} onClose={onClose} action={<SheetInfo id="arbeit.auftrag" />}>
       <div className="grid gap-2">
         {PRODUCTS.map((option) => (
           <button
@@ -589,7 +597,7 @@ export function HouseSheet({
   }
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} action={<SheetInfo id="arbeit.haus" />}>
       {/* Unbekannter Typ: nichts vorgewaehlt - ein Mehrfamilienhaus waere
           sonst nach dem ersten Eintrag fuers ganze Team erledigt. */}
       <Segmented<"EFH" | "MFH" | "">
@@ -623,7 +631,7 @@ export function HouseSheet({
 
       {type === "MFH" && (
         <div className="mt-6">
-          <ListLabel>Klingelschilder</ListLabel>
+          <ListLabel info="arbeit.klingeln">Klingelschilder</ListLabel>
           {bells.length > 0 && (
             <ul className="list">
               {bells.map(({ bell, used, blocked: bellBlocked }) =>
@@ -819,6 +827,7 @@ export function BlockSheet({
       title={`${target} sperren?`}
       subtitle="Gilt fürs ganze Team. Aufheben kann nur die Geschäftsführung."
       onClose={onClose}
+      action={<SheetInfo id="arbeit.sperren" />}
       footer={
         <button
           type="button"
@@ -870,7 +879,7 @@ export function DaySheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet title="Heute" onClose={onClose}>
+    <Sheet title="Heute" onClose={onClose} action={<SheetInfo id="arbeit.heute" />}>
       <StatGrid
         columns={3}
         items={[
@@ -919,7 +928,7 @@ export function DaySheet({
 
       {(pending.length > 0 || !online) && (
         <div className="mt-6">
-          <ListLabel>{online ? "Wartet auf Senden" : "Offline gespeichert"}</ListLabel>
+          <ListLabel info="arbeit.warteschlange">{online ? "Wartet auf Senden" : "Offline gespeichert"}</ListLabel>
           <ul className="list">
             {pending.map((item) => (
               <li key={item.localId} className="cell pr-2">

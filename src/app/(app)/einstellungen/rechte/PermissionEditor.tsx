@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Info } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Avatar, Cell, EmptyState, InlineError, ListLabel, Notice, Segmented, plural } from "@/components/ui";
 import { IconBan, IconUsers } from "@/components/icons";
 import { PERMISSIONS, type Permission, type PermissionOverrides, type PermissionSet } from "@/lib/permission-definitions";
+import type { HelpId } from "@/lib/help";
 import type { Role } from "@/lib/types";
 
 export interface EditableMember {
@@ -203,6 +205,7 @@ function MemberRights({ member, grantable }: { member: EditableMember; grantable
                   <li key={key}>
                     <Cell
                       title={label}
+                      info={`recht.${key}` as HelpId}
                       subtitle={rolesOnly ? "Nur für die Geschäftsführung" : "Nicht vergebbar"}
                       detail={member.effective[key] ? "Erlaubt" : "Nicht erlaubt"}
                     />
@@ -215,7 +218,10 @@ function MemberRights({ member, grantable }: { member: EditableMember; grantable
                   className="cell flex-col items-stretch gap-2 py-3 sm:flex-row sm:items-center sm:gap-4"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-body">{label}</span>
+                    <span className="flex items-center gap-1 text-body">
+                      {label}
+                      <Info id={`recht.${key}` as HelpId} />
+                    </span>
                     <span className="block text-footnote text-muted">
                       Standard: {member.standard[key] ? "erlaubt" : "nicht erlaubt"}
                     </span>

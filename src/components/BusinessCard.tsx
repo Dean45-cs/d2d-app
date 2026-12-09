@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Sheet } from "./Sheet";
+import { SheetInfo } from "./Info";
 import { QrCode } from "./QrCode";
 import { Avatar, Cell, ListLabel } from "./ui";
 import { IconChat, IconComment } from "./icons";
@@ -91,6 +92,7 @@ export function ConfirmSheet({
       title="Termin bestätigen"
       subtitle={place}
       onClose={onClose}
+      action={<SheetInfo id="termine.bestaetigung" />}
       footer={
         <button type="button" className="btn btn-plain btn-lg btn-block" onClick={onClose}>
           Ohne Bestätigung weiter
@@ -126,7 +128,7 @@ export function CardQrSheet({
 }) {
   const url = useCardUrl(token);
   return (
-    <Sheet title="Visitenkarte" subtitle="Mit der Kamera scannen" onClose={onClose}>
+    <Sheet title="Visitenkarte" subtitle="Mit der Kamera scannen" onClose={onClose} action={<SheetInfo id="profil.visitenkarte-zeigen" />}>
       <div className="flex flex-col items-center pb-2">
         <div className="surface p-3">
           <QrCode value={url} size={248} label={`QR-Code der Visitenkarte von ${name}`} />

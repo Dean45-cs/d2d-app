@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Info } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { ProgressBar } from "@/components/ui";
 import { IconCheck, IconCheckCircle, IconX } from "@/components/icons";
@@ -163,9 +164,12 @@ export function Quiz({
 
   return (
     <section ref={sectionRef} id="quiz" aria-labelledby="quiz-heading" className="scroll-mt-24">
-      <h2 id="quiz-heading" className="section-title mb-2.5">
-        Quiz
-      </h2>
+      <div className="mb-2.5 flex items-center">
+        <h2 id="quiz-heading" className="section-title">
+          Quiz
+        </h2>
+        <Info id="akademie.quiz" />
+      </div>
 
       {orders === null ? (
         <div className="surface p-4">

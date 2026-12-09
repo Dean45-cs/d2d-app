@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { IconCalculator, IconCalendar, IconTrendUp, IconChevronDown, IconCloudUp, IconMap, IconMore, IconOffline, IconPlay, IconQr } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
+import { HelpMenuItem } from "@/components/Info";
 import { ProgressRing } from "@/components/ui";
 import { ProviderLine } from "@/components/ProviderRating";
 import { usePrefs } from "@/components/PrefsSync";
@@ -102,7 +103,7 @@ export function TourHeader({
       {/* An der Tuer das wichtigste Argument: wer liefert, zu welchem Preis. */}
       {territory && (
         <div data-tour="provider">
-          <ProviderLine info={territory.provider} className="mt-1 md:max-w-md" />
+          <ProviderLine info={territory.provider} help="arbeit.versorger" className="mt-1 md:max-w-md" />
         </div>
       )}
     </header>
@@ -174,6 +175,7 @@ export function TourTools({
           Arbeitsmodus
         </MenuItem>
       )}
+      <HelpMenuItem id="arbeit.seite">So funktioniert&apos;s</HelpMenuItem>
     </Menu>
   );
 }

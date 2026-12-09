@@ -18,6 +18,7 @@ import { RankCard } from "@/components/ranks/RankCard";
 import { RankHistory } from "@/components/ranks/RankHistory";
 import { Avatar, PageHeader, Pill, ProgressBar, SectionHeader, StatGrid, percent } from "@/components/ui";
 import { IconCalendar, IconTrophy } from "@/components/icons";
+import { Info } from "@/components/Info";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,7 @@ export default async function ProfilePage({
       <PageHeader
         title={profile.name}
         back={isMe ? { href: "/profil", label: "Profil" } : { href: "/team", label: "Team" }}
+        info="profil.seite"
         hideLargeTitle
       />
 
@@ -150,7 +152,7 @@ export default async function ProfilePage({
 
           {/* ----------------------------- Leistung ----------------------------- */}
           <section>
-            <SectionHeader title="Leistung" href="/team/rangliste?range=30" linkLabel="Rangliste" />
+            <SectionHeader title="Leistung" href="/team/rangliste?range=30" linkLabel="Rangliste" info="profil.leistung" />
             <div className="space-y-4">
               <StatGrid
                 columns={2}
@@ -177,7 +179,7 @@ export default async function ProfilePage({
               <StatGrid
                 columns={3}
                 items={[
-                  { label: "Serie", value: streak, hint: streak === 1 ? "Tag in Folge" : "Tage in Folge" },
+                  { label: "Serie", value: streak, hint: streak === 1 ? "Tag in Folge" : "Tage in Folge", info: "profil.serie" },
                   { label: "Bester Tag", value: best?.sales ?? 0, hint: best ? shortDate(best.day) : "noch offen" },
                   { label: "Termine", value: all.appointments ?? 0, hint: "insgesamt" },
                 ]}
@@ -201,6 +203,7 @@ export default async function ProfilePage({
                   ) : (
                     <span className="min-w-0 flex-1 text-headline">Alle Meilensteine erreicht</span>
                   )}
+                  <Info id="profil.meilensteine" />
                 </div>
                 {progress.next !== null && (
                   <ProgressBar
@@ -224,7 +227,7 @@ export default async function ProfilePage({
           </section>
 
           <section>
-            <SectionHeader title="Letzte 14 Tage" />
+            <SectionHeader title="Letzte 14 Tage" info="profil.verlauf" />
             <div className="surface p-4">
               <DailyBars data={series} height={150} />
             </div>

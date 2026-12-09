@@ -75,7 +75,7 @@ export function TeamStructure({
   return (
     <section aria-label="Struktur">
       <div className="flex items-end justify-between gap-4">
-        <ListLabel>{plural(members.length, "Person", "Personen")}</ListLabel>
+        <ListLabel info="verw.struktur">{plural(members.length, "Person", "Personen")}</ListLabel>
         {branchIds.length > 0 && (
           <button
             type="button"

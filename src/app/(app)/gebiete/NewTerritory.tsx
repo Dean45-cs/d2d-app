@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { IconChevronLeft, IconList, IconMap, IconPlus } from "@/components/icons";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
+import type { HelpId } from "@/lib/help";
 import { EmptyState, InlineError, Segmented, plural } from "@/components/ui";
 import { plotColor } from "@/components/map-colors";
 import type { User } from "@/lib/types";
@@ -322,6 +324,10 @@ export function NewTerritoryButton({
   // Die Karte startet beim zuletzt angelegten Gebiet - Teams arbeiten in einer Region.
   const start = existingAreas.length > 0 ? (labelPoint(existingAreas[0].area)?.point ?? null) : null;
 
+  // Das (i) im Kopf erklaert den Schritt, in dem man gerade steht.
+  const stepHelp: HelpId =
+    step === 1 ? (tab === "map" ? "gebiete.abstecken" : "gebiete.strassenliste") : "gebiete.neu";
+
   const stepTitle =
     step === 1
       ? tab === "map"
@@ -351,6 +357,7 @@ export function NewTerritoryButton({
           subtitle={`Schritt ${tab === "map" ? step : step === 1 ? 1 : 2} von ${lastStep}`}
           width="lg"
           onClose={() => setOpen(false)}
+          action={<SheetInfo id={stepHelp} />}
           footer={
             <div className="space-y-2">
               {error && <InlineError>{error}</InlineError>}

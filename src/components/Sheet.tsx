@@ -35,6 +35,13 @@ const KEYBOARD_MIN = 120;
  */
 let scrollLocks = 0;
 
+/*
+ * Offene Blaetter, das oberste zuletzt. Steht ein Blatt auf einem anderen
+ * (eine Erklaerung hinter einem (i) im Terminblatt), schliesst Escape nur das
+ * obere - nicht beide auf einmal.
+ */
+const openSheets: object[] = [];
+
 export function lockPageScroll(): () => void {
   scrollLocks += 1;
   document.body.style.overflow = "hidden";
@@ -86,8 +93,10 @@ export function Sheet({ title, subtitle, onClose, children, footer, action, widt
   useEffect(() => {
     if (!mounted) return;
     const previousFocus = document.activeElement as HTMLElement | null;
+    const self = {};
+    openSheets.push(self);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      if (event.key === "Escape" && openSheets[openSheets.length - 1] === self) requestClose();
     };
     window.addEventListener("keydown", onKey);
     const unlock = lockPageScroll();
@@ -98,6 +107,8 @@ export function Sheet({ title, subtitle, onClose, children, footer, action, widt
     else sheetRef.current?.focus();
     return () => {
       window.removeEventListener("keydown", onKey);
+      const at = openSheets.indexOf(self);
+      if (at >= 0) openSheets.splice(at, 1);
       unlock();
       previousFocus?.focus?.();
     };

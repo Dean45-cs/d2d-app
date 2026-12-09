@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Menu, MenuItem, MenuSeparator } from "@/components/Menu";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
 import { InlineError, SkeletonList, plural } from "@/components/ui";
@@ -137,6 +138,7 @@ function AreaSheet({
       subtitle={`Schritt ${reviewing ? 2 : 1} von 2`}
       width="lg"
       onClose={onClose}
+      action={<SheetInfo id={reviewing ? "gebiete.abgleichen" : "gebiete.abstecken"} />}
       footer={
         reviewing ? (
           <ReconcileFooter review={review} label="Fläche speichern" onBack={() => setReviewing(false)} />
@@ -175,6 +177,7 @@ function ReconcileSheet({ territoryId, area, onClose }: { territoryId: number; a
       title="Häuser abgleichen"
       subtitle="Häuser und Fläche in Einklang bringen"
       onClose={onClose}
+      action={<SheetInfo id="gebiete.abgleichen" />}
       footer={<ReconcileFooter review={review} label={nothing ? "Fertig" : "Übernehmen"} />}
     >
       <ReconcileView review={review} />
@@ -423,7 +426,7 @@ function AddStreetsSheet({ territoryId, onClose }: { territoryId: number; onClos
   }
 
   return (
-    <Sheet title="Straßen eintragen" subtitle="Eine pro Zeile" onClose={onClose}>
+    <Sheet title="Straßen eintragen" subtitle="Eine pro Zeile" onClose={onClose} action={<SheetInfo id="gebiete.strassenliste" />}>
       <form onSubmit={submit} className="space-y-3">
         <label className="sr-only" htmlFor="street-input">
           Straßen

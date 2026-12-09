@@ -84,6 +84,10 @@ export interface Preferences {
 
   /* Geraet */
   offlineWarm: boolean;
+
+  /* Erklaerungen */
+  /** Kleine (i) neben Begriffen, die per Tipp erklaeren - aus: keine Symbole, die Hilfe bleibt unter Einstellungen. */
+  hints: boolean;
 }
 
 const DEFAULTS: Preferences = {
@@ -116,6 +120,7 @@ const DEFAULTS: Preferences = {
   toastSpeed: "normal",
   vibrate: false,
   offlineWarm: true,
+  hints: true,
 };
 export const DEFAULT_PREFS: Readonly<Preferences> = Object.freeze(DEFAULTS);
 
@@ -301,6 +306,7 @@ export function prefAttributes(prefs: Preferences): Record<string, string | unde
     ...(prefs.tourProvider ? [] : ["tour-provider"]),
     ...(prefs.tourCard ? [] : ["tour-card"]),
     ...(prefs.tourGoalRing ? [] : ["tour-ring"]),
+    ...(prefs.hints ? [] : ["hints"]),
   ];
   // Die Marke ist fest: Schwarz, Koenigsblau, Mandarine - keine Akzentfarben, keine Toenung.
   return {
@@ -398,6 +404,7 @@ export const PREFS_SCRIPT = [
   'if(p.tourProvider===false)h.push("tour-provider");',
   'if(p.tourCard===false)h.push("tour-card");',
   'if(p.tourGoalRing===false)h.push("tour-ring");',
+  'if(p.hints===false)h.push("hints");',
   'if(h.length)s.hide=h.join(" ");',
   "}catch(e){}",
 ].join("");

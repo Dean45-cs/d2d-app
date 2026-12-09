@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Info } from "@/components/Info";
 import { Segmented } from "@/components/ui";
 import { IconPencil } from "@/components/icons";
 import {
@@ -122,8 +123,11 @@ export function CompareResult({
         />
       </div>
 
-      <p className="list-label mt-6">
-        Gesamtkosten {periodPhrase(comparison.years)} · {kwhLabel(comparison.kwh)} {sparte === "GAS" ? "Gas" : "Strom"} im Jahr
+      <p className="list-label mt-6 flex items-center">
+        <span className="min-w-0 truncate">
+          Gesamtkosten {periodPhrase(comparison.years)} · {kwhLabel(comparison.kwh)} {sparte === "GAS" ? "Gas" : "Strom"} im Jahr
+        </span>
+        <Info id="tarif.ergebnis" />
       </p>
       <ol className="list">
         {rows.map((row, index) => (

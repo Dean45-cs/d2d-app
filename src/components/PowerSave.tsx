@@ -47,7 +47,8 @@ export function PowerSaveCell() {
           </ToneTile>
         }
         title="Super-Energiesparmodus"
-        subtitle="Dunkel, ohne Effekte, Standort nur auf Antippen"
+        subtitle="Ohne Effekte, Standort nur auf Antippen – schont den Akku"
+        info="einst.energiesparen"
         wrap
         trailing={<Switch checked={saving} onChange={toggle} label="Super-Energiesparmodus auf diesem Gerät" />}
       />

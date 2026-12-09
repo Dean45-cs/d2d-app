@@ -15,7 +15,7 @@ export function MapSettings() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Karte" />
+      <PageHeader title="Karte" info="einst.karte" />
 
       <ListLabel>Ansicht beim Öffnen</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Kartenansicht">

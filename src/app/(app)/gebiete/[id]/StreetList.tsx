@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { HouseNumberWithStats, StreetWithStats } from "@/lib/queries";
 import { IconBan, IconBell, IconCheck, IconDoor, IconNavigate, IconTrash } from "@/components/icons";
 import { Sheet } from "@/components/Sheet";
+import { Info, SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
 import { Cell, EmptyState, ListLabel, ProgressRing, Segmented, plural } from "@/components/ui";
@@ -42,8 +43,11 @@ export function StreetList({
 
   return (
     <section aria-labelledby={`streets-${territoryId}`}>
-      <p id={`streets-${territoryId}`} className="list-label">
-        {plural(streets.length, "Straße", "Straßen")}
+      <p className="list-label flex items-center">
+        <span id={`streets-${territoryId}`} className="min-w-0 truncate">
+          {plural(streets.length, "Straße", "Straßen")}
+        </span>
+        <Info id="gebiete.strassen" />
       </p>
       {streets.length === 0 ? (
         <div className="surface">
@@ -161,6 +165,7 @@ function StreetSheet({
         .filter(Boolean)
         .join(" · ")}
       onClose={onClose}
+      action={<SheetInfo id="gebiete.strassen" />}
       footer={
         <div className="flex gap-2">
           {street.lat !== null && street.lng !== null && (

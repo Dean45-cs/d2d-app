@@ -189,6 +189,30 @@ test("Ausblenden landet als Woerter in data-hide", () => {
   assert.equal(dataset.hide, "area-start area-team start-radar start-contacts tour-provider tour-ring");
 });
 
+test("Info-Symbole (i): standardmaessig an - aus landet als Wort in data-hide und gilt fuer die ganze App", () => {
+  assert.equal(DEFAULT_PREFS.hints, true);
+  applyPrefs();
+  assert.equal(dataset.hide, undefined);
+
+  setPrefs({ hints: false });
+  assert.equal(dataset.hide, "hints");
+  assert.deepEqual(JSON.parse(storage.getItem(PREFS_KEY)!), { hints: false });
+
+  // Neben anderem Ausgeblendeten: eigenes Wort, die anderen bleiben.
+  setPrefs({ hints: false, tourCard: false, hiddenAreas: ["team"] });
+  assert.equal(dataset.hide, "area-team tour-card hints");
+
+  // Wieder an: nichts bleibt zurueck, auch nichts im Speicher.
+  setPrefs({ hints: true, tourCard: true, hiddenAreas: [] });
+  assert.equal(dataset.hide, undefined);
+  assert.equal(storage.getItem(PREFS_KEY), null);
+
+  // Unsinn im Speicher heisst: an - die Erklaerungen gehen nicht durch einen Fehler verloren.
+  assert.equal(sanitizePrefs({ hints: "nein" }).hints, true);
+  assert.equal(sanitizePrefs({ hints: 0 }).hints, true);
+  assert.equal(sanitizePrefs({ hints: false }).hints, false);
+});
+
 test("Meldungen laufen kuerzer oder laenger", () => {
   assert.equal(toastDuration(2800, "normal"), 2800);
   assert.ok(toastDuration(2800, "short") < 2800);
@@ -206,6 +230,8 @@ const CASES: Array<Partial<Preferences>> = [
   { hiddenAreas: ["map", "team"], hiddenStart: ["hero", "team"], tourCard: false, tourProvider: false, tourGoalRing: false },
   { brandBeta: true },
   { brandBeta: true, accent: "pink", tint: false, theme: "light" },
+  { hints: false },
+  { hints: false, tourCard: false, hiddenAreas: ["team"] },
 ];
 
 for (const prefs of CASES) {

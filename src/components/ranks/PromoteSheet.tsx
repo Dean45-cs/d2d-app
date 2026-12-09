@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Cell, InlineError, ListLabel, Switch, plural } from "@/components/ui";
 import { IconCheck } from "@/components/icons";
@@ -75,6 +76,7 @@ export function PromoteSheet({
       title={`Rang von ${first}`}
       subtitle={`Jetzt ${rankLabel(person.tier, ranks)}`}
       onClose={onClose}
+      action={<SheetInfo id="karriere.befoerdern" />}
       footer={
         <div className="space-y-3">
           {error && <InlineError>{error}</InlineError>}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
 import { InlineError, ListLabel, Segmented, SkeletonList } from "@/components/ui";
@@ -122,6 +123,7 @@ function ShareSheet({
       title={scope === "group" ? "Gebiet für alle teilen" : "Gebiet teilen"}
       subtitle={loaded ? loaded.summary.name : undefined}
       onClose={onClose}
+      action={<SheetInfo id="gebiete.teilen" />}
       footer={
         <div className="space-y-3">
           {error && <InlineError>{error}</InlineError>}

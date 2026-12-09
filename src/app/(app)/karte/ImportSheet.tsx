@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { Cell, InlineError, ListLabel, Pill, plural } from "@/components/ui";
 import { checkPrice, readPriceTable, TABLE_COLUMNS, type TableRow } from "@/lib/energy/table";
@@ -129,6 +130,7 @@ export function ImportSheet({
     <Sheet
       title="Preise als Tabelle"
       subtitle="Aus Excel oder Google Tabellen"
+      action={<SheetInfo id="preise.tabelle" />}
       onClose={onClose}
       width="lg"
       footer={

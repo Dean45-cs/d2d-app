@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconChevronLeft } from "./icons";
+import { Info } from "./Info";
+import type { HelpId } from "@/lib/help";
 
 /**
  * Kopf einer Seite - auf jeder Seite gleich und kompakt: links Zurueck und
@@ -14,6 +16,7 @@ export function PageHeader({
   back,
   actions,
   children,
+  info,
   hideLargeTitle = false,
 }: {
   /** Text; beim Laden auch ein Platzhalter (SkeletonHeader). */
@@ -25,6 +28,8 @@ export function PageHeader({
   actions?: ReactNode;
   /** Steht unter dem Titel - etwa eine Segmentleiste. */
   children?: ReactNode;
+  /** Erklaerung der Seite hinter einem kleinen (i) neben dem Titel (src/lib/help). */
+  info?: HelpId;
   /** Nur fuer Bildschirmleser - fuer Seiten, deren Inhalt selbst der Titel ist. */
   hideLargeTitle?: boolean;
 }) {
@@ -35,10 +40,15 @@ export function PageHeader({
     return (
       <>
         <h1 className="sr-only">{title}</h1>
-        {(backLink || actions) && (
+        {(backLink || actions || info) && (
           <div className="page-head">
             <div className="flex min-w-0 flex-1 items-center">{backLink && <BackLink {...backLink} />}</div>
-            {actions && <div className="page-head-actions">{actions}</div>}
+            {(actions || info) && (
+              <div className="page-head-actions">
+                {info && <Info id={info} />}
+                {actions}
+              </div>
+            )}
           </div>
         )}
       </>
@@ -52,6 +62,7 @@ export function PageHeader({
           {backLink && <BackLink {...backLink} />}
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h1 className="min-w-0 truncate text-title-2">{title}</h1>
+            {info && <Info id={info} className="-ml-2 self-center" />}
             {subtitle && <p className="min-w-0 truncate text-subhead text-muted">{subtitle}</p>}
           </div>
         </div>

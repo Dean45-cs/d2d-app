@@ -163,6 +163,7 @@ export function Invitations({
     <>
       <PageHeader
         title="Einladungen"
+        info="verw.einladungen"
         subtitle={
           [
             approvals.length > 0 && `${approvals.length} zur Freigabe`,
@@ -205,7 +206,7 @@ export function Invitations({
 
           {approvals.length > 0 && (
             <>
-              <ListLabel>Zur Freigabe</ListLabel>
+              <ListLabel info="verw.freigabe">Zur Freigabe</ListLabel>
               {/* Ohne Beschnitt - sonst schneidet die Liste das Menue ab. */}
               <ul className="list list-icons overflow-visible">
                 {approvals.map((row) => (
@@ -290,7 +291,7 @@ export function Invitations({
         <aside className="min-w-0">
           {approvedBy && (
             <>
-              <ListLabel>Freigabe</ListLabel>
+              <ListLabel info="verw.freigabe">Freigabe</ListLabel>
               <ul className="list list-icons">
                 <li>
                   <Cell
@@ -309,7 +310,7 @@ export function Invitations({
 
           {placement !== null && (
             <>
-              <ListLabel>Wer du mitbringst</ListLabel>
+              <ListLabel info="verw.mitbringen">Wer du mitbringst</ListLabel>
               <ul className="list list-icons">
                 <li>
                   <Cell

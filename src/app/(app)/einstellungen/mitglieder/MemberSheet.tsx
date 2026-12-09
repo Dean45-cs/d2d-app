@@ -7,6 +7,7 @@ import { canLeadTeam, positionLabel, rankLabel } from "@/lib/tiers";
 import { useRanks } from "@/components/ranks/RanksContext";
 import { PromoteSheet } from "@/components/ranks/PromoteSheet";
 import { avatarToDataUrl, fileToAvatar } from "@/lib/avatar";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { Avatar, Cell, InlineError, ListLabel, Segmented, StatGrid } from "@/components/ui";
@@ -127,6 +128,7 @@ export function MemberSheet({
     <Sheet
       title={m.name}
       subtitle={[m.email, m.phone].filter(Boolean).join(" · ")}
+      action={<SheetInfo id="verw.mitglied" />}
       onClose={onClose}
     >
       <div className="flex flex-col items-center gap-3 pb-2">
@@ -416,6 +418,7 @@ export function PasswordSheet({
     <Sheet
       title="Neues Passwort"
       subtitle={member.name}
+      action={<SheetInfo id="verw.passwort-setzen" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

@@ -31,7 +31,7 @@ export function TourSettings() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Arbeitsmodus" />
+      <PageHeader title="Arbeitsmodus" info="einst.arbeitsmodus" />
 
       <ListLabel>Beim Öffnen</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Ansicht beim Öffnen">
@@ -118,7 +118,7 @@ export function TourSettings() {
         />
       </ul>
 
-      <ListLabel>Standort</ListLabel>
+      <ListLabel info="einst.standort">Standort</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Standort beim Klinken">
         <PrefChoice
           name="tourLocation"

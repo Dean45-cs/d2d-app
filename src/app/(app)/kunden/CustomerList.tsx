@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomerCounts, CustomerRow, CustomerView } from "@/lib/customers";
-import { Avatar, Cell, EmptyState, OutcomeGlyph, PageHeader, SegmentedLinks, plural } from "@/components/ui";
+import { Avatar, Cell, EmptyState, ListLabel, OutcomeGlyph, PageHeader, SegmentedLinks, plural } from "@/components/ui";
 import { ContractEndBlock } from "@/components/ContractEnd";
+import { Info } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { IconCheck, IconContacts, IconPhone, IconSearch, IconShare } from "@/components/icons";
 import { contractStatus, dayLabel, productLabel, telHref } from "@/lib/contracts";
@@ -116,6 +117,7 @@ export function CustomerList({
     <div className="page-narrow">
       <PageHeader
         title="Kunden"
+        info="kunden.seite"
         subtitle={summary}
         actions={
           counts.total > 0 && (
@@ -165,32 +167,37 @@ export function CustomerList({
           onDone={(row) => void setRecontacted(row, true)}
         />
       ) : (
-        <ul className="list list-icons">
-          {rows.map((row) =>
-            view === "offen" ? (
-              <li key={row.visit_id}>
-                <Cell
-                  onClick={() => setDetail(row)}
-                  icon={<OutcomeGlyph outcome="SALE" />}
-                  title={customerAddress(row)}
-                  subtitle={soldLine(row)}
-                  chevron
-                />
-              </li>
-            ) : (
-              <li key={row.visit_id}>
-                <Cell
-                  onClick={() => setDetail(row)}
-                  icon={<ContractEndBlock end={row.contract_end} today={today} />}
-                  title={row.name || <span className="text-muted">Kunde fehlt</span>}
-                  // Das Vertragsende steht links im Block - hier nur, wo und von wem.
-                  subtitle={`${customerAddress(row)} · ${row.user_name}`}
-                  chevron
-                />
-              </li>
-            ),
-          )}
-        </ul>
+        <>
+          <ListLabel info={view === "offen" ? "kunden.offen" : "kunden.vertragsende"}>
+            {view === "offen" ? "Noch zuzuordnen" : "Alle Aufträge"}
+          </ListLabel>
+          <ul className="list list-icons">
+            {rows.map((row) =>
+              view === "offen" ? (
+                <li key={row.visit_id}>
+                  <Cell
+                    onClick={() => setDetail(row)}
+                    icon={<OutcomeGlyph outcome="SALE" />}
+                    title={customerAddress(row)}
+                    subtitle={soldLine(row)}
+                    chevron
+                  />
+                </li>
+              ) : (
+                <li key={row.visit_id}>
+                  <Cell
+                    onClick={() => setDetail(row)}
+                    icon={<ContractEndBlock end={row.contract_end} today={today} />}
+                    title={row.name || <span className="text-muted">Kunde fehlt</span>}
+                    // Das Vertragsende steht links im Block - hier nur, wo und von wem.
+                    subtitle={`${customerAddress(row)} · ${row.user_name}`}
+                    chevron
+                  />
+                </li>
+              ),
+            )}
+          </ul>
+        </>
       )}
 
       {rows.length >= limit && shownTotal > rows.length && (
@@ -241,8 +248,11 @@ function DueList({
     <div className="space-y-6">
       {groups.map((group) => (
         <section key={group.key}>
-          <p className={`list-label ${group.late ? "text-danger" : ""}`}>
-            {group.title} · {group.items.length}
+          <p className={`list-label flex items-center ${group.late ? "text-danger" : ""}`}>
+            <span className="min-w-0 truncate">
+              {group.title} · {group.items.length}
+            </span>
+            {group.key === groups[0].key && <Info id="kunden.faellig" />}
           </p>
           <ul className="list list-icons">
             {group.items.map((row) => (

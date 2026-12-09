@@ -10,6 +10,8 @@ import {
 } from "./icons";
 import { ReasonIcon } from "./ReasonIcon";
 import { PageHeader } from "./PageHeader";
+import { Info } from "./Info";
+import type { HelpId } from "@/lib/help";
 
 export { PageHeader };
 
@@ -27,6 +29,7 @@ export function SectionHeader({
   href,
   linkLabel = "Alle",
   action,
+  info,
   className = "",
 }: {
   title: ReactNode;
@@ -34,6 +37,8 @@ export function SectionHeader({
   href?: string;
   linkLabel?: string;
   action?: ReactNode;
+  /** Erklaerung hinter einem kleinen (i) neben dem Titel (src/lib/help). */
+  info?: HelpId;
   className?: string;
 }) {
   // Titel und Verweis stehen auf einer Grundlinie; die 44-pt-Trefferflaeche
@@ -41,12 +46,22 @@ export function SectionHeader({
   return (
     <div className={`mb-2.5 flex min-h-7 items-end ${className}`}>
       <div className="flex w-full items-baseline justify-between gap-4">
-        <h2 className="section-title min-w-0 truncate">
-          {title}
-          {count !== undefined && (
-            <span className="ml-1.5 font-normal text-muted">{count}</span>
-          )}
-        </h2>
+        {info ? (
+          <div className="flex min-w-0 items-center">
+            <h2 className="section-title min-w-0 truncate">
+              {title}
+              {count !== undefined && <span className="ml-1.5 font-normal text-muted">{count}</span>}
+            </h2>
+            <Info id={info} />
+          </div>
+        ) : (
+          <h2 className="section-title min-w-0 truncate">
+            {title}
+            {count !== undefined && (
+              <span className="ml-1.5 font-normal text-muted">{count}</span>
+            )}
+          </h2>
+        )}
         {href ? (
           <Link href={href} className="link -mb-2 -mt-4 shrink-0 gap-0.5 pb-2 pt-4 text-body font-normal">
             {linkLabel}
@@ -60,9 +75,15 @@ export function SectionHeader({
   );
 }
 
-/** Kleine Gruppenueberschrift ueber einer Liste (iOS-Einstellungen). */
-export function ListLabel({ children }: { children: ReactNode }) {
-  return <p className="list-label">{children}</p>;
+/** Kleine Gruppenueberschrift ueber einer Liste (iOS-Einstellungen) - auf Wunsch mit (i). */
+export function ListLabel({ children, info }: { children: ReactNode; info?: HelpId }) {
+  if (!info) return <p className="list-label">{children}</p>;
+  return (
+    <p className="list-label flex items-center">
+      <span className="min-w-0 truncate">{children}</span>
+      <Info id={info} />
+    </p>
+  );
 }
 
 /* -------------------------------- Zeilen -------------------------------- */
@@ -88,6 +109,12 @@ interface CellProps {
   className?: string;
   ariaLabel?: string;
   current?: boolean;
+  /**
+   * Erklaerung hinter einem kleinen (i) hinter dem Titel. Nur in Zeilen, die
+   * selbst nichts antippen lassen (Schalter, Werte): ein Knopf im Verweis
+   * waere ein Knopf im Knopf. Verweise erklaert die Seite, zu der sie fuehren.
+   */
+  info?: HelpId;
 }
 
 /**
@@ -110,7 +137,9 @@ export function Cell({
   className = "",
   ariaLabel,
   current,
+  info,
 }: CellProps) {
+  const tappable = Boolean(href || onClick);
   const color = tone === "danger" ? "text-danger" : tone === "accent" ? "text-accent-ink" : "";
   const inner = (
     <>
@@ -121,6 +150,7 @@ export function Cell({
           <span className={`block text-footnote text-muted ${wrap ? "line-clamp-2" : "truncate"}`}>{subtitle}</span>
         )}
       </span>
+      {info && !tappable && <Info id={info} />}
       {detail !== undefined && detail !== null && detail !== false && (
         <span className="shrink-0 text-subhead text-muted">{detail}</span>
       )}
@@ -173,6 +203,8 @@ export interface StatItem {
   hint?: ReactNode;
   /** Abschluesse: die Zahl im Akzent. */
   accent?: boolean;
+  /** Erklaerung hinter einem (i) in der Ecke der Kennzahl. */
+  info?: HelpId;
 }
 
 /**
@@ -201,7 +233,8 @@ export function StatGrid({
       {items.map((item) => (
         // justify-end: in umgekehrter Spalte heisst das "oben" - Beschriftungen stehen auf einer
         // Hoehe, auch wenn nur eine Nachbarzelle einen Zusatz traegt.
-        <div key={item.label} className="flex min-w-0 flex-col-reverse justify-end bg-surface px-4 py-3">
+        <div key={item.label} className="relative flex min-w-0 flex-col-reverse justify-end bg-surface px-4 py-3">
+          {item.info && <Info id={item.info} className="info-corner" />}
           {item.hint && <dd className="order-first truncate text-footnote text-muted">{item.hint}</dd>}
           <dd
             className={`kpi truncate ${size === "lg" ? "text-large-title" : "text-title-1"} ${

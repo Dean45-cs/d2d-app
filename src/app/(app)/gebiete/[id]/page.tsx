@@ -231,18 +231,25 @@ export default async function TerritoryDetailPage({
 
       <StatGrid
         items={[
-          { label: "Fortschritt", value: share !== null ? `${share} %` : progress.label, hint: share !== null ? progress.label : undefined },
-          { label: "Offen", value: handover.openDoors, hint: `${handover.retryDoors} nochmal` },
+          {
+            label: "Fortschritt",
+            value: share !== null ? `${share} %` : progress.label,
+            hint: share !== null ? progress.label : undefined,
+            info: "gebiete.fortschritt",
+          },
+          { label: "Offen", value: handover.openDoors, hint: `${handover.retryDoors} nochmal`, info: "gebiete.fortschritt" },
           {
             label: "Gespräche",
             value: territory.met_count,
             hint: `${percent(territory.met_count, territory.visit_count)} angetroffen`,
+            info: "kennzahl.gespraeche",
           },
           {
             label: "Abschlüsse",
             value: territory.sale_count,
             accent: territory.sale_count > 0,
             hint: `${percent(territory.sale_count, territory.met_count)} Quote`,
+            info: "kennzahl.abschluesse",
           },
         ]}
       />
@@ -321,7 +328,7 @@ export default async function TerritoryDetailPage({
           />
 
           <section>
-            <ListLabel>Grundversorger</ListLabel>
+            <ListLabel info="gebiete.grundversorger">Grundversorger</ListLabel>
             <ProviderSummary
               info={provider}
               editHref={rights["energy.manage"] ? `/karte?gebiet=${territory.id}` : undefined}
@@ -331,7 +338,7 @@ export default async function TerritoryDetailPage({
           {/* Erst ab ein paar Besuchen aussagekraeftig. */}
           {hourTotal >= 15 && (
             <section>
-              <ListLabel>Antreffquote nach Uhrzeit</ListLabel>
+              <ListLabel info="gebiete.antreffzeiten">Antreffquote nach Uhrzeit</ListLabel>
               <div className="surface p-4">
                 <HourBars hours={hours} />
               </div>
@@ -341,7 +348,7 @@ export default async function TerritoryDetailPage({
 
           {visits.length > 0 && (
             <section>
-              <ListLabel>Letzte Kontakte</ListLabel>
+              <ListLabel info="gebiete.kontakte">Letzte Kontakte</ListLabel>
               <ShowMore initial={6} className="list list-icons">
                 {visits.map((v) => (
                   <li key={v.id} className="cell">

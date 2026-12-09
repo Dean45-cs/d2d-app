@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Practice } from "@/lib/academy/content";
+import { Info } from "@/components/Info";
 import { ProgressBar } from "@/components/ui";
 import { IconCheck, IconX } from "@/components/icons";
 import { QuoteText } from "@/components/academy/parts";
@@ -111,9 +112,12 @@ export function PracticeBlocks({ practice }: { practice: Practice }) {
 
   return (
     <section ref={sectionRef} aria-labelledby="practice-heading" className="mt-4 scroll-mt-24">
-      <h2 id="practice-heading" className="section-title mb-2.5">
-        Übung: Bausteine zuordnen
-      </h2>
+      <div className="mb-2.5 flex items-center">
+        <h2 id="practice-heading" className="section-title">
+          Übung: Bausteine zuordnen
+        </h2>
+        <Info id="akademie.uebung" />
+      </div>
 
       {stage === "intro" && (
         <div className="surface p-4">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AppointmentRow } from "@/lib/queries";
-import { Avatar, Cell, EmptyState, PageHeader, Segmented, SkeletonList } from "@/components/ui";
+import { Avatar, Cell, EmptyState, ListLabel, PageHeader, Segmented, SkeletonList } from "@/components/ui";
 import { Sheet } from "@/components/Sheet";
 import { ConfirmCells, useCardUrl, type Sender } from "@/components/BusinessCard";
 import { useToast } from "@/components/Toast";
@@ -124,7 +124,7 @@ export function AppointmentList({
 
   return (
     <div className="page-narrow">
-      <PageHeader title={isLeader ? "Termine" : "Meine Termine"} subtitle={summary} back={back}>
+      <PageHeader title={isLeader ? "Termine" : "Meine Termine"} subtitle={summary} back={back} info="termine.seite">
         <Segmented<View>
           ariaLabel="Termine filtern"
           value={view}
@@ -150,9 +150,17 @@ export function AppointmentList({
           <div className="space-y-6">
             {groups.map((group) => (
               <section key={group.key}>
-                <p className={`list-label ${group.late ? "text-danger" : ""}`}>
-                  {group.title} · {group.items.length}
-                </p>
+                {group.late ? (
+                  <ListLabel info="termine.ueberfaellig">
+                    <span className="text-danger">
+                      {group.title} · {group.items.length}
+                    </span>
+                  </ListLabel>
+                ) : (
+                  <p className="list-label">
+                    {group.title} · {group.items.length}
+                  </p>
+                )}
                 <ul className="list list-icons">
                   {group.items.map((item) => (
                     <li key={item.id} className="cell pr-2">
@@ -198,29 +206,32 @@ export function AppointmentList({
       ) : done.length === 0 ? (
         <EmptyState boxed icon={<IconCheck className="h-6 w-6" />} title="Noch nichts erledigt" />
       ) : (
-        <ul className="list list-icons">
-          {done.map((item) => (
-            <li key={item.id} className="cell pr-2">
-              <TimeBlock slot={item.follow_up_at} muted />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body text-muted line-through">{item.contact_name || "Ohne Namen"}</span>
-                <span className="block truncate text-footnote text-muted">
-                  {address(item)}
-                  {isLeader && ` · ${item.user_name}`}
+        <>
+          <ListLabel info="termine.erledigt">Erledigt · {done.length}</ListLabel>
+          <ul className="list list-icons">
+            {done.map((item) => (
+              <li key={item.id} className="cell pr-2">
+                <TimeBlock slot={item.follow_up_at} muted />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body text-muted line-through">{item.contact_name || "Ohne Namen"}</span>
+                  <span className="block truncate text-footnote text-muted">
+                    {address(item)}
+                    {isLeader && ` · ${item.user_name}`}
+                  </span>
                 </span>
-              </span>
-              <button
-                type="button"
-                className="icon-btn"
-                disabled={busy === item.id}
-                onClick={() => void setDone(item, false)}
-                aria-label="Wieder öffnen"
-              >
-                <IconUndo className="h-5 w-5" />
-              </button>
-            </li>
-          ))}
-        </ul>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  disabled={busy === item.id}
+                  onClick={() => void setDone(item, false)}
+                  aria-label="Wieder öffnen"
+                >
+                  <IconUndo className="h-5 w-5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {detail && (

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Avatar, Cell, InlineError, ListLabel, plural } from "@/components/ui";
 import { IconCheck } from "@/components/icons";
@@ -42,7 +43,7 @@ export function GroupParts({
 
   return (
     <section>
-      <ListLabel>Teilgebiete von „{groupName}“</ListLabel>
+      <ListLabel info="gebiete.teilgebiete">Teilgebiete von „{groupName}“</ListLabel>
       <ul className="list list-icons">
         {parts.map((part) => (
           <li key={part.id}>
@@ -108,6 +109,7 @@ function MergeSheet({ territoryId, others, onClose }: { territoryId: number; oth
       title="Teilgebiete zusammenlegen"
       subtitle="Straßen, Häuser, Klingeln, Sperren und Besuche ziehen in dieses Gebiet um. Die gewählten Teilgebiete gibt es danach nicht mehr."
       onClose={onClose}
+      action={<SheetInfo id="gebiete.teilgebiete" />}
       footer={
         <div className="space-y-3">
           {error && <InlineError>{error}</InlineError>}

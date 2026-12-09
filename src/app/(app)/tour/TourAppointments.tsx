@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { IconCalendar, IconChevronRight, IconPhone } from "@/components/icons";
 import { parseSlot, slotLabel, slotOverdue } from "@/lib/appointments";
 import type { AppointmentRow } from "@/lib/queries";
@@ -75,6 +76,7 @@ export function TourAppointments({
           title="Termine im Blick"
           subtitle="Heute und noch offen"
           onClose={() => setOpen(false)}
+          action={<SheetInfo id="arbeit.termine-blick" />}
           footer={
             <Link href="/termine" className="btn btn-secondary btn-block" onClick={() => setOpen(false)}>
               Alle Termine öffnen

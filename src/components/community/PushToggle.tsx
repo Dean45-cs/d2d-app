@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IconBell, IconX } from "@/components/icons";
+import { Info } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Cell, Switch, ToneTile } from "@/components/ui";
 import {
@@ -136,7 +137,10 @@ export function PushBanner() {
         <IconBell className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1 py-2">
-        <span className="block text-subhead font-semibold">Abschlüsse als Push</span>
+        <span className="flex items-center text-subhead font-semibold">
+          Abschlüsse als Push
+          <Info id="team.push" />
+        </span>
         {state === "ios-install" && <span className="block text-footnote text-muted">{PUSH_HINT[state]}</span>}
       </span>
       {state === "off" && (

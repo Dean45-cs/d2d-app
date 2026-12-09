@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Avatar, Cell, EmptyState, InlineError, ListLabel, Notice, PageHeader, Pill, SegmentedLinks, plural } from "@/components/ui";
 import { IconShield, IconUsers } from "@/components/icons";
@@ -31,6 +32,7 @@ export function StructureList({ structure, viewerId }: { structure: CommissionSt
     <div className="page-narrow">
       <PageHeader
         title="Provisionen"
+        info="provisionen.struktur"
         subtitle={plural(people.length, "Person", "Personen")}
       >
         <SegmentedLinks
@@ -146,6 +148,7 @@ function PersonSheet({
       title={person.name}
       subtitle={tierPercent !== null ? `${tier} · ${percentLabel(tierPercent)}` : tier}
       onClose={onClose}
+      action={<SheetInfo id="provisionen.struktur" />}
       footer={
         person.editable ? (
           <div className="space-y-3">

@@ -22,6 +22,7 @@ import {
   IconTrendUp,
   IconTrophy,
 } from "@/components/icons";
+import { Info } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { Cell, ListLabel, ProgressBar, ProgressRing } from "@/components/ui";
 import { Medal } from "./Medal";
@@ -59,9 +60,12 @@ export function Achievements({ achievements }: { achievements: Achievement[] }) 
   return (
     <section aria-labelledby="achievement-heading">
       <div className="mb-2.5 flex items-end justify-between gap-4">
-        <h2 id="achievement-heading" className="section-title">
-          Abzeichen
-        </h2>
+        <div className="flex items-center">
+          <h2 id="achievement-heading" className="section-title">
+            Abzeichen
+          </h2>
+          <Info id="erfolge.abzeichen" />
+        </div>
         <span className="kpi text-subhead text-muted">
           {unlocked}/{achievements.length}
         </span>

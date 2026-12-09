@@ -18,6 +18,7 @@ export function OfflineWarmCell() {
       name="offlineWarm"
       title="Ohne Netz starten"
       subtitle="Klinken und Termine im Hintergrund für das Funkloch speichern"
+      info="einst.offline"
       icon={<SettingIcon tone="blue"><IconCloudUp /></SettingIcon>}
     />
   );

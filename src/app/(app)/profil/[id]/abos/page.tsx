@@ -36,6 +36,7 @@ export default async function ConnectionsPage({
       <PageHeader
         title={followers ? "Abonnenten" : "Abonniert"}
         subtitle={profile.name}
+        info="profil.abos"
         back={{ href: `/profil/${profile.id}`, label: first }}
       >
         <nav className="chips" aria-label="Liste">
