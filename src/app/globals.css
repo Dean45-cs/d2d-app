@@ -2050,13 +2050,9 @@
   }
 
   /* Seiten vor der App (Anmelden, Einladung): der ruhige Grund, sonst
-     nichts - die Bildmarke ist die einzige Farbe und wirft einen weichen,
-     neutralen Schatten wie ein App-Symbol auf dem Home-Bildschirm. */
+     nichts - das Logo ist die einzige Farbe. */
   .brand-backdrop {
     background: var(--bg);
-  }
-  .brand-mark {
-    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 10px 24px rgb(0 0 0 / 0.14));
   }
 
   /* ------------------------------ Platzhalter ---------------------------- */
@@ -3822,27 +3818,6 @@
 }
 .leaflet-control-attribution a {
   color: var(--ink-2) !important;
-}
-
-/* ==========================================================================
-   Neue Marke (Beta): welches Zeichen, welcher Schriftzug (Logo.tsx)
-   ========================================================================== */
-
-/* Ohne Ebene, damit kein Helfer (block, hidden ...) dazwischenfunkt: das
-   Zeichen haengt allein an data-brand - gesetzt vor dem ersten Bild. */
-.mark-neu {
-  display: none;
-}
-:root[data-brand="neu"] .mark-classic {
-  display: none;
-}
-:root[data-brand="neu"] .mark-neu {
-  display: inline;
-}
-/* "Sales" im Schriftzug: bisher leise in Grau, in der neuen Marke in
-   Koenigsblau - hell genau #105BFF (5,3 : 1 auf Weiss). */
-:root[data-brand="neu"] .logo-word-2 {
-  color: var(--accent);
 }
 
 /* ==========================================================================

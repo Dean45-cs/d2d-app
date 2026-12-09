@@ -434,7 +434,7 @@ body {
   width: 1500px;
   height: 1500px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(70 227 142 / 0.42) 0%, rgb(23 168 82 / 0.2) 32%, rgb(6 97 47 / 0) 66%);
+  background: radial-gradient(circle, rgb(93 211 158 / 0.42) 0%, rgb(61 138 106 / 0.2) 32%, rgb(14 23 19 / 0) 66%);
   opacity: 0;
 }
 .logo-pulse {
@@ -444,8 +444,8 @@ body {
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  border: 3px solid rgb(120 240 170 / 0.8);
-  box-shadow: 0 0 40px rgb(70 227 142 / 0.5);
+  border: 3px solid rgb(93 211 158 / 0.8);
+  box-shadow: 0 0 40px rgb(93 211 158 / 0.5);
   opacity: 0;
 }
 .logo-lock {
@@ -460,7 +460,7 @@ body {
   width: 200px;
   height: 200px;
   flex-shrink: 0;
-  filter: drop-shadow(0 30px 70px rgb(23 168 82 / 0.55));
+  filter: drop-shadow(0 30px 70px rgb(93 211 158 / 0.4));
   opacity: 0;
 }
 .logo-mark svg,
@@ -474,10 +474,17 @@ body {
   opacity: 0;
 }
 .logo-word .ink {
-  fill: #f5f7f6;
+  fill: #ffffff;
 }
 .logo-word .ink-2 {
-  fill: rgb(210 235 220 / 0.82);
+  fill: #5dd39e;
+}
+/* Das Zeichen auf dunklem Grund: Weiss und Mint wie in public/marke/. */
+.logo-mark .mk-1 {
+  fill: #ffffff;
+}
+.logo-mark .mk-2 {
+  fill: #5dd39e;
 }
 .logo-black {
   position: absolute;

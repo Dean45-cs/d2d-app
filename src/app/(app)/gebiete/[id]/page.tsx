@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { doorStateIn, handoverSummary } from "@/lib/territory-handover";
+import { cache } from "react";
+import { doorStateIn, groupBells, handoverSummary } from "@/lib/territory-handover";
 import { TerritoryHandover } from "@/components/TerritoryHandover";
 import { canAccessTerritory, permissionsFor, structureIds } from "@/lib/permissions";
 import { getCurrentUser, requireUser } from "@/lib/auth";
@@ -13,7 +14,7 @@ import {
   listStreets,
   listHouseNumbers,
   listDoorbells,
-  listAccessibleTerritories,
+  listAccessibleTerritoriesBasic,
   listVisits,
   type HouseNumberWithStats,
   type StreetWithStats,
@@ -46,10 +47,13 @@ import { combinedProgress, getGroup, groupMembers, partTitle } from "@/lib/terri
 
 export const dynamic = "force-dynamic";
 
+/** Ein Gebiet je Anfrage nur einmal laden - Fenstertitel und Seite brauchen es beide. */
+const loadTerritory = cache((id: number, teamId: number) => getTerritory(id, teamId));
+
 /** Der Name im Fenstertitel - nur, wer das Gebiet sehen darf, erfaehrt ihn. */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const user = await getCurrentUser();
-  const territory = user ? getTerritory(Number((await params).id), user.team_id) : null;
+  const territory = user ? loadTerritory(Number((await params).id), user.team_id) : null;
   return { title: user && territory && canAccessTerritory(user, territory) ? territory.name : "Gebiet" };
 }
 
@@ -72,7 +76,7 @@ export default async function TerritoryDetailPage({
 }) {
   const user = await requireUser();
   const { id } = await params;
-  const territory = getTerritory(Number(id), user.team_id);
+  const territory = loadTerritory(Number(id), user.team_id);
   if (!territory) notFound();
 
   const rights = permissionsFor(user);
@@ -104,7 +108,7 @@ export default async function TerritoryDetailPage({
   });
   // Beim Nachziehen der Flaeche sollen die Nachbargebiete sichtbar sein.
   const otherAreas = isLeader
-    ? listAccessibleTerritories(user).flatMap((t) => {
+    ? listAccessibleTerritoriesBasic(user).flatMap((t) => {
         const other = t.id === territory.id ? null : readShape(t.area_json);
         return other ? [{ id: t.id, name: t.name, area: other }] : [];
       })
@@ -112,12 +116,8 @@ export default async function TerritoryDetailPage({
 
   // Offene Tueren je Haus wie in der Uebergabe: im Mehrfamilienhaus zaehlt jede Klingel.
   // So zeigen Kopf, Arbeitsstand und Kartenfilter dieselben Zahlen.
-  const bellsByHouse = new Map<number, ReturnType<typeof listDoorbells>>();
-  for (const bell of listDoorbells(houseNumbers.map((house) => house.id))) {
-    const list = bellsByHouse.get(bell.house_number_id) ?? [];
-    list.push(bell);
-    bellsByHouse.set(bell.house_number_id, list);
-  }
+  const bells = listDoorbells(houseNumbers.map((house) => house.id));
+  const bellsByHouse = groupBells(bells);
   const doorCounts = (house: HouseNumberWithStats) => {
     const bells = bellsByHouse.get(house.id) ?? [];
     let openDoors = 0;
@@ -192,7 +192,8 @@ export default async function TerritoryDetailPage({
 
   const hours = hourBuckets(territory.id);
   const hourTotal = hours.reduce((sum, h) => sum + h.total, 0);
-  const handover = handoverSummary(territory);
+  // Mit den schon geladenen Strassen, Haeusern und Klingeln - nicht alles ein zweites Mal.
+  const handover = handoverSummary(territory, { streets, houses: houseNumbers, bells });
   const hasMap = Boolean(area) || doors.length > 0 || workStreets.length > 0;
   // Losgehen: die erste Strasse, die noch nicht fertig ist.
   const startStreet = streets.find((s) => s.status !== "DONE") ?? null;
@@ -397,29 +398,21 @@ function houseState(house: HouseNumberWithStats): DoorState {
  * die Server-Uhr kann woanders stehen - deshalb die feste Zeitzone.
  */
 function hourBuckets(territoryId: number): HourBucket[] {
+  // Je Berliner Stunde vorgezaehlt (territory_hours, stats-schema.ts) - hoechstens 24 Zeilen.
   const rows = getDb()
-    .prepare("SELECT created_at, outcome FROM visits WHERE territory_id = ?")
-    .all(territoryId) as Array<{ created_at: string; outcome: string }>;
+    .prepare("SELECT hour, visits, met FROM territory_hours WHERE territory_id = ?")
+    .all(territoryId) as Array<{ hour: number; visits: number; met: number }>;
   const buckets: Array<HourBucket & { from: number; to: number }> = [
     { label: "9–12", from: 9, to: 12, total: 0, met: 0 },
     { label: "12–15", from: 12, to: 15, total: 0, met: 0 },
     { label: "15–18", from: 15, to: 18, total: 0, met: 0 },
     { label: "18–21", from: 18, to: 21, total: 0, met: 0 },
   ];
-  const hourOf = new Intl.DateTimeFormat("de-DE", {
-    hour: "numeric",
-    hourCycle: "h23",
-    timeZone: "Europe/Berlin",
-  });
   for (const row of rows) {
-    const date = new Date(`${row.created_at.replace(" ", "T")}Z`);
-    if (Number.isNaN(date.getTime())) continue;
-    // formatToParts statt format: auf Deutsch hiesse es sonst "10 Uhr".
-    const hour = Number(hourOf.formatToParts(date).find((part) => part.type === "hour")?.value);
-    const bucket = buckets.find((b) => hour >= b.from && hour < b.to);
+    const bucket = buckets.find((b) => row.hour >= b.from && row.hour < b.to);
     if (!bucket) continue;
-    bucket.total++;
-    if (row.outcome !== "NOT_HOME") bucket.met++;
+    bucket.total += row.visits;
+    bucket.met += row.met;
   }
   return buckets.map(({ label, total, met }) => ({ label, total, met }));
 }

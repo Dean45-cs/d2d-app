@@ -76,8 +76,8 @@ export function Sidebar({ areas, user }: { areas: Area[]; user: NavUser }) {
   return (
     <aside className="sidebar glass" aria-label="Seitenleiste">
       <div className="flex h-14 shrink-0 items-center gap-2 px-3">
-        <Link href="/" className="rail-hide min-w-0 flex-1 rounded-lg px-1" aria-label="CarlssonSales – Start">
-          <Logo size={26} />
+        <Link href="/" className="rail-hide min-w-0 flex-1 rounded-lg px-1" aria-label="Carlsson Energie – Start">
+          <Logo size={36} />
         </Link>
         <button type="button" onClick={toggle} className="icon-btn" aria-label="Seitenleiste ein- oder ausklappen">
           <IconSidebar className="h-[22px] w-[22px]" />

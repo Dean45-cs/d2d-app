@@ -2,7 +2,7 @@ import { getDb } from "./db";
 import { parseShape, readShape, shapeToJson } from "./geo/area";
 import { unite } from "./geo/shape";
 import { assertTerritoryAccess, canAccessTerritory, permissionsFor } from "./permissions";
-import { getTerritory, TERRITORY_STATS_SQL, type TerritoryWithStats } from "./queries";
+import { getTerritory, territoriesWithStats, type TerritoryWithStats } from "./queries";
 import { territoryProgress, type Progress } from "./progress";
 import type { User } from "./types";
 
@@ -39,9 +39,7 @@ export function getGroup(teamId: number, groupId: number | null): TerritoryGroup
 export function groupMembers(user: User, groupId: number | null): TerritoryWithStats[] {
   if (!groupId) return [];
   const rights = permissionsFor(user);
-  const rows = getDb()
-    .prepare(`${TERRITORY_STATS_SQL} WHERE t.team_id = ? AND t.group_id = ? ORDER BY t.id`)
-    .all(user.team_id, groupId) as TerritoryWithStats[];
+  const rows = territoriesWithStats("t.team_id = ? AND t.group_id = ?", [user.team_id, groupId], "t.id");
   return rows.filter((row) => canAccessTerritory(user, row, rights));
 }
 

@@ -91,10 +91,10 @@ function Brand() {
         <LogoMark size={48} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 text-headline">
-            Die offene Tür
+            Carlsson Energie
             <Info id="einst.marke" />
           </p>
-          <p className="text-footnote text-muted">Königsblau bedient, Mandarine ist das Ziel, Schwarz trägt.</p>
+          <p className="text-footnote text-muted">Zwei Bögen, ein Kreis – das Zeichen der Marke. In der App: Königsblau bedient, Mandarine ist das Ziel, Schwarz trägt.</p>
         </div>
       </div>
       <ul className="mt-4 grid grid-cols-3 gap-2" aria-label="Farben der Marke">

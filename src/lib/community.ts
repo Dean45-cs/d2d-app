@@ -1,4 +1,6 @@
 import { getDb } from "./db";
+import { perUserSums } from "./queries";
+import { sqlAgo } from "./visit-stats";
 import type { Role, Tier } from "./types";
 
 /*
@@ -164,20 +166,21 @@ export function listConnections(
  * wer zuletzt die meisten Vertraege gemacht hat, zuerst.
  */
 export function followSuggestions(teamId: number, viewerId: number, limit = 4): PersonListItem[] {
+  // Abschluesse der letzten 30 Tage (wie datetime('now', '-30 days')) aus den Tagessummen.
+  const recent = perUserSums(teamId, sqlAgo(30 * 86_400_000), undefined, ["sales"]);
   const rows = getDb()
     .prepare(
       `SELECT u.id, u.name, avatar_src(u.id, u.avatar) AS avatar, u.role, u.bio, 0 AS followed_by_me,
-              (SELECT COUNT(*) FROM visits v
-                WHERE v.user_id = u.id AND v.outcome = 'SALE'
-                  AND v.created_at >= datetime('now', '-30 days')) AS recent_sales
+              COALESCE(x.sales, 0) AS recent_sales
          FROM users u
-        WHERE u.team_id = ? AND u.active = 1 AND u.id <> ?
+         LEFT JOIN (${recent.sql}) x ON x.user_id = u.id
+        WHERE u.team_id = @teamId AND u.active = 1 AND u.id <> @viewerId
           AND NOT EXISTS (SELECT 1 FROM follows f
-                           WHERE f.follower_id = ? AND f.followee_id = u.id)
+                           WHERE f.follower_id = @viewerId AND f.followee_id = u.id)
         ORDER BY recent_sales DESC, u.name
-        LIMIT ?`,
+        LIMIT @limit`,
     )
-    .all(teamId, viewerId, viewerId, limit) as Array<Omit<PersonListItem, "followed_by_me"> & { followed_by_me: number }>;
+    .all({ ...recent.params, teamId, viewerId, limit }) as Array<Omit<PersonListItem, "followed_by_me"> & { followed_by_me: number }>;
   return rows.map((row) => ({ ...row, followed_by_me: false }));
 }
 
@@ -253,8 +256,10 @@ const POST_SQL = `
          p.rank_tier, rb.name AS rank_by_name,
          v.energy_type, t.name AS territory_name, t.city AS territory_city,
          CASE WHEN p.visit_id IS NULL THEN NULL ELSE
+           -- Mit Team: Sprung in den Index (Person, Team, Ergebnis) - sonst liefe jeder Beitrag
+           -- durch alle Besuche der Person.
            (SELECT COUNT(*) FROM visits v2
-             WHERE v2.user_id = p.user_id AND v2.outcome = 'SALE' AND v2.id <= p.visit_id)
+             WHERE v2.user_id = p.user_id AND v2.team_id = p.team_id AND v2.outcome = 'SALE' AND v2.id <= p.visit_id)
          END AS sale_number,
          (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id)    AS like_count,
          (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id) AS comment_count,
@@ -498,55 +503,46 @@ export function teamTotals(
   teamId: number,
   range: { since?: string; until?: string } = {},
 ): PersonTotals[] {
-  const join: string[] = [];
-  const params: (string | number)[] = [];
-  if (range.since) {
-    join.push("AND v.created_at >= ?");
-    params.push(range.since);
-  }
-  if (range.until) {
-    join.push("AND v.created_at < ?");
-    params.push(range.until);
-  }
-  params.push(teamId);
+  // Aus den Tagessummen (visit-stats.ts) - "heute" oder "Gesamt" kostet gleich wenig.
+  const sums = perUserSums(teamId, range.since, range.until);
   return getDb()
     .prepare(
       `SELECT u.id AS user_id, u.name AS user_name, avatar_src(u.id, u.avatar) AS avatar, u.role, u.tier,
-              COUNT(v.id) AS doors,
-              COALESCE(SUM(v.outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')), 0) AS met,
-              COALESCE(SUM(v.outcome = 'SALE'), 0)        AS sales,
-              COALESCE(SUM(v.outcome = 'APPOINTMENT'), 0) AS appointments
+              COALESCE(x.doors, 0)        AS doors,
+              COALESCE(x.met, 0)          AS met,
+              COALESCE(x.sales, 0)        AS sales,
+              COALESCE(x.appointments, 0) AS appointments
          FROM users u
-         LEFT JOIN visits v ON v.user_id = u.id ${join.join(" ")}
-        WHERE u.team_id = ? AND u.active = 1
-        GROUP BY u.id
+         LEFT JOIN (${sums.sql}) x ON x.user_id = u.id
+        WHERE u.team_id = @teamId AND u.active = 1
         ORDER BY u.name`,
     )
-    .all(...params) as PersonTotals[];
+    .all({ ...sums.params, teamId }) as PersonTotals[];
 }
 
-/** Tage mit Tueren und Abschluessen einer Person, der juengste zuerst. */
+/** Berliner Tage mit Tueren und Abschluessen einer Person, der juengste zuerst. */
 export function activeDays(
+  teamId: number,
   userId: number,
   limit = 120,
 ): Array<{ day: string; doors: number; sales: number }> {
   return getDb()
     .prepare(
-      `SELECT date(created_at) AS day, COUNT(*) AS doors, SUM(outcome = 'SALE') AS sales
-         FROM visits WHERE user_id = ?
-        GROUP BY day ORDER BY day DESC LIMIT ?`,
+      `SELECT day, doors, sales FROM visit_days
+        WHERE team_id = ? AND user_id = ?
+        ORDER BY day DESC LIMIT ?`,
     )
-    .all(userId, limit) as Array<{ day: string; doors: number; sales: number }>;
+    .all(teamId, userId, limit) as Array<{ day: string; doors: number; sales: number }>;
 }
 
-/** Der Tag mit den meisten Abschluessen - bei Gleichstand der juengste. */
-export function bestDay(userId: number): { day: string; sales: number } | null {
+/** Der Berliner Tag mit den meisten Abschluessen - bei Gleichstand der juengste. */
+export function bestDay(teamId: number, userId: number): { day: string; sales: number } | null {
   const row = getDb()
     .prepare(
-      `SELECT date(created_at) AS day, COUNT(*) AS sales
-         FROM visits WHERE user_id = ? AND outcome = 'SALE'
-        GROUP BY day ORDER BY sales DESC, day DESC LIMIT 1`,
+      `SELECT day, sales FROM visit_days
+        WHERE team_id = ? AND user_id = ? AND sales > 0
+        ORDER BY sales DESC, day DESC LIMIT 1`,
     )
-    .get(userId) as { day: string; sales: number } | undefined;
+    .get(teamId, userId) as { day: string; sales: number } | undefined;
   return row ?? null;
 }

@@ -30,11 +30,19 @@ export { FRESH_START_PHRASE, type FreshStartCounts } from "./fresh-start-model";
 
 export function freshStartCounts(teamId: number, db: Database.Database = getDb()): FreshStartCounts {
   const count = (sql: string) => (db.prepare(sql).get(teamId) as { n: number }).n;
+  // Besuche aus den Tagessummen des Teams - eine Zeile je Tag statt jeder Besuch.
+  const visits = db
+    .prepare(
+      `SELECT COALESCE(SUM(doors), 0) AS visits, COALESCE(SUM(sales), 0) AS sales,
+              COALESCE(SUM(appointments), 0) AS appointments
+         FROM team_days WHERE team_id = ?`,
+    )
+    .get(teamId) as { visits: number; sales: number; appointments: number };
   return {
     territories: count("SELECT COUNT(*) AS n FROM territories WHERE team_id = ?"),
-    visits: count("SELECT COUNT(*) AS n FROM visits WHERE team_id = ?"),
-    sales: count("SELECT COUNT(*) AS n FROM visits WHERE team_id = ? AND outcome = 'SALE'"),
-    appointments: count("SELECT COUNT(*) AS n FROM visits WHERE team_id = ? AND outcome = 'APPOINTMENT'"),
+    visits: visits.visits,
+    sales: visits.sales,
+    appointments: visits.appointments,
     customers: count("SELECT COUNT(*) AS n FROM sale_customers WHERE team_id = ?"),
     drafts: count("SELECT COUNT(*) AS n FROM sale_drafts WHERE team_id = ?"),
     posts: count("SELECT COUNT(*) AS n FROM posts WHERE team_id = ?"),

@@ -73,7 +73,7 @@ export default async function SharedTerritoryPage({ params }: { params: Promise<
     return (
       <main className="brand-backdrop flex min-h-dvh flex-col px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mx-auto w-full max-w-xl">
-          <Logo size={28} className="mb-8" />
+          <Logo size={36} className="mb-8" />
           <EmptyState
             boxed
             icon={<IconMap className="h-6 w-6" />}

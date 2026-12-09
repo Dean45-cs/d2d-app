@@ -1,3 +1,4 @@
+import { berlinParts } from "@/lib/format";
 import { IconMore } from "./icons";
 import { ReasonTile } from "./ReasonIcon";
 
@@ -204,9 +205,11 @@ function shortDay(day: string): string {
  */
 export function fillDays(data: DayPoint[], days: number, now = new Date()): DayPoint[] {
   const byDay = new Map(data.map((d) => [d.day, d]));
+  // Berliner Kalendertage wie in dailySeries - im Kalender gezaehlt, nicht in 24-Stunden-Schritten.
+  const today = berlinParts(now);
   const filled: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    const day = new Date(now.getTime() - i * 86_400_000).toISOString().slice(0, 10);
+    const day = new Date(Date.UTC(today.year, today.month - 1, today.day - i)).toISOString().slice(0, 10);
     filled.push(byDay.get(day) ?? { day, doors: 0, met: 0, sales: 0 });
   }
   if (days <= 35) return filled;
