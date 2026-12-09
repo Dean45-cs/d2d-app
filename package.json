@@ -42,5 +42,14 @@
     "tailwindcss": "^4.1.13",
     "tsx": "^4.20.1",
     "typescript": "^5.8.3"
-  }
+  },
+  "browserslist": [
+    "chrome >= 90",
+    "samsung >= 15",
+    "and_chr >= 90",
+    "edge >= 90",
+    "firefox >= 115",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ]
 }

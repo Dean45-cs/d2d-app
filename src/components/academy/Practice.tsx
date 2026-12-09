@@ -6,7 +6,7 @@ import { Info } from "@/components/Info";
 import { ProgressBar } from "@/components/ui";
 import { IconCheck, IconX } from "@/components/icons";
 import { QuoteText } from "@/components/academy/parts";
-import { powerSaving } from "@/lib/power";
+import { stillMotion } from "@/lib/lite";
 
 type Stage = "intro" | "order" | "match" | "done";
 
@@ -23,13 +23,9 @@ function shuffled(count: number): number[] {
   return order;
 }
 
-/** Sanft scrollen - ausser bei reduzierter Bewegung, im Energiesparmodus oder mit "Bewegung aus". */
+/** Sanft scrollen - ausser bei ruhiger Bewegung (reduziert, Energiesparmodus, "Bewegung aus", leichte Darstellung). */
 function scrollBehavior(): ScrollBehavior {
-  const still =
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    powerSaving() ||
-    document.documentElement.dataset.motion === "off";
-  return still ? "auto" : "smooth";
+  return stillMotion() ? "auto" : "smooth";
 }
 
 /**

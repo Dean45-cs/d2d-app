@@ -82,6 +82,35 @@ Auf dem iPad liegt das Teilen-Symbol oben rechts, sonst identisch.
 Die App zeigt diese Anleitung beim ersten Öffnen selbst an, du musst sie dem
 Team also nicht erklären – nur den Link schicken.
 
+### Auf einem Android-Tablet (z. B. Samsung Galaxy Tab A)
+
+Auch dort läuft die App als Web-App vom Startbildschirm – im Vollbild, ohne
+Netz und mit Push-Nachrichten (auf Android auch ohne Installation).
+
+1. Die Adresse **in Chrome** öffnen und anmelden
+2. **Profil › Einstellungen › Allgemein › „Als App installieren“** – Chrome zeigt
+   seinen eigenen Dialog, „Installieren“ antippen.
+   Ohne Dialog: oben rechts das Menü **⋮** › **„App installieren“** bzw.
+   **„Zum Startbildschirm hinzufügen“**.
+3. Im vorinstallierten **Samsung Internet**: unten rechts **☰** ›
+   **„Seite hinzufügen zu“** › **„Startbildschirm“**. Chrome ist auf alten
+   Tablets aber die bessere Wahl – er bekommt länger Updates.
+
+Für ältere Tablets ist die App eigens vorbereitet:
+
+- **Leichte Darstellung** – erkennt die App ein schwaches Gerät (wenig
+  Arbeitsspeicher, einfaches Android-Tablet, älterer Browser), lässt sie Glas,
+  große Schatten und Animationen weg und zeichnet Karten einfacher. So ruckelt
+  nichts beim Rollen durch die Häuser. Ein- und ausschalten unter
+  Einstellungen › Allgemein › „Leichte Darstellung“.
+- **Ältere Browser** (Chrome bzw. Samsung Internet ab Version 90, also auch
+  ein Android 7 ohne aktuelle Updates) zeigen die App vollständig: Das
+  Stylesheet wird beim Bauen entsprechend aufbereitet (`postcss-legacy.mjs`),
+  den Rest erledigt ein kleines Skript im Browser (`src/lib/legacy.ts`). Ist
+  der Browser noch älter, bittet die App per Hinweis, Chrome zu aktualisieren.
+- Hochkant wie quer passt das Layout – vom 8-Zoll- bis zum 10-Zoll-Tab-A;
+  quer auf kleinen Tablets stehen die vier Ergebnisknöpfe in einer flachen Reihe.
+
 ### Was das Team danach hat
 
 - Eigenes Symbol auf dem Bildschirm, kein Safari drumherum

@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/useConfirm";
 import { Cell } from "@/components/ui";
 import { PrefSwitch, SettingIcon } from "@/components/settings/controls";
 import { HOME_COOKIE } from "@/lib/home";
+import { resetLite } from "@/lib/lite";
 import { setPowerSaving } from "@/lib/power";
 import { resetPrefs } from "@/lib/preferences";
 import { PUSH_BANNER_KEY } from "@/components/community/PushToggle";
@@ -37,7 +38,7 @@ export function ResetCell() {
   async function reset() {
     const ok = await confirm({
       title: "Alle Einstellungen zurücksetzen?",
-      text: "Farbe, Darstellung, Klinken, Karte, Bereiche, Ziele und Energiesparmodus auf diesem Gerät sind danach wie beim ersten Start. Worüber Push kommt, bleibt.",
+      text: "Farbe, Darstellung, Klinken, Karte, Bereiche, Ziele, Energiesparmodus und leichte Darstellung auf diesem Gerät sind danach wie beim ersten Start. Worüber Push kommt, bleibt.",
       confirmLabel: "Zurücksetzen",
       danger: true,
     });
@@ -49,6 +50,7 @@ export function ResetCell() {
     } catch {
       // Ohne Speicher gab es auch keine Merker.
     }
+    resetLite();
     document.cookie = `${HOME_COOKIE}=; path=/; max-age=0; samesite=lax`;
     toast("Einstellungen zurückgesetzt");
     router.refresh();

@@ -533,6 +533,31 @@
   scroll-behavior: auto !important;
 }
 
+/* Leichte Darstellung (data-lite="on", src/lib/lite.ts): fuer aeltere und
+   einfache Geraete wie ein Galaxy Tab A. Unschaerfe hinter Glas und grosse
+   weiche Schatten zeichnet deren Grafikchip bei jedem Bild neu - das ruckelt
+   beim Rollen. Darum feste Flaechen, flache Schatten, keine Bewegung und
+   Schrift ohne aufwendigen Feinsatz. */
+:root[data-lite="on"] {
+  --glass-bg: var(--glass-solid);
+  --glass-strong: var(--glass-solid);
+  --glass-sheen: none;
+  --glass-blur: none;
+  --elev-glass: 0 1px 3px rgb(0 0 0 / 0.16);
+  --elev-float: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+:root[data-lite="on"] body {
+  text-rendering: auto;
+}
+:root[data-lite="on"] *,
+:root[data-lite="on"] *::before,
+:root[data-lite="on"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Ausgeblendete Bereiche (data-hide, je Wort ein Bereich). Der Server
    rendert alles; was aus ist, verschwindet hier - ohne Aufblitzen. */
 :root[data-hide~="area-start"] [data-area="start"],
@@ -2669,6 +2694,21 @@
   @container tour (min-width: 800px) {
     /* Quer: vier Tasten nebeneinander, Zeichen ueber dem Wort - so bleibt
        ueber der Leiste Platz fuer die Liste. */
+    .tour-grid > .tray .tray-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .tour-grid > .tray .tray-btn {
+      flex-direction: column;
+      gap: 6px;
+      min-height: 76px;
+      padding-inline: 10px;
+    }
+  }
+}
+/* Browser ohne Container-Abfragen (Chrome bis 104, aeltere Android-Tablets):
+   dieselbe Anordnung nach der Fensterbreite - 800 pt Spalte plus Rand. */
+@supports not (container-type: inline-size) {
+  @media (min-width: 900px) and (orientation: landscape) {
     .tour-grid > .tray .tray-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

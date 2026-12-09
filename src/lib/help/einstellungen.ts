@@ -18,12 +18,29 @@ export const EINSTELLUNGEN = {
     ],
     points: [
       ["Super-Energiesparmodus", "Schont den Akku auf diesem Gerät – das ⓘ in der Zeile erklärt, was er abschaltet."],
+      ["Leichte Darstellung", "Lässt die App auf älteren Geräten (etwa einem Galaxy Tab A) flüssig laufen – auf solchen Geräten ist sie von selbst an."],
       ["Ohne Netz starten", "Die App merkt sich Arbeitsmodus und Termine, damit sie auch im Funkloch öffnet."],
       ["Als App installieren", "Legt die App wie jede andere auf den Home-Bildschirm: Sie startet im Vollbild ohne Browserleiste, und auf dem iPhone kommen Push-Nachrichten nur so an. Die Zeile verschwindet, sobald die App installiert ist."],
       ["Alle Einstellungen zurücksetzen", "Setzt dieses Gerät auf den Stand des ersten Starts zurück: Darstellung, Arbeitsmodus, Karte, Bereiche, Ziele, Energiesparmodus, Startseite und gemerkte Auswahlen. Dein Konto, deine Zahlen und worüber Push kommt, bleiben."],
       ["Passwort ändern", "Ersetzt das Startpasswort durch ein eigenes."],
     ],
-    related: ["einst.energiesparen", "einst.offline", "einst.passwort"],
+    related: ["einst.energiesparen", "einst.leicht", "einst.offline", "einst.passwort"],
+  },
+
+  "einst.leicht": {
+    title: "Leichte Darstellung",
+    lead: "Damit die App auch auf älteren und einfachen Geräten flüssig läuft – etwa auf einem Galaxy Tab A.",
+    body: [
+      "Durchscheinendes Glas, weiche Schatten und Animationen sehen gut aus, kosten aber Rechenkraft. Auf älteren Tablets ruckelt dann das Rollen durch die Häuser. Die leichte Darstellung lässt das weg – alles andere bleibt genau gleich.",
+      "Erkennt die App ein schwaches Gerät (wenig Arbeitsspeicher, älterer Browser, einfaches Android-Tablet), ist sie **von selbst an**. Mit dem Schalter entscheidest du selbst – die Wahl gilt nur für dieses Gerät.",
+    ],
+    points: [
+      ["Feste Flächen", "Leisten und Blätter sind nicht mehr durchscheinend, Schatten flacher."],
+      ["Keine Animationen", "Blätter und Hinweise erscheinen sofort statt zu gleiten."],
+      ["Leichtere Karten", "Einfache Auflösung, kein Überblenden der Schrift, keine 3D-Gebäude."],
+    ],
+    tip: "Akku, Standort und Nachfragen bleiben, wie sie sind – dafür gibt es den Super-Energiesparmodus.",
+    related: ["einst.energiesparen", "einst.allgemein"],
   },
 
   "einst.energiesparen": {

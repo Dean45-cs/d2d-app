@@ -7,6 +7,7 @@ import { circleToArea } from "@/lib/geo/area";
 import { IconFit, IconLayers, IconMinus, IconNavigate, IconPlus } from "@/components/icons";
 import { usePowerSaving } from "@/components/PowerSave";
 import { usePrefs } from "@/components/PrefsSync";
+import { liteMode } from "@/lib/lite";
 import { powerSaving, whileActive } from "@/lib/power";
 import { pref } from "@/lib/preferences";
 import { useMapConfig } from "./MapConfig";
@@ -149,6 +150,9 @@ export function MapView({
     if (!element) return;
     // Gilt fuer diese Karte. Umgeschaltet wird im Profil - dort ist keine Karte offen.
     const savingNow = powerSaving();
+    // Leichte Darstellung (aeltere Tablets): Grafik wie im Energiesparmodus -
+    // einfache Aufloesung, kein Ueberblenden, flach. Kartenart und Ortung bleiben.
+    const lightNow = savingNow || liteMode();
 
     (async () => {
       let created: MapEngine;
@@ -162,7 +166,7 @@ export function MapView({
         } else if (provider === "openfreemap") {
           const ml = await loadMapLibre();
           if (cancelled) return;
-          created = await createMapLibreEngine(ml, element, startRef.current, config.styles, isDark(), savingNow, cooperative);
+          created = await createMapLibreEngine(ml, element, startRef.current, config.styles, isDark(), lightNow, cooperative);
           if (cancelled) {
             created.destroy();
             return;
@@ -170,7 +174,7 @@ export function MapView({
         } else {
           const L = await loadLeaflet();
           if (cancelled) return;
-          created = createLeafletEngine(L, element, startRef.current, config.tileUrl, savingNow, cooperative);
+          created = createLeafletEngine(L, element, startRef.current, config.tileUrl, lightNow, cooperative);
         }
       } catch (error) {
         console.error("[karte]", error);
@@ -187,7 +191,7 @@ export function MapView({
       const type = savingNow ? "standard" : readMapType();
       if (created.canSwitchType) created.setMapType(type);
       // 3D kostet Grafik und Akku - im Energiesparmodus bleibt die Karte flach.
-      if (tiltRef.current > 0 && !savingNow) created.setTilt?.(tiltRef.current);
+      if (tiltRef.current > 0 && !lightNow) created.setTilt?.(tiltRef.current);
       setMapType(type);
       engineRef.current = created;
       setEngine(created);
