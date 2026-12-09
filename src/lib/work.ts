@@ -2,6 +2,7 @@ import { getDb } from "./db";
 import { ValidationError } from "./api";
 import { activeDays, teamTotals } from "./community";
 import { berlinMidnight } from "./format";
+import { berlinDayOf } from "./visit-stats";
 import { chaseLine, firstName, hasPlaces, metricByKey, rank } from "./ranking";
 import { totals, type Totals } from "./queries";
 import {
@@ -217,9 +218,9 @@ function earlierToday(userId: number, since: string): number {
   );
 }
 
-/** Durchschnittlicher Arbeitstag der letzten 30 Tage mit Tueren - ohne heute. */
-function averageDay(userId: number, today: string): { doors: number; sales: number } | null {
-  const days = activeDays(userId, 31).filter((day) => day.day < today.slice(0, 10)).slice(0, 30);
+/** Durchschnittlicher Arbeitstag der letzten 30 Tage mit Tueren - ohne heute (Berliner Tage). */
+function averageDay(teamId: number, userId: number, today: string): { doors: number; sales: number } | null {
+  const days = activeDays(teamId, userId, 31).filter((day) => day.day < today).slice(0, 30);
   if (days.length < 3) return null;
   const sum = days.reduce((acc, day) => ({ doors: acc.doors + day.doors, sales: acc.sales + (day.sales ?? 0) }), {
     doors: 0,
@@ -263,7 +264,8 @@ export function workLive(user: User, now = Date.now()): WorkLive {
     (
       db
         .prepare(
-          "SELECT user_id, MAX(created_at) AS at FROM visits WHERE +team_id = ? AND created_at >= ? GROUP BY user_id",
+          // Ueber den Index (Team, Zeit): nur die Besuche von heute, nie die ganze Tabelle.
+          "SELECT user_id, MAX(created_at) AS at FROM visits WHERE team_id = ? AND created_at >= ? GROUP BY user_id",
         )
         .all(user.team_id, midnight) as Array<{ user_id: number; at: string }>
     ).map((row) => [row.user_id, row.at]),
@@ -275,7 +277,7 @@ export function workLive(user: User, now = Date.now()): WorkLive {
       db
         .prepare(
           `SELECT v.user_id, v.street_id, v.house_number FROM visits v
-            WHERE v.id IN (SELECT MAX(id) FROM visits WHERE +team_id = ? AND created_at >= ? GROUP BY user_id)
+            WHERE v.id IN (SELECT MAX(id) FROM visits WHERE team_id = ? AND created_at >= ? GROUP BY user_id)
               AND v.street_id IS NOT NULL`,
         )
         .all(user.team_id, midnight) as Array<{ user_id: number; street_id: number; house_number: string }>
@@ -321,7 +323,7 @@ export function workLive(user: User, now = Date.now()): WorkLive {
          JOIN users u ON u.id = v.user_id
          LEFT JOIN posts p ON p.visit_id = v.id
          LEFT JOIN territories t ON t.id = v.territory_id
-        WHERE +v.team_id = ? AND v.created_at >= ? AND v.outcome IN ('SALE','APPOINTMENT')
+        WHERE v.team_id = ? AND v.created_at >= ? AND v.outcome IN ('SALE','APPOINTMENT')
         ORDER BY v.created_at DESC, v.id DESC
         LIMIT 40`,
     )
@@ -336,7 +338,7 @@ export function workLive(user: User, now = Date.now()): WorkLive {
       place: placed(mine),
       of: ranked.filter((entry) => placed(entry) !== null).length,
       chase: chaseLine(metric, ranked, user.id),
-      average: averageDay(user.id, midnight),
+      average: averageDay(user.team_id, user.id, berlinDayOf(now)),
       earlierMs: earlierToday(user.id, midnight),
     },
     people,

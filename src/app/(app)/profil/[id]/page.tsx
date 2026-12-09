@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasPermission } from "@/lib/permissions";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 import { dailySeries, totals } from "@/lib/queries";
+import { berlinDayOf } from "@/lib/visit-stats";
 import { activeDays, bestDay, getProfile, listFeed, teamTotals, type FeedScope } from "@/lib/community";
 import { firstName, metricByKey, milestoneProgress, rank, saleStreak } from "@/lib/ranking";
 import { rangeToSince } from "@/lib/ranges";
@@ -75,9 +76,10 @@ export default async function ProfilePage({
   const rankedCount = board.filter((e) => e.rank !== null).length;
   const showPlace = place !== null && (month.sales ?? 0) > 0;
 
-  const today = new Date().toISOString().slice(0, 10);
-  const streak = saleStreak(activeDays(profile.id), today);
-  const best = bestDay(profile.id);
+  // Tage sind Berliner Kalendertage - "heute" deshalb auch.
+  const today = berlinDayOf(Date.now());
+  const streak = saleStreak(activeDays(teamId, profile.id), today);
+  const best = bestDay(teamId, profile.id);
   const progress = milestoneProgress(sales);
   const series = fillDays(dailySeries(teamId, 14, profile.id), 14);
 

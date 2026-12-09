@@ -1,5 +1,6 @@
 import { appointmentUtc } from "./appointment-time";
-import { berlinParts, berlinSlot } from "./format";
+import { berlinSlot } from "./format";
+import { addDays, berlinDayOf, daySource, OUTCOME_COLUMNS, reasonSource, splitRange, type DayColumn } from "./visit-stats";
 import { getDb } from "./db";
 import { EMPTY_PROFILE, type ProfileCounts } from "./profile";
 import { canAccessTerritory, permissionsFor } from "./permissions";
@@ -78,10 +79,8 @@ const HOUSE_TOUCHED = `(h.blocked_at IS NOT NULL
 const LIST_STREET = "NOT EXISTS (SELECT 1 FROM house_numbers x WHERE x.street_id = s.id AND x.lat IS NOT NULL)";
 const BELLS_OF_HOUSE = "(SELECT COUNT(*) FROM doorbells d WHERE d.house_number_id = h.id)";
 
-export const TERRITORY_STATS_SQL = `
-  SELECT t.*,
-         u.name AS assignee_name,
-         avatar_src(u.id, u.avatar) AS assignee_avatar,
+/** Kennzahlen eines Gebiets `t` - gerechnet nur, wenn der Zwischenspeicher fehlt (stats-schema.ts). */
+const TERRITORY_STATS_COLUMNS = `
          (SELECT COUNT(*) FROM streets s WHERE s.territory_id = t.id)              AS street_count,
          (SELECT COALESCE(SUM(s.units), 0) FROM streets s WHERE s.territory_id = t.id) AS unit_count,
          (SELECT COUNT(*) FROM visits v WHERE v.territory_id = t.id)               AS visit_count,
@@ -106,42 +105,103 @@ export const TERRITORY_STATS_SQL = `
                      (SELECT COUNT(*) FROM doorbells d WHERE d.house_number_id = h.id AND ${BELL_DONE})
                    WHEN ${HOUSE_TOUCHED} THEN 1 ELSE 0 END), 0)
             FROM house_numbers h JOIN streets s ON s.id = h.street_id
-           WHERE s.territory_id = t.id AND ${LIST_STREET})                         AS list_door_done
-    FROM territories t
-    LEFT JOIN users u ON u.id = t.assigned_user_id
-`;
+           WHERE s.territory_id = t.id AND ${LIST_STREET})                         AS list_door_done`;
+
+/** Wer im Gebiet am meisten geklingelt hat - bei Gleichstand wer zuletzt da war. */
+const TOP_WORKER = `(SELECT v.user_id FROM visits v WHERE v.territory_id = t.id
+           GROUP BY v.user_id ORDER BY COUNT(*) DESC, MAX(v.created_at) DESC, v.user_id LIMIT 1)`;
+
+const STAT_NAMES = [
+  "street_count",
+  "unit_count",
+  "visit_count",
+  "met_count",
+  "sale_count",
+  "house_count",
+  "house_touched_count",
+  "list_house_count",
+  "list_house_touched",
+  "list_door_total",
+  "list_door_done",
+];
+
+const TERRITORY_ORDER = `CASE t.status WHEN 'ACTIVE' THEN 0 WHEN 'OPEN' THEN 1
+                                WHEN 'PAUSED' THEN 2 ELSE 3 END, t.name`;
+
+/**
+ * Fehlende Kennzahlen der Gebiete in `where` nachrechnen. Die Trigger loeschen
+ * die Zeile eines Gebiets, sobald sich dort etwas aendert - gerechnet wird
+ * also nur, was seit dem letzten Lesen bearbeitet wurde.
+ */
+function refreshTerritoryStats(where: string, params: unknown[]): void {
+  getDb()
+    .prepare(
+      `INSERT OR REPLACE INTO territory_stats (territory_id, ${STAT_NAMES.join(", ")}, top_user_id)
+       SELECT t.id, ${TERRITORY_STATS_COLUMNS}, ${TOP_WORKER}
+         FROM territories t
+        WHERE (${where}) AND NOT EXISTS (SELECT 1 FROM territory_stats x WHERE x.territory_id = t.id)`,
+    )
+    .run(...params);
+}
+
+/**
+ * Gebiete samt Kennzahlen. `where` filtert ueber den Alias t (territories).
+ * Kennzahlen kommen aus dem Zwischenspeicher; gefehlt haette eine Zeile nur,
+ * wenn sich zwischen Nachrechnen und Lesen etwas aendert - dann wird direkt gerechnet.
+ */
+export function territoriesWithStats(where: string, params: unknown[], order = TERRITORY_ORDER): TerritoryWithStats[] {
+  const db = getDb();
+  return db.transaction(() => {
+    refreshTerritoryStats(where, params);
+    const rows = db
+      .prepare(
+        `SELECT t.*, u.name AS assignee_name, avatar_src(u.id, u.avatar) AS assignee_avatar,
+                ${STAT_NAMES.map((name) => `x.${name}`).join(", ")}
+           FROM territories t
+           LEFT JOIN users u ON u.id = t.assigned_user_id
+           LEFT JOIN territory_stats x ON x.territory_id = t.id
+          WHERE ${where}
+          ORDER BY ${order}`,
+      )
+      .all(...params) as TerritoryWithStats[];
+    if (rows.every((row) => row.street_count !== null)) return rows;
+    return db
+      .prepare(
+        `SELECT t.*, u.name AS assignee_name, avatar_src(u.id, u.avatar) AS assignee_avatar, ${TERRITORY_STATS_COLUMNS}
+           FROM territories t LEFT JOIN users u ON u.id = t.assigned_user_id
+          WHERE ${where} ORDER BY ${order}`,
+      )
+      .all(...params) as TerritoryWithStats[];
+  })();
+}
 
 export function listTerritories(
   teamId: number,
   opts: { userId?: number } = {},
 ): TerritoryWithStats[] {
-  const db = getDb();
-  if (opts.userId) {
-    return db
-      .prepare(
-        `${TERRITORY_STATS_SQL} WHERE t.team_id = ? AND t.assigned_user_id = ?
-         ORDER BY CASE t.status WHEN 'ACTIVE' THEN 0 WHEN 'OPEN' THEN 1
-                                WHEN 'PAUSED' THEN 2 ELSE 3 END, t.name`,
-      )
-      .all(teamId, opts.userId) as TerritoryWithStats[];
-  }
-  return db
-    .prepare(
-      `${TERRITORY_STATS_SQL} WHERE t.team_id = ?
-       ORDER BY CASE t.status WHEN 'ACTIVE' THEN 0 WHEN 'OPEN' THEN 1
-                              WHEN 'PAUSED' THEN 2 ELSE 3 END, t.name`,
-    )
-    .all(teamId) as TerritoryWithStats[];
+  if (opts.userId) return territoriesWithStats("t.team_id = ? AND t.assigned_user_id = ?", [teamId, opts.userId]);
+  return territoriesWithStats("t.team_id = ?", [teamId]);
 }
 
 export function getTerritory(
   id: number,
   teamId: number,
 ): TerritoryWithStats | null {
-  const row = getDb()
-    .prepare(`${TERRITORY_STATS_SQL} WHERE t.id = ? AND t.team_id = ?`)
-    .get(id, teamId) as TerritoryWithStats | undefined;
-  return row ?? null;
+  return territoriesWithStats("t.id = ? AND t.team_id = ?", [id, teamId])[0] ?? null;
+}
+
+/** Die Gebiete, die diese Person sehen darf - ohne Kennzahlen (Karte, Tour, Flaechen). */
+export function listAccessibleTerritoriesBasic(user: User): Territory[] {
+  const rights = permissionsFor(user);
+  const territories = rights["territories.view_all"]
+    ? listTerritoriesBasic(user.team_id)
+    : (getDb()
+        .prepare(
+          `SELECT t.* FROM territories t WHERE t.team_id = ? AND (t.assigned_user_id = ? OR t.created_by = ?)
+           ORDER BY ${TERRITORY_ORDER}`,
+        )
+        .all(user.team_id, user.id, user.id) as Territory[]);
+  return territories.filter((territory) => canAccessTerritory(user, territory, rights));
 }
 
 export function listAccessibleTerritories(user: User): TerritoryWithStats[] {
@@ -150,13 +210,11 @@ export function listAccessibleTerritories(user: User): TerritoryWithStats[] {
   // dann auch nur fuer diese die Kennzahlen rechnen statt fuers ganze Team.
   const territories = rights["territories.view_all"]
     ? listTerritories(user.team_id)
-    : (getDb()
-        .prepare(
-          `${TERRITORY_STATS_SQL} WHERE t.team_id = ? AND (t.assigned_user_id = ? OR t.created_by = ?)
-           ORDER BY CASE t.status WHEN 'ACTIVE' THEN 0 WHEN 'OPEN' THEN 1
-                                  WHEN 'PAUSED' THEN 2 ELSE 3 END, t.name`,
-        )
-        .all(user.team_id, user.id, user.id) as TerritoryWithStats[]);
+    : territoriesWithStats("t.team_id = ? AND (t.assigned_user_id = ? OR t.created_by = ?)", [
+        user.team_id,
+        user.id,
+        user.id,
+      ]);
   return territories.filter((territory) => canAccessTerritory(user, territory, rights));
 }
 
@@ -168,31 +226,28 @@ export function listAccessibleTerritories(user: User): TerritoryWithStats[] {
 export function topWorkers(teamId: number, territoryIds: number[]): Map<number, { name: string; avatar: string }> {
   const result = new Map<number, { name: string; avatar: string }>();
   if (territoryIds.length === 0) return result;
-  const placeholders = territoryIds.map(() => "?").join(",");
-  const rows = getDb()
-    .prepare(
-      `SELECT x.territory_id, u.name, avatar_src(u.id, u.avatar) AS avatar
-         FROM (SELECT territory_id, user_id, COUNT(*) AS visits, MAX(created_at) AS last_at
-                 FROM visits WHERE team_id = ? AND territory_id IN (${placeholders})
-                GROUP BY territory_id, user_id) x
-         JOIN users u ON u.id = x.user_id
-        ORDER BY x.territory_id, x.visits DESC, x.last_at DESC`,
-    )
-    .all(teamId, ...territoryIds) as Array<{ territory_id: number; name: string; avatar: string }>;
-  for (const row of rows) {
-    if (!result.has(row.territory_id)) result.set(row.territory_id, { name: row.name, avatar: row.avatar });
-  }
+  const db = getDb();
+  const ids = JSON.stringify(territoryIds);
+  const rows = db.transaction(() => {
+    refreshTerritoryStats("t.team_id = ? AND t.id IN (SELECT value FROM json_each(?))", [teamId, ids]);
+    return db
+      .prepare(
+        `SELECT x.territory_id, u.name, avatar_src(u.id, u.avatar) AS avatar
+           FROM territory_stats x
+           JOIN territories t ON t.id = x.territory_id AND t.team_id = ?
+           JOIN users u ON u.id = x.top_user_id
+          WHERE x.territory_id IN (SELECT value FROM json_each(?))`,
+      )
+      .all(teamId, ids) as Array<{ territory_id: number; name: string; avatar: string }>;
+  })();
+  for (const row of rows) result.set(row.territory_id, { name: row.name, avatar: row.avatar });
   return result;
 }
 
 /** Gebiete ohne Kennzahlen - fuer Stellen, die nur Name, Ort, Status und Flaeche brauchen. Gleiche Reihenfolge wie listTerritories. */
 export function listTerritoriesBasic(teamId: number): Territory[] {
   return getDb()
-    .prepare(
-      `SELECT t.* FROM territories t WHERE t.team_id = ?
-       ORDER BY CASE t.status WHEN 'ACTIVE' THEN 0 WHEN 'OPEN' THEN 1
-                              WHEN 'PAUSED' THEN 2 ELSE 3 END, t.name`,
-    )
+    .prepare(`SELECT t.* FROM territories t WHERE t.team_id = ? ORDER BY ${TERRITORY_ORDER}`)
     .all(teamId) as Territory[];
 }
 
@@ -203,21 +258,45 @@ export interface StreetWithStats extends Street {
   last_visit_at: string | null;
 }
 
-export function listStreets(territoryId: number): StreetWithStats[] {
-  return getDb()
-    .prepare(
-      `SELECT s.*,
-              (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id) AS visit_count,
-              (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
-                 AND v.outcome IN ('MET_NO_SALE','APPOINTMENT','SALE'))  AS met_count,
-              (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
-                 AND v.outcome = 'SALE')                                 AS sale_count,
-              (SELECT MAX(v.created_at) FROM visits v WHERE v.street_id = s.id) AS last_visit_at
+const STREET_STATS_COLUMNS = `
+         (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id) AS visit_count,
+         (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
+            AND v.outcome IN ('MET_NO_SALE','APPOINTMENT','SALE'))  AS met_count,
+         (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
+            AND v.outcome = 'SALE')                                 AS sale_count,
+         (SELECT MAX(v.created_at) FROM visits v WHERE v.street_id = s.id) AS last_visit_at`;
+
+/**
+ * Strassen samt Kennzahlen, `where` ueber den Alias s (streets). Wie bei den
+ * Gebieten aus dem Zwischenspeicher - nachgerechnet wird nur, wo seit dem
+ * letzten Lesen jemand geklingelt hat.
+ */
+export function streetsWithStats(where: string, params: unknown[]): StreetWithStats[] {
+  const db = getDb();
+  return db.transaction(() => {
+    db.prepare(
+      `INSERT OR REPLACE INTO street_stats (street_id, visit_count, met_count, sale_count, last_visit_at)
+       SELECT s.id, ${STREET_STATS_COLUMNS}
          FROM streets s
-        WHERE s.territory_id = ?
-        ORDER BY s.sort_order, s.name`,
-    )
-    .all(territoryId) as StreetWithStats[];
+        WHERE (${where}) AND NOT EXISTS (SELECT 1 FROM street_stats x WHERE x.street_id = s.id)`,
+    ).run(...params);
+    const rows = db
+      .prepare(
+        `SELECT s.*, x.visit_count, x.met_count, x.sale_count, x.last_visit_at
+           FROM streets s LEFT JOIN street_stats x ON x.street_id = s.id
+          WHERE ${where}
+          ORDER BY s.sort_order, s.name`,
+      )
+      .all(...params) as StreetWithStats[];
+    if (rows.every((row) => row.visit_count !== null)) return rows;
+    return db
+      .prepare(`SELECT s.*, ${STREET_STATS_COLUMNS} FROM streets s WHERE ${where} ORDER BY s.sort_order, s.name`)
+      .all(...params) as StreetWithStats[];
+  })();
+}
+
+export function listStreets(territoryId: number): StreetWithStats[] {
+  return streetsWithStats("s.territory_id = ?", [territoryId]);
 }
 
 export function createTerritory(input: {
@@ -594,48 +673,57 @@ const HOUSE_MATCH =
  */
 export function listHouseNumbers(streetIds: number[]): HouseNumberWithStats[] {
   if (streetIds.length === 0) return [];
-  const placeholders = streetIds.map(() => "?").join(",");
+  /*
+   * Ein Durchgang statt elf Unterabfragen je Haus: die Besuche der Strassen
+   * einmal je Hausnummer zusammenzaehlen (Index idx_visits_house,
+   * ohne die Tabelle zu lesen), dazu je Haus ein Sprung ans Ende seines
+   * Indexbereichs fuer den letzten Besuch. Die Ids kommen als JSON - so gibt
+   * es keine Obergrenze fuer die Anzahl der Strassen.
+   */
   return getDb()
     .prepare(
-      `SELECT h.*,
-              (SELECT COUNT(*) FROM visits v WHERE ${HOUSE_MATCH})        AS visit_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE ${HOUSE_MATCH} AND v.outcome = 'SALE')              AS sale_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE ${HOUSE_MATCH} AND v.doorbell_id IS NULL
-                  AND v.outcome = 'NOT_HOME')                             AS not_home_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE ${HOUSE_MATCH} AND v.doorbell_id IS NULL
-                  AND v.outcome <> 'NOT_HOME')                            AS met_count,
-              (SELECT v.created_at FROM visits v WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_at,
-              (SELECT u.name FROM visits v JOIN users u ON u.id = v.user_id
-                WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_user,
-              (SELECT v.user_id FROM visits v WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_user_id,
-              (SELECT v.outcome FROM visits v WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_outcome,
-              (SELECT r.label FROM visits v
-                 LEFT JOIN rejection_reasons r ON r.id = v.reason_id
-                WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_reason_label,
-              (SELECT r.icon FROM visits v
-                 LEFT JOIN rejection_reasons r ON r.id = v.reason_id
-                WHERE ${HOUSE_MATCH}
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_reason_icon,
-              (SELECT MAX(v.created_at) FROM visits v
-                WHERE ${HOUSE_MATCH} AND v.outcome = 'SALE')              AS last_sale_at,
-              (SELECT u.name FROM users u WHERE u.id = h.blocked_by)      AS blocked_by_name,
+      `WITH picked(street_id) AS (SELECT value FROM json_each(?)),
+       counted AS (
+         SELECT v.street_id, lower(replace(v.house_number, ' ', '')) AS number_key,
+                COUNT(*)                                             AS visit_count,
+                SUM(v.outcome = 'SALE')                              AS sale_count,
+                SUM(v.doorbell_id IS NULL AND v.outcome = 'NOT_HOME')  AS not_home_count,
+                SUM(v.doorbell_id IS NULL AND v.outcome <> 'NOT_HOME') AS met_count,
+                MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END) AS last_sale_at
+           FROM visits v
+          WHERE v.street_id IN (SELECT street_id FROM picked)
+          GROUP BY v.street_id, number_key
+       )
+       SELECT h.*,
+              COALESCE(c.visit_count, 0)    AS visit_count,
+              COALESCE(c.sale_count, 0)     AS sale_count,
+              COALESCE(c.not_home_count, 0) AS not_home_count,
+              COALESCE(c.met_count, 0)      AS met_count,
+              last.created_at               AS last_visit_at,
+              lu.name                       AS last_visit_user,
+              last.user_id                  AS last_visit_user_id,
+              last.outcome                  AS last_outcome,
+              lr.label                      AS last_reason_label,
+              lr.icon                       AS last_reason_icon,
+              c.last_sale_at                AS last_sale_at,
+              bu.name                       AS blocked_by_name,
               (SELECT COUNT(*) FROM doorbells d
-                WHERE d.house_number_id = h.id)                           AS bell_count,
+                WHERE d.house_number_id = h.id)                  AS bell_count,
               (SELECT COUNT(*) FROM doorbells d
-                WHERE d.house_number_id = h.id AND ${BELL_DONE})          AS bell_done_count
+                WHERE d.house_number_id = h.id AND ${BELL_DONE}) AS bell_done_count
          FROM house_numbers h
-        WHERE h.street_id IN (${placeholders})
+         LEFT JOIN counted c
+           ON c.street_id = h.street_id AND c.number_key = lower(replace(h.number, ' ', ''))
+         LEFT JOIN visits last ON last.id = (
+                SELECT v.id FROM visits v WHERE ${HOUSE_MATCH}
+                 ORDER BY v.created_at DESC, v.id DESC LIMIT 1)
+         LEFT JOIN users lu ON lu.id = last.user_id
+         LEFT JOIN rejection_reasons lr ON lr.id = last.reason_id
+         LEFT JOIN users bu ON bu.id = h.blocked_by
+        WHERE h.street_id IN (SELECT street_id FROM picked)
         ORDER BY h.street_id, h.sort_order, h.number`,
     )
-    .all(...streetIds) as HouseNumberWithStats[];
+    .all(JSON.stringify(streetIds)) as HouseNumberWithStats[];
 }
 
 /**
@@ -734,42 +822,46 @@ export interface DoorbellWithStats extends Doorbell {
 /** Klingelschilder mehrerer Haeuser auf einmal, in Reihenfolge des Klingelbretts. */
 export function listDoorbells(houseNumberIds: number[]): DoorbellWithStats[] {
   if (houseNumberIds.length === 0) return [];
-  const placeholders = houseNumberIds.map(() => "?").join(",");
+  // Wie listHouseNumbers: einmal zaehlen, je Klingel ein Sprung zum letzten Besuch.
   return getDb()
     .prepare(
-      `SELECT d.*,
-              (SELECT COUNT(*) FROM visits v WHERE v.doorbell_id = d.id) AS visit_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE v.doorbell_id = d.id AND v.outcome = 'SALE')        AS sale_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE v.doorbell_id = d.id AND v.outcome = 'NOT_HOME')    AS not_home_count,
-              (SELECT COUNT(*) FROM visits v
-                WHERE v.doorbell_id = d.id AND v.outcome <> 'NOT_HOME')   AS met_count,
-              (SELECT v.outcome FROM visits v WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_outcome,
-              (SELECT r.label FROM visits v
-                 LEFT JOIN rejection_reasons r ON r.id = v.reason_id
-                WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_reason_label,
-              (SELECT r.icon FROM visits v
-                 LEFT JOIN rejection_reasons r ON r.id = v.reason_id
-                WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_reason_icon,
-              (SELECT MAX(v.created_at) FROM visits v
-                WHERE v.doorbell_id = d.id AND v.outcome = 'SALE')        AS last_sale_at,
-              (SELECT v.created_at FROM visits v WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_at,
-              (SELECT u.name FROM visits v JOIN users u ON u.id = v.user_id
-                WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_user,
-              (SELECT v.user_id FROM visits v WHERE v.doorbell_id = d.id
-                ORDER BY v.created_at DESC, v.id DESC LIMIT 1)            AS last_visit_user_id,
-              (SELECT u.name FROM users u WHERE u.id = d.blocked_by)      AS blocked_by_name
+      `WITH picked(house_id) AS (SELECT value FROM json_each(?)),
+       counted AS (
+         SELECT v.doorbell_id,
+                COUNT(*)                     AS visit_count,
+                SUM(v.outcome = 'SALE')      AS sale_count,
+                SUM(v.outcome = 'NOT_HOME')  AS not_home_count,
+                SUM(v.outcome <> 'NOT_HOME') AS met_count,
+                MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END) AS last_sale_at
+           FROM visits v
+          WHERE v.doorbell_id IN (SELECT d.id FROM doorbells d WHERE d.house_number_id IN (SELECT house_id FROM picked))
+          GROUP BY v.doorbell_id
+       )
+       SELECT d.*,
+              COALESCE(c.visit_count, 0)    AS visit_count,
+              COALESCE(c.sale_count, 0)     AS sale_count,
+              COALESCE(c.not_home_count, 0) AS not_home_count,
+              COALESCE(c.met_count, 0)      AS met_count,
+              last.outcome                  AS last_outcome,
+              lr.label                      AS last_reason_label,
+              lr.icon                       AS last_reason_icon,
+              c.last_sale_at                AS last_sale_at,
+              last.created_at               AS last_visit_at,
+              lu.name                       AS last_visit_user,
+              last.user_id                  AS last_visit_user_id,
+              bu.name                       AS blocked_by_name
          FROM doorbells d
-        WHERE d.house_number_id IN (${placeholders})
+         LEFT JOIN counted c ON c.doorbell_id = d.id
+         LEFT JOIN visits last ON last.id = (
+                SELECT v.id FROM visits v WHERE v.doorbell_id = d.id
+                 ORDER BY v.created_at DESC, v.id DESC LIMIT 1)
+         LEFT JOIN users lu ON lu.id = last.user_id
+         LEFT JOIN rejection_reasons lr ON lr.id = last.reason_id
+         LEFT JOIN users bu ON bu.id = d.blocked_by
+        WHERE d.house_number_id IN (SELECT house_id FROM picked)
         ORDER BY d.house_number_id, d.sort_order, d.id`,
     )
-    .all(...houseNumberIds) as DoorbellWithStats[];
+    .all(JSON.stringify(houseNumberIds)) as DoorbellWithStats[];
 }
 
 /**
@@ -1400,30 +1492,19 @@ export function totals(
   teamId: number,
   opts: { userId?: number; since?: string; until?: string } = {},
 ): Totals {
-  const where: string[] = ["team_id = ?"];
-  const params: (string | number)[] = [teamId];
-  if (opts.userId) {
-    where.push("user_id = ?");
-    params.push(opts.userId);
-  }
-  if (opts.since) {
-    where.push("created_at >= ?");
-    params.push(opts.since);
-  }
-  if (opts.until) {
-    where.push("created_at < ?");
-    params.push(opts.until);
-  }
+  // Aus den Tagessummen (visit-stats.ts): kostet Tage statt Besuche.
+  const source = daySource({ teamId, userId: opts.userId, level: "team" }, splitRange(opts.since, opts.until), OUTCOME_COLUMNS);
+  if (!source) return { doors: 0, met: 0, sales: 0, appointments: 0, not_home: 0 };
   return getDb()
     .prepare(
-      `SELECT COUNT(*) AS doors,
-              SUM(outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')) AS met,
-              SUM(outcome = 'SALE')        AS sales,
-              SUM(outcome = 'APPOINTMENT') AS appointments,
-              SUM(outcome = 'NOT_HOME')    AS not_home
-         FROM visits WHERE ${where.join(" AND ")}`,
+      `SELECT COALESCE(SUM(doors), 0)        AS doors,
+              COALESCE(SUM(met), 0)          AS met,
+              COALESCE(SUM(sales), 0)        AS sales,
+              COALESCE(SUM(appointments), 0) AS appointments,
+              COALESCE(SUM(not_home), 0)     AS not_home
+         FROM (${source.sql})`,
     )
-    .get(...params) as Totals;
+    .get(source.params) as Totals;
 }
 
 export interface MemberStats extends Totals {
@@ -1432,25 +1513,37 @@ export interface MemberStats extends Totals {
   role: string;
 }
 
+/** Summen je Person eines Zeitraums als Unterabfrage (user_id, doors, met, ...) - fuer Ranglisten. */
+export function perUserSums(
+  teamId: number,
+  since?: string,
+  until?: string,
+  columns: readonly DayColumn[] = OUTCOME_COLUMNS,
+): { sql: string; params: Record<string, unknown> } {
+  const source = daySource({ teamId, level: "user" }, splitRange(since, until), columns);
+  if (!source) return { sql: `SELECT NULL AS user_id, ${columns.map((c) => `0 AS ${c}`).join(", ")} WHERE 0`, params: {} };
+  return {
+    sql: `SELECT user_id, ${columns.map((c) => `SUM(${c}) AS ${c}`).join(", ")} FROM (${source.sql}) GROUP BY user_id`,
+    params: source.params,
+  };
+}
+
 export function memberStats(teamId: number, since?: string): MemberStats[] {
-  // Parameter-Reihenfolge: erst der optionale Zeitfilter im JOIN, dann die Team-ID im WHERE.
-  const joinFilter = since ? "AND v.created_at >= ?" : "";
-  const params: (string | number)[] = since ? [since, teamId] : [teamId];
+  const sums = perUserSums(teamId, since);
   return getDb()
     .prepare(
       `SELECT u.id AS user_id, u.name AS user_name, u.role,
-              COUNT(v.id) AS doors,
-              COALESCE(SUM(v.outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')), 0) AS met,
-              COALESCE(SUM(v.outcome = 'SALE'), 0)        AS sales,
-              COALESCE(SUM(v.outcome = 'APPOINTMENT'), 0) AS appointments,
-              COALESCE(SUM(v.outcome = 'NOT_HOME'), 0)    AS not_home
+              COALESCE(x.doors, 0)        AS doors,
+              COALESCE(x.met, 0)          AS met,
+              COALESCE(x.sales, 0)        AS sales,
+              COALESCE(x.appointments, 0) AS appointments,
+              COALESCE(x.not_home, 0)     AS not_home
          FROM users u
-         LEFT JOIN visits v ON v.user_id = u.id ${joinFilter}
-        WHERE u.team_id = ? AND u.active = 1
-        GROUP BY u.id
+         LEFT JOIN (${sums.sql}) x ON x.user_id = u.id
+        WHERE u.team_id = @teamId AND u.active = 1
         ORDER BY sales DESC, met DESC, u.name`,
     )
-    .all(...params) as MemberStats[];
+    .all({ ...sums.params, teamId }) as MemberStats[];
 }
 
 export interface ReasonStat {
@@ -1461,48 +1554,41 @@ export interface ReasonStat {
 }
 
 export function reasonStats(teamId: number, since?: string, userId?: number): ReasonStat[] {
-  let joinFilter = "AND v.team_id = ?";
-  const params: (string | number)[] = [teamId];
-  if (since) { joinFilter += " AND v.created_at >= ?"; params.push(since); }
-  if (userId !== undefined) { joinFilter += " AND v.user_id = ?"; params.push(userId); }
-  params.push(teamId);
+  const source = reasonSource({ teamId, userId }, splitRange(since));
+  if (!source) return [];
   return getDb()
     .prepare(
-      `SELECT r.id, r.label, r.icon, COUNT(v.id) AS count
+      `SELECT r.id, r.label, r.icon, x.count
          FROM rejection_reasons r
-         LEFT JOIN visits v ON v.reason_id = r.id ${joinFilter}
-        WHERE r.team_id = ?
-        GROUP BY r.id
-       HAVING count > 0
-        ORDER BY count DESC`,
+         JOIN (SELECT reason_id, SUM(count) AS count FROM (${source.sql}) GROUP BY reason_id) x ON x.reason_id = r.id
+        WHERE r.team_id = @team AND x.count > 0
+        ORDER BY x.count DESC, r.id`,
     )
-    .all(...params) as ReasonStat[];
+    .all(source.params) as ReasonStat[];
 }
 
-/** Tagesverlauf der letzten n Tage fuer das Balkendiagramm. */
+/**
+ * Tagesverlauf der letzten n Berliner Tage (heute eingeschlossen) fuer das
+ * Balkendiagramm - Tage ohne Tuer fehlen, fillDays (charts.tsx) ergaenzt sie.
+ */
 export function dailySeries(
   teamId: number,
   days: number,
   userId?: number,
+  now = new Date(),
 ): Array<{ day: string; doors: number; met: number; sales: number }> {
-  const params: (string | number)[] = [teamId];
-  let extra = "";
-  if (userId) {
-    extra = "AND user_id = ?";
-    params.push(userId);
-  }
-  params.push(`-${days} days`);
+  const from = addDays(berlinDayOf(now.getTime()), -(days - 1));
+  const sql = userId
+    ? "SELECT day, doors, met, sales FROM visit_days WHERE team_id = ? AND day >= ? AND user_id = ? ORDER BY day"
+    : "SELECT day, doors, met, sales FROM team_days WHERE team_id = ? AND day >= ? ORDER BY day";
   return getDb()
-    .prepare(
-      `SELECT date(created_at) AS day,
-              COUNT(*) AS doors,
-              SUM(outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')) AS met,
-              SUM(outcome = 'SALE') AS sales
-         FROM visits
-        WHERE team_id = ? ${extra} AND created_at >= date('now', ?)
-        GROUP BY day ORDER BY day`,
-    )
-    .all(...params) as Array<{ day: string; doors: number; met: number; sales: number }>;
+    .prepare(sql)
+    .all(...(userId ? [teamId, from, userId] : [teamId, from])) as Array<{
+    day: string;
+    doors: number;
+    met: number;
+    sales: number;
+  }>;
 }
 
 /**
@@ -1516,20 +1602,6 @@ export function profileCounts(
   opts: { userId?: number; since?: string; until?: string; now?: Date } = {},
 ): Map<number, ProfileCounts> {
   const db = getDb();
-  const where: string[] = ["team_id = ?"];
-  const params: (string | number)[] = [teamId];
-  if (opts.userId) {
-    where.push("user_id = ?");
-    params.push(opts.userId);
-  }
-  if (opts.since) {
-    where.push("created_at >= ?");
-    params.push(opts.since);
-  }
-  if (opts.until) {
-    where.push("created_at < ?");
-    params.push(opts.until);
-  }
   const byUser = new Map<number, ProfileCounts>();
   const entry = (userId: number) => {
     let counts = byUser.get(userId);
@@ -1540,52 +1612,42 @@ export function profileCounts(
     return counts;
   };
 
-  // SQLite kennt Europe/Berlin nicht: Stunden buendeln und in JS auf Berliner
-  // Tage verteilen - wie bei den Abzeichen (level-queries.ts).
-  const hours = db
-    .prepare(
-      `SELECT user_id, strftime('%Y-%m-%d %H:00:00', created_at) AS hour,
-              COUNT(*) AS doors,
-              SUM(outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')) AS met,
-              SUM(outcome = 'APPOINTMENT') AS appointments,
-              SUM(outcome = 'SALE') AS sales
-         FROM visits WHERE ${where.join(" AND ")}
-        GROUP BY user_id, hour`,
-    )
-    .all(...params) as Array<{
-    user_id: number;
-    hour: string | null;
-    doors: number;
-    met: number;
-    appointments: number;
-    sales: number;
-  }>;
-  const days = new Map<number, Set<string>>();
-  for (const row of hours) {
-    const counts = entry(row.user_id);
-    counts.doors += row.doors;
-    counts.met += row.met;
-    counts.appointments += row.appointments;
-    counts.sales += row.sales;
-    if (!row.hour) continue;
-    const { year, month, day } = berlinParts(new Date(`${row.hour.replace(" ", "T")}Z`));
-    const seen = days.get(row.user_id) ?? new Set<string>();
-    seen.add(`${year}-${month}-${day}`);
-    days.set(row.user_id, seen);
-  }
-  for (const [userId, seen] of days) entry(userId).days = seen.size;
-
-  const products = db
-    .prepare(
-      `SELECT user_id, SUM(energy_type <> '') AS known, SUM(energy_type = 'BEIDES') AS combo
-         FROM visits WHERE ${where.join(" AND ")} AND outcome = 'SALE'
-        GROUP BY user_id`,
-    )
-    .all(...params) as Array<{ user_id: number; known: number; combo: number }>;
-  for (const row of products) {
-    const counts = entry(row.user_id);
-    counts.knownSales = row.known;
-    counts.comboSales = row.combo;
+  // Tagessummen: Tage mit Tueren sind genau die Zeilen - der Tag ist schon der Berliner.
+  const source = daySource({ teamId, userId: opts.userId, level: "user" }, splitRange(opts.since, opts.until), [
+    ...OUTCOME_COLUMNS,
+    "known_sales",
+    "dual_sales",
+  ]);
+  if (source) {
+    const rows = db
+      .prepare(
+        `SELECT user_id, SUM(doors) AS doors, SUM(met) AS met, SUM(appointments) AS appointments,
+                SUM(sales) AS sales, COUNT(DISTINCT day) AS days,
+                SUM(known_sales) AS known, SUM(dual_sales) AS combo
+           FROM (${source.sql}) GROUP BY user_id`,
+      )
+      .all(source.params) as Array<{
+      user_id: number;
+      doors: number;
+      met: number;
+      appointments: number;
+      sales: number;
+      days: number;
+      known: number;
+      combo: number;
+    }>;
+    for (const row of rows) {
+      const counts = entry(row.user_id);
+      counts.doors += row.doors;
+      counts.met += row.met;
+      counts.appointments += row.appointments;
+      counts.sales += row.sales;
+      counts.days = row.days;
+      if (row.sales > 0) {
+        counts.knownSales = row.known;
+        counts.comboSales = row.combo;
+      }
+    }
   }
 
   // Termine stehen in Berliner Ortszeit ("2026-10-16 18:05") - die Grenzen deshalb auch.
