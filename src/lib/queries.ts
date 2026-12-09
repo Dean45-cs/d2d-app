@@ -1,5 +1,6 @@
 import { appointmentUtc } from "./appointment-time";
 import { berlinSlot } from "./format";
+import { numberKeySql } from "./stats-schema";
 import { addDays, berlinDayOf, daySource, OUTCOME_COLUMNS, reasonSource, splitRange, type DayColumn } from "./visit-stats";
 import { getDb } from "./db";
 import { EMPTY_PROFILE, type ProfileCounts } from "./profile";
@@ -63,14 +64,14 @@ export interface TerritoryWithStats extends Territory {
  * egal wie oft.
  */
 const BELL_DONE = `(d.blocked_at IS NOT NULL
-  OR EXISTS (SELECT 1 FROM visits v WHERE v.doorbell_id = d.id AND v.outcome <> 'NOT_HOME'))`;
+  OR EXISTS (SELECT 1 FROM bell_counts b WHERE b.doorbell_id = d.id AND b.met > 0))`;
 
 /** Haus erfasst: gesperrt, Einzeltuer besucht oder im Mehrfamilienhaus jede Klingel durch. */
 const HOUSE_TOUCHED = `(h.blocked_at IS NOT NULL
   -- Einzeltuer: erfasst, sobald jemand dort war.
   OR (NOT EXISTS (SELECT 1 FROM doorbells d WHERE d.house_number_id = h.id)
-      AND EXISTS (SELECT 1 FROM visits v WHERE v.street_id = h.street_id
-        AND lower(replace(v.house_number, ' ', '')) = lower(replace(h.number, ' ', ''))))
+      AND EXISTS (SELECT 1 FROM house_counts c WHERE c.street_id = h.street_id
+        AND c.number_key = ${numberKeySql("h.number")}))
   -- Mehrfamilienhaus: erst, wenn jede Klingel durch ist.
   OR (EXISTS (SELECT 1 FROM doorbells d WHERE d.house_number_id = h.id)
       AND NOT EXISTS (SELECT 1 FROM doorbells d WHERE d.house_number_id = h.id AND NOT ${BELL_DONE})))`;
@@ -664,8 +665,7 @@ export interface HouseNumberWithStats {
  * Trifft ein Besuch diese Hausnummer? Leerzeichen und Grossschreibung egal -
  * auf beiden Seiten: von Hand getippt steht auch "12 A" in der Liste.
  */
-const HOUSE_MATCH =
-  "v.street_id = h.street_id AND lower(replace(v.house_number, ' ', '')) = lower(replace(h.number, ' ', ''))";
+const HOUSE_MATCH = `v.street_id = h.street_id AND ${numberKeySql("v.house_number")} = ${numberKeySql("h.number")}`;
 
 /**
  * Hausnummern samt Bearbeitungsstand. Abgeglichen wird ueber den Text der
@@ -674,31 +674,20 @@ const HOUSE_MATCH =
 export function listHouseNumbers(streetIds: number[]): HouseNumberWithStats[] {
   if (streetIds.length === 0) return [];
   /*
-   * Ein Durchgang statt elf Unterabfragen je Haus: die Besuche der Strassen
-   * einmal je Hausnummer zusammenzaehlen (Index idx_visits_house,
-   * ohne die Tabelle zu lesen), dazu je Haus ein Sprung ans Ende seines
-   * Indexbereichs fuer den letzten Besuch. Die Ids kommen als JSON - so gibt
-   * es keine Obergrenze fuer die Anzahl der Strassen.
+   * Die Zahlen je Haus kommen aus house_counts (Trigger zaehlen jeden Besuch
+   * mit), dazu je Haus ein Sprung ans Ende seines Indexbereichs fuer den
+   * letzten Besuch. Die Kosten haengen so an der Zahl der Haeuser, nicht an
+   * der Zahl der Besuche. Die Ids kommen als JSON - so gibt es keine
+   * Obergrenze fuer die Anzahl der Strassen.
    */
   return getDb()
     .prepare(
-      `WITH picked(street_id) AS (SELECT value FROM json_each(?)),
-       counted AS (
-         SELECT v.street_id, lower(replace(v.house_number, ' ', '')) AS number_key,
-                COUNT(*)                                             AS visit_count,
-                SUM(v.outcome = 'SALE')                              AS sale_count,
-                SUM(v.doorbell_id IS NULL AND v.outcome = 'NOT_HOME')  AS not_home_count,
-                SUM(v.doorbell_id IS NULL AND v.outcome <> 'NOT_HOME') AS met_count,
-                MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END) AS last_sale_at
-           FROM visits v
-          WHERE v.street_id IN (SELECT street_id FROM picked)
-          GROUP BY v.street_id, number_key
-       )
+      `WITH picked(street_id) AS (SELECT value FROM json_each(?))
        SELECT h.*,
-              COALESCE(c.visit_count, 0)    AS visit_count,
-              COALESCE(c.sale_count, 0)     AS sale_count,
-              COALESCE(c.not_home_count, 0) AS not_home_count,
-              COALESCE(c.met_count, 0)      AS met_count,
+              COALESCE(c.visits, 0)         AS visit_count,
+              COALESCE(c.sales, 0)          AS sale_count,
+              COALESCE(c.not_home, 0)       AS not_home_count,
+              COALESCE(c.met, 0)            AS met_count,
               last.created_at               AS last_visit_at,
               lu.name                       AS last_visit_user,
               last.user_id                  AS last_visit_user_id,
@@ -712,8 +701,8 @@ export function listHouseNumbers(streetIds: number[]): HouseNumberWithStats[] {
               (SELECT COUNT(*) FROM doorbells d
                 WHERE d.house_number_id = h.id AND ${BELL_DONE}) AS bell_done_count
          FROM house_numbers h
-         LEFT JOIN counted c
-           ON c.street_id = h.street_id AND c.number_key = lower(replace(h.number, ' ', ''))
+         LEFT JOIN house_counts c
+           ON c.street_id = h.street_id AND c.number_key = ${numberKeySql("h.number")}
          LEFT JOIN visits last ON last.id = (
                 SELECT v.id FROM visits v WHERE ${HOUSE_MATCH}
                  ORDER BY v.created_at DESC, v.id DESC LIMIT 1)
@@ -822,26 +811,15 @@ export interface DoorbellWithStats extends Doorbell {
 /** Klingelschilder mehrerer Haeuser auf einmal, in Reihenfolge des Klingelbretts. */
 export function listDoorbells(houseNumberIds: number[]): DoorbellWithStats[] {
   if (houseNumberIds.length === 0) return [];
-  // Wie listHouseNumbers: einmal zaehlen, je Klingel ein Sprung zum letzten Besuch.
+  // Wie listHouseNumbers: Zahlen aus bell_counts, je Klingel ein Sprung zum letzten Besuch.
   return getDb()
     .prepare(
-      `WITH picked(house_id) AS (SELECT value FROM json_each(?)),
-       counted AS (
-         SELECT v.doorbell_id,
-                COUNT(*)                     AS visit_count,
-                SUM(v.outcome = 'SALE')      AS sale_count,
-                SUM(v.outcome = 'NOT_HOME')  AS not_home_count,
-                SUM(v.outcome <> 'NOT_HOME') AS met_count,
-                MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END) AS last_sale_at
-           FROM visits v
-          WHERE v.doorbell_id IN (SELECT d.id FROM doorbells d WHERE d.house_number_id IN (SELECT house_id FROM picked))
-          GROUP BY v.doorbell_id
-       )
+      `WITH picked(house_id) AS (SELECT value FROM json_each(?))
        SELECT d.*,
-              COALESCE(c.visit_count, 0)    AS visit_count,
-              COALESCE(c.sale_count, 0)     AS sale_count,
-              COALESCE(c.not_home_count, 0) AS not_home_count,
-              COALESCE(c.met_count, 0)      AS met_count,
+              COALESCE(c.visits, 0)         AS visit_count,
+              COALESCE(c.sales, 0)          AS sale_count,
+              COALESCE(c.not_home, 0)       AS not_home_count,
+              COALESCE(c.met, 0)            AS met_count,
               last.outcome                  AS last_outcome,
               lr.label                      AS last_reason_label,
               lr.icon                       AS last_reason_icon,
@@ -851,7 +829,7 @@ export function listDoorbells(houseNumberIds: number[]): DoorbellWithStats[] {
               last.user_id                  AS last_visit_user_id,
               bu.name                       AS blocked_by_name
          FROM doorbells d
-         LEFT JOIN counted c ON c.doorbell_id = d.id
+         LEFT JOIN bell_counts c ON c.doorbell_id = d.id
          LEFT JOIN visits last ON last.id = (
                 SELECT v.id FROM visits v WHERE v.doorbell_id = d.id
                  ORDER BY v.created_at DESC, v.id DESC LIMIT 1)
@@ -1075,9 +1053,9 @@ export function ownsAppointmentAt(user: User, streetId: number | null, houseNumb
     .prepare(
       `SELECT d.label AS bell FROM visits v
          LEFT JOIN doorbells d ON d.id = v.doorbell_id
-        WHERE v.team_id = ? AND v.street_id = ? AND v.outcome = 'APPOINTMENT'
+        WHERE +v.team_id = ? AND v.street_id = ? AND v.outcome = 'APPOINTMENT'
           AND v.follow_up_done_at IS NULL AND COALESCE(v.follow_up_user_id, v.user_id) = ?
-          AND lower(replace(v.house_number, ' ', '')) = lower(replace(?, ' ', ''))`,
+          AND ${numberKeySql("v.house_number")} = ${numberKeySql("?")}`,
     )
     .all(user.team_id, streetId, user.id, houseNumber) as Array<{ bell: string | null }>;
   return rows.some((row) => row.bell === null || (doorbellLabel !== "" && bellKey(row.bell) === bellKey(doorbellLabel)));
@@ -1671,13 +1649,17 @@ export function profileCounts(
     due.push(`${owner} = ?`);
     dueParams.push(opts.userId);
   }
+  // Offene und erledigte getrennt gezaehlt: so greift je Teil sein eigener Teilindex.
+  const part = (done: boolean) =>
+    `SELECT ${owner} AS user_id, ${done ? 1 : 0} AS done FROM visits
+      WHERE ${due.join(" AND ")} AND follow_up_done_at IS ${done ? "NOT NULL" : "NULL"}`;
   const appointments = db
     .prepare(
-      `SELECT ${owner} AS user_id, COUNT(*) AS due, SUM(follow_up_done_at IS NOT NULL) AS done
-         FROM visits WHERE ${due.join(" AND ")}
-        GROUP BY ${owner}`,
+      `SELECT user_id, COUNT(*) AS due, SUM(done) AS done
+         FROM (${part(false)} UNION ALL ${part(true)})
+        GROUP BY user_id`,
     )
-    .all(...dueParams) as Array<{ user_id: number; due: number; done: number }>;
+    .all(...dueParams, ...dueParams) as Array<{ user_id: number; due: number; done: number }>;
   for (const row of appointments) {
     const counts = entry(row.user_id);
     counts.dueAppointments = row.due;

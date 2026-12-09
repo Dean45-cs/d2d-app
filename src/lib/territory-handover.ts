@@ -79,13 +79,15 @@ export function handoverSummary(
         attempts: door.not_home_count, note: house.blocked_note || door.blocked_note });
     }
   }
-  summary.attempts = (db.prepare("SELECT COUNT(*) AS total FROM visits WHERE territory_id = ? AND team_id = ? AND outcome = 'NOT_HOME'")
-    .get(territory.id, territory.team_id) as { total: number }).total;
+  // "Nicht da" im Gebiet aus den Stundensummen (alle Besuche minus angetroffen) - unabhaengig davon,
+  // wie oft dort schon geklingelt wurde. Besuche eines Gebiets gehoeren immer zu dessen Team.
+  summary.attempts = (db.prepare("SELECT COALESCE(SUM(visits - met), 0) AS total FROM territory_hours WHERE territory_id = ?")
+    .get(territory.id) as { total: number }).total;
   summary.appointments = db.prepare(`SELECT v.id, v.follow_up_at AS slot, u.name AS owner_name,
       COALESCE(s.name, '') || ' ' || v.house_number || CASE WHEN d.label IS NULL THEN '' ELSE ' · ' || d.label END AS address
     FROM visits v JOIN users u ON u.id = COALESCE(v.follow_up_user_id, v.user_id)
     LEFT JOIN streets s ON s.id = v.street_id LEFT JOIN doorbells d ON d.id = v.doorbell_id
-    WHERE v.territory_id = ? AND v.team_id = ? AND v.outcome = 'APPOINTMENT' AND v.follow_up_done_at IS NULL
+    WHERE v.territory_id = ? AND +v.team_id = ? AND v.outcome = 'APPOINTMENT' AND v.follow_up_done_at IS NULL
     ORDER BY v.follow_up_at, v.id`).all(territory.id, territory.team_id) as HandoverAppointment[];
   summary.latest = (db.prepare(`SELECT f.name AS from_name, t.name AS to_name, h.note,
       h.appointments_transferred, h.created_at FROM territory_handovers h
@@ -102,7 +104,8 @@ export function recordTerritoryHandover(actor: User, territory: Territory, newAs
   territoryAssignee(actor, newAssignee);
   if (newAssignee === territory.assigned_user_id) return;
   const db = getDb();
-  const open = (db.prepare(`SELECT COUNT(*) AS total FROM visits WHERE team_id = ? AND territory_id = ?
+  // "+": ueber den Gebietsindex, nicht ueber alle offenen Termine des Teams.
+  const open = (db.prepare(`SELECT COUNT(*) AS total FROM visits WHERE +team_id = ? AND territory_id = ?
     AND outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL`).get(actor.team_id, territory.id) as { total: number }).total;
   if (policy !== undefined && policy !== "KEEP" && policy !== "TRANSFER") throw new Error("Ungültige Terminübergabe.");
   if (open && policy === undefined) throw new Error("Bitte festlegen, wer die offenen Termine übernimmt.");
@@ -111,7 +114,7 @@ export function recordTerritoryHandover(actor: User, territory: Territory, newAs
   if (choice === "TRANSFER") {
     assertPermission(actor, "appointments.team");
     if (newAssignee === null) throw new Error("Für die Terminübergabe bitte eine Person wählen.");
-    transferred = db.prepare(`UPDATE visits SET follow_up_user_id = ? WHERE territory_id = ? AND team_id = ?
+    transferred = db.prepare(`UPDATE visits SET follow_up_user_id = ? WHERE territory_id = ? AND +team_id = ?
       AND outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL AND COALESCE(follow_up_user_id, user_id) <> ?`)
       .run(newAssignee, territory.id, actor.team_id, newAssignee).changes;
   }

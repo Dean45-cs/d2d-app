@@ -17,6 +17,10 @@ import type Database from "better-sqlite3";
  *    Berliner Kalendertag: das Team arbeitet in Deutschland, und ein Besuch
  *    um 0:30 Uhr gehoert zum neuen Tag, nicht (wie in UTC) zum alten.
  *
+ *    Ebenso je Tuer: house_counts (Strasse + Hausnummer) und bell_counts
+ *    (Klingel) - die Hausliste an der Tuer kostet damit "Anzahl Haeuser"
+ *    statt "Anzahl Besuche", egal wie oft dort schon geklingelt wurde.
+ *
  * 2. Zwischenspeicher je Gebiet und Strasse (territory_stats, street_stats).
  *    Der Fortschritt eines Gebiets haengt an Hausnummern, Klingeln, Sperren
  *    und Besuchen. Statt jede Aenderung nachzurechnen, loeschen die Trigger
@@ -27,7 +31,7 @@ import type Database from "better-sqlite3";
  * dann wird beim naechsten Start alles verworfen und neu aufgebaut.
  */
 
-const STATS_VERSION = "1";
+const STATS_VERSION = "2";
 
 /**
  * Berliner Ortszeit eines UTC-Zeitstempels - in reinem SQL, denn SQLite
@@ -51,6 +55,15 @@ export function berlinDaySql(x: string): string {
 /** Berliner Stunde eines UTC-Zeitstempels: 0 bis 23. */
 export function berlinHourSql(x: string): string {
   return `CAST(strftime('%H', ${berlinLocalSql(x)}) AS INTEGER)`;
+}
+
+/**
+ * Schluessel einer Hausnummer: "12 A" und "12a" sind dieselbe Tuer. Muss exakt
+ * dem Ausdruck im Index idx_visits_house (db.ts) entsprechen, sonst liest
+ * SQLite beim Nachrechnen die ganze Tabelle.
+ */
+export function numberKeySql(x: string): string {
+  return `lower(replace(${x}, ' ', ''))`;
 }
 
 /** Spalten der Tagessummen - in dieser Reihenfolge in Tabellen, Triggern und Abfragen. */
@@ -132,6 +145,29 @@ const TABLES = `
       PRIMARY KEY (territory_id, hour)
   ) WITHOUT ROWID;
 
+  /* Besuche je Tuer ohne Klingel bzw. je Haus: Strasse + Hausnummer (numberKeySql). */
+  CREATE TABLE house_counts (
+      street_id    INTEGER NOT NULL,
+      number_key   TEXT NOT NULL,
+      visits       INTEGER NOT NULL DEFAULT 0,
+      sales        INTEGER NOT NULL DEFAULT 0,
+      -- nur Besuche ohne Klingel (Einfamilienhaus): nicht da / angetroffen
+      not_home     INTEGER NOT NULL DEFAULT 0,
+      met          INTEGER NOT NULL DEFAULT 0,
+      last_sale_at TEXT,
+      PRIMARY KEY (street_id, number_key)
+  ) WITHOUT ROWID;
+
+  /* Besuche je Klingel. */
+  CREATE TABLE bell_counts (
+      doorbell_id  INTEGER PRIMARY KEY,
+      visits       INTEGER NOT NULL DEFAULT 0,
+      sales        INTEGER NOT NULL DEFAULT 0,
+      not_home     INTEGER NOT NULL DEFAULT 0,
+      met          INTEGER NOT NULL DEFAULT 0,
+      last_sale_at TEXT
+  );
+
   /* Zwischenspeicher: Kennzahlen eines Gebiets (Spalten wie TerritoryWithStats). */
   CREATE TABLE territory_stats (
       territory_id        INTEGER PRIMARY KEY,
@@ -166,6 +202,8 @@ const STATS_TABLES = [
   "reason_days",
   "team_reason_days",
   "territory_hours",
+  "house_counts",
+  "bell_counts",
   "territory_stats",
   "street_stats",
 ];
@@ -226,6 +264,62 @@ function removeHour(v: "OLD"): string {
     DELETE FROM territory_hours WHERE ${key} AND visits <= 0;`;
 }
 
+/** Was ein Besuch zu den Tuerzaehlern beitraegt: Haus (ohne Klingel: not_home/met) und Klingel. */
+function doorValues(v: "NEW" | "OLD") {
+  return {
+    key: numberKeySql(`${v}.house_number`),
+    sale: `(${v}.outcome = 'SALE')`,
+    houseNotHome: `(${v}.doorbell_id IS NULL AND ${v}.outcome = 'NOT_HOME')`,
+    houseMet: `(${v}.doorbell_id IS NULL AND ${v}.outcome <> 'NOT_HOME')`,
+    notHome: `(${v}.outcome = 'NOT_HOME')`,
+    met: `(${v}.outcome <> 'NOT_HOME')`,
+    saleAt: `CASE WHEN ${v}.outcome = 'SALE' THEN ${v}.created_at END`,
+  };
+}
+
+/** Spaeterer Abschluss gewinnt - wie MAX(), NULL zaehlt nicht. */
+const LATER_SALE = `CASE WHEN excluded.last_sale_at > last_sale_at OR last_sale_at IS NULL
+                    THEN excluded.last_sale_at ELSE last_sale_at END`;
+
+function addDoor(v: "NEW"): string {
+  const x = doorValues(v);
+  return `
+    INSERT INTO house_counts (street_id, number_key, visits, sales, not_home, met, last_sale_at)
+    SELECT ${v}.street_id, ${x.key}, 1, ${x.sale}, ${x.houseNotHome}, ${x.houseMet}, ${x.saleAt}
+     WHERE ${v}.street_id IS NOT NULL
+    ON CONFLICT (street_id, number_key) DO UPDATE SET visits = visits + 1, sales = sales + excluded.sales,
+      not_home = not_home + excluded.not_home, met = met + excluded.met, last_sale_at = ${LATER_SALE};
+    INSERT INTO bell_counts (doorbell_id, visits, sales, not_home, met, last_sale_at)
+    SELECT ${v}.doorbell_id, 1, ${x.sale}, ${x.notHome}, ${x.met}, ${x.saleAt}
+     WHERE ${v}.doorbell_id IS NOT NULL
+    ON CONFLICT (doorbell_id) DO UPDATE SET visits = visits + 1, sales = sales + excluded.sales,
+      not_home = not_home + excluded.not_home, met = met + excluded.met, last_sale_at = ${LATER_SALE};`;
+}
+
+/**
+ * Tuerzaehler eines Besuchs (OLD) abziehen. War er der letzte Abschluss, wird
+ * der vorige aus dem Index geholt (nur die Besuche dieser einen Tuer).
+ */
+function removeDoor(v: "OLD"): string {
+  const x = doorValues(v);
+  const house = `street_id = ${v}.street_id AND number_key = ${x.key}`;
+  const bell = `doorbell_id = ${v}.doorbell_id`;
+  const previous = (match: string) => `CASE WHEN ${v}.outcome = 'SALE' AND ${v}.created_at >= last_sale_at
+      THEN (SELECT MAX(p.created_at) FROM visits p WHERE ${match} AND p.outcome = 'SALE')
+      ELSE last_sale_at END`;
+  return `
+    UPDATE house_counts SET visits = visits - 1, sales = sales - ${x.sale},
+      not_home = not_home - ${x.houseNotHome}, met = met - ${x.houseMet},
+      last_sale_at = ${previous(`p.street_id = ${v}.street_id AND ${numberKeySql("p.house_number")} = ${x.key}`)}
+     WHERE ${house};
+    DELETE FROM house_counts WHERE ${house} AND visits <= 0;
+    UPDATE bell_counts SET visits = visits - 1, sales = sales - ${x.sale},
+      not_home = not_home - ${x.notHome}, met = met - ${x.met},
+      last_sale_at = ${previous(`p.doorbell_id = ${v}.doorbell_id`)}
+     WHERE ${bell};
+    DELETE FROM bell_counts WHERE ${bell} AND visits <= 0;`;
+}
+
 /** Gebiet einer Strasse bzw. einer Klingel - fuer die Zwischenspeicher. */
 const territoryOfStreet = (streetId: string) => `(SELECT territory_id FROM streets WHERE id = ${streetId})`;
 const territoryOfHouse = (houseId: string) =>
@@ -247,19 +341,23 @@ const changed = (columns: string[]) => columns.map((column) => `OLD.${column} IS
 
 const DAY_SOURCE = ["team_id", "user_id", "created_at", "outcome", "energy_type", "reason_id"];
 const HOUR_SOURCE = ["territory_id", "created_at", "outcome"];
+const DOOR_SOURCE = ["street_id", "house_number", "doorbell_id", "outcome", "created_at"];
 const CACHE_SOURCE = ["territory_id", "street_id", "house_number", "doorbell_id", "outcome", "user_id", "created_at"];
 
-function triggers(): string {
+/** Trigger auf `visits` - fuer das Loeschen eines ganzen Teams kurz abgeschaltet (deleteTeamVisits). */
+function visitTriggers(): string {
   return `
   CREATE TRIGGER trg_visits_stats_insert AFTER INSERT ON visits BEGIN
     ${addVisit("NEW")}
     ${addHour("NEW")}
+    ${addDoor("NEW")}
     ${forgetVisit("NEW")}
   END;
 
   CREATE TRIGGER trg_visits_stats_delete AFTER DELETE ON visits BEGIN
     ${removeVisit("OLD")}
     ${removeHour("OLD")}
+    ${removeDoor("OLD")}
     ${forgetVisit("OLD")}
   END;
 
@@ -275,11 +373,23 @@ function triggers(): string {
     ${addHour("NEW")}
   END;
 
+  CREATE TRIGGER trg_visits_stats_doors AFTER UPDATE OF ${DOOR_SOURCE.join(", ")} ON visits
+  WHEN ${changed(DOOR_SOURCE)} BEGIN
+    ${removeDoor("OLD")}
+    ${addDoor("NEW")}
+  END;
+
   CREATE TRIGGER trg_visits_stats_cache AFTER UPDATE OF ${CACHE_SOURCE.join(", ")} ON visits
   WHEN ${changed(CACHE_SOURCE)} BEGIN
     ${forgetVisit("OLD")}
     ${forgetVisit("NEW")}
   END;
+  `;
+}
+
+function triggers(): string {
+  return `
+  ${visitTriggers()}
 
   /* Gebiete: Strassen, Hausnummern und Klingeln aendern Fortschritt und Tuerzahl. */
   CREATE TRIGGER trg_territories_stats_delete AFTER DELETE ON territories BEGIN
@@ -325,12 +435,17 @@ function triggers(): string {
   `;
 }
 
-const TRIGGERS = [
+const VISIT_TRIGGERS = [
   "trg_visits_stats_insert",
   "trg_visits_stats_delete",
   "trg_visits_stats_days",
   "trg_visits_stats_hours",
+  "trg_visits_stats_doors",
   "trg_visits_stats_cache",
+];
+
+const TRIGGERS = [
+  ...VISIT_TRIGGERS,
   "trg_territories_stats_delete",
   "trg_streets_stats_insert",
   "trg_streets_stats_delete",
@@ -380,7 +495,65 @@ function backfill(db: Database.Database): void {
         FROM temp.stats_source v WHERE v.territory_id IS NOT NULL
        GROUP BY v.territory_id, hour;
     DROP TABLE temp.stats_source;
+    ${doorCountsSql("v.street_id IS NOT NULL", "v.doorbell_id IS NOT NULL")}
   `);
+}
+
+/** house_counts und bell_counts aus den Besuchen, die die Bedingungen erfuellen (Alias v). */
+function doorCountsSql(houses: string, bells: string): string {
+  return `
+    INSERT INTO house_counts (street_id, number_key, visits, sales, not_home, met, last_sale_at)
+      SELECT v.street_id, ${numberKeySql("v.house_number")} AS number_key, COUNT(*), SUM(v.outcome = 'SALE'),
+             SUM(v.doorbell_id IS NULL AND v.outcome = 'NOT_HOME'), SUM(v.doorbell_id IS NULL AND v.outcome <> 'NOT_HOME'),
+             MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END)
+        FROM visits v WHERE ${houses}
+       GROUP BY v.street_id, number_key;
+    INSERT INTO bell_counts (doorbell_id, visits, sales, not_home, met, last_sale_at)
+      SELECT v.doorbell_id, COUNT(*), SUM(v.outcome = 'SALE'), SUM(v.outcome = 'NOT_HOME'), SUM(v.outcome <> 'NOT_HOME'),
+             MAX(CASE WHEN v.outcome = 'SALE' THEN v.created_at END)
+        FROM visits v WHERE ${bells}
+       GROUP BY v.doorbell_id;`;
+}
+
+/**
+ * Alle Besuche eines Teams loeschen (Neustart, fresh-start.ts). Trigger je
+ * Zeile wuerden hier jede Summe einzeln herunterzaehlen - bei 300.000
+ * Besuchen eine Viertelminute, in der die App steht. Deshalb: Trigger aus,
+ * loeschen, die Summen des Teams als Ganzes entfernen, die nach Gebiet,
+ * Strasse und Klingel gefuehrten fuer die betroffenen Schluessel neu zaehlen,
+ * Trigger wieder an. Muss in einer Transaktion laufen - sonst koennte ein
+ * Besuch ohne Trigger dazwischenkommen.
+ */
+export function deleteTeamVisits(db: Database.Database, teamId: number): number {
+  if (!db.inTransaction) throw new Error("deleteTeamVisits braucht eine Transaktion.");
+  db.prepare(
+    `CREATE TEMP TABLE wiped_keys AS
+       SELECT DISTINCT territory_id, street_id, doorbell_id FROM visits WHERE team_id = ?`,
+  ).run(teamId);
+  for (const name of VISIT_TRIGGERS) db.exec(`DROP TRIGGER IF EXISTS ${name}`);
+  const deleted = db.prepare("DELETE FROM visits WHERE team_id = ?").run(teamId).changes;
+  for (const table of ["visit_days", "team_days", "reason_days", "team_reason_days"]) {
+    db.prepare(`DELETE FROM ${table} WHERE team_id = ?`).run(teamId);
+  }
+  const territories = "SELECT territory_id FROM temp.wiped_keys WHERE territory_id IS NOT NULL";
+  const streets = "SELECT street_id FROM temp.wiped_keys WHERE street_id IS NOT NULL";
+  const bells = "SELECT doorbell_id FROM temp.wiped_keys WHERE doorbell_id IS NOT NULL";
+  db.exec(`
+    DELETE FROM territory_hours WHERE territory_id IN (${territories});
+    INSERT INTO territory_hours (territory_id, hour, visits, met)
+      SELECT v.territory_id, ${berlinHourSql("v.created_at")} AS hour, COUNT(*), SUM(v.outcome <> 'NOT_HOME')
+        FROM visits v WHERE v.territory_id IN (${territories})
+       GROUP BY v.territory_id, hour;
+    DELETE FROM house_counts WHERE street_id IN (${streets});
+    DELETE FROM bell_counts WHERE doorbell_id IN (${bells});
+    ${doorCountsSql(`v.street_id IN (${streets})`, `v.doorbell_id IN (${bells})`)}
+    -- Zwischenspeicher: einfach alles verwerfen, wer liest, rechnet neu.
+    DELETE FROM territory_stats;
+    DELETE FROM street_stats;
+    DROP TABLE temp.wiped_keys;
+  `);
+  db.exec(visitTriggers());
+  return deleted;
 }
 
 export function migrateVisitStats(db: Database.Database): void {

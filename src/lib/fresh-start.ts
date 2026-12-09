@@ -1,6 +1,7 @@
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { getDb } from "./db";
+import { deleteTeamVisits } from "./stats-schema";
 import type { FreshStartCounts } from "./fresh-start-model";
 
 export { FRESH_START_PHRASE, type FreshStartCounts } from "./fresh-start-model";
@@ -62,7 +63,8 @@ export function wipeTeamActivity(teamId: number, db: Database.Database = getDb()
     run("DELETE FROM sale_drafts WHERE team_id = ?");
     // Kommentare und Likes gehen per ON DELETE CASCADE mit.
     run("DELETE FROM posts WHERE team_id = ?");
-    run("DELETE FROM visits WHERE team_id = ?");
+    // Ohne Trigger je Zeile, die Summen werden als Ganzes bereinigt (stats-schema.ts).
+    deleteTeamVisits(db, teamId);
     // Strassen, Hausnummern, Klingeln und Uebergaben gehen per CASCADE mit.
     run("DELETE FROM territories WHERE team_id = ?");
     run("DELETE FROM territory_groups WHERE team_id = ?");

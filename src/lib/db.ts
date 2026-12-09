@@ -154,7 +154,6 @@ function migrate(db: Database.Database) {
     -- team_id hinten, sonst nimmt SQLite (ohne ANALYZE) fuer "Person im Team" den Teamindex
     -- und laeuft durch die Besuche des ganzen Teams.
     CREATE INDEX IF NOT EXISTS idx_visits_user_created_team    ON visits (user_id, created_at, outcome, team_id);
-    CREATE INDEX IF NOT EXISTS idx_visits_user_team_outcome    ON visits (user_id, team_id, outcome);
     CREATE INDEX IF NOT EXISTS idx_visits_street_outcome       ON visits (street_id, outcome, created_at);
     -- user_id und created_at: "wer war hier am meisten" je Gebiet, ohne die Tabelle zu lesen.
     CREATE INDEX IF NOT EXISTS idx_visits_territory_v2         ON visits (territory_id, outcome, user_id, created_at);
@@ -164,6 +163,8 @@ function migrate(db: Database.Database) {
     DROP INDEX IF EXISTS idx_visits_team_created;
     DROP INDEX IF EXISTS idx_visits_user_created;
     DROP INDEX IF EXISTS idx_visits_user_created_outcome;
+    -- Summen je Person kommen aus visit_days; fuer "Besuche einer Person" reicht idx_visits_user_created_team.
+    DROP INDEX IF EXISTS idx_visits_user_team_outcome;
     DROP INDEX IF EXISTS idx_visits_street;
     CREATE INDEX IF NOT EXISTS idx_streets_territory   ON streets (territory_id);
     CREATE INDEX IF NOT EXISTS idx_numbers_street      ON house_numbers (street_id, sort_order);
@@ -301,17 +302,17 @@ function migrate(db: Database.Database) {
   db.exec("DELETE FROM settings WHERE key = 'energy_is_demo'");
 
   // Erst hier, denn vor addColumn gibt es die Spalte in alten Datenbanken nicht.
-  // Abdeckend fuer den Klingel-Stand; nach Zeit und id sortiert liegt der letzte Besuch am Ende.
+  // Je Klingel nach Zeit und id sortiert: der letzte Besuch liegt am Ende, mit outcome auch der letzte Abschluss.
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_visits_doorbell_v2 ON visits (doorbell_id, created_at, id, outcome);
     DROP INDEX IF EXISTS idx_visits_doorbell;
     DROP INDEX IF EXISTS idx_visits_doorbell_outcome;
-    -- Besuche je Haus. Der Ausdruck muss exakt dem in HOUSE_MATCH (queries.ts) entsprechen, sonst
+    -- Besuche je Haus. Der Ausdruck muss exakt numberKeySql (stats-schema.ts) entsprechen, sonst
     -- greift der Index nicht. Mit Zeit und id dahinter liegt der letzte Besuch eines Hauses am Ende
-    -- seines Bereichs (ein Sprung statt alle Besuche lesen); outcome, doorbell_id und house_number
-    -- machen die Zaehlung je Haus abdeckend - gelesen wird nur der Index, nie die Tabelle.
+    -- seines Bereichs (ein Sprung statt alle Besuche lesen); mit outcome findet der Trigger den
+    -- vorigen Abschluss, ohne die Tabelle zu lesen. Gezaehlt wird in house_counts.
     CREATE INDEX IF NOT EXISTS idx_visits_house ON visits
-      (street_id, lower(replace(house_number, ' ', '')), created_at, id, outcome, doorbell_id, house_number);
+      (street_id, lower(replace(house_number, ' ', '')), created_at, id, outcome);
     DROP INDEX IF EXISTS idx_visits_street_house;
     DROP INDEX IF EXISTS idx_visits_street_house_v2;
   `);
@@ -325,15 +326,19 @@ function migrate(db: Database.Database) {
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_visits_appt_owner ON visits
       (COALESCE(follow_up_user_id, user_id), follow_up_done_at, follow_up_at) WHERE outcome = 'APPOINTMENT';
-    CREATE INDEX IF NOT EXISTS idx_visits_appt_open ON visits (team_id, follow_up_at)
+    -- Teamweit getrennt nach offen und erledigt: die offene Liste liest nie die erledigten
+    -- (die mit der Zeit immer mehr werden), die erledigte kommt in Zeitfolge mit LIMIT.
+    -- Mit Besitzer dahinter abdeckend fuer die faelligen Termine der Uebersicht (profileCounts).
+    CREATE INDEX IF NOT EXISTS idx_visits_appt_open_v2 ON visits (team_id, follow_up_at, follow_up_user_id, user_id)
       WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL;
-    CREATE INDEX IF NOT EXISTS idx_visits_appt_done ON visits (team_id, follow_up_at)
+    CREATE INDEX IF NOT EXISTS idx_visits_appt_done_v2 ON visits (team_id, follow_up_at, follow_up_user_id, user_id)
       WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NOT NULL;
-    -- Faellige Termine je Zeitraum (Uebersicht): nur Termine, abdeckend. Der fruehere Index
-    -- (team_id, follow_up_at) ueber alle Besuche verleitete SQLite, Teamabfragen ueber ihn zu fuehren.
-    CREATE INDEX IF NOT EXISTS idx_visits_appt_slot ON visits
-      (team_id, follow_up_at, follow_up_done_at, follow_up_user_id, user_id) WHERE outcome = 'APPOINTMENT';
+    DROP INDEX IF EXISTS idx_visits_appt_open;
+    DROP INDEX IF EXISTS idx_visits_appt_done;
+    -- Der fruehere Index (team_id, follow_up_at) ueber alle Besuche verleitete SQLite, Teamabfragen
+    -- ueber ihn zu fuehren; die Teilindizes oben decken alle Terminabfragen ab.
     DROP INDEX IF EXISTS idx_visits_follow_up;
+    DROP INDEX IF EXISTS idx_visits_appt_slot;
     -- Erinnerungen (alle Teams, alle 30 Sekunden): nur offene Termine im Zeitfenster.
     CREATE INDEX IF NOT EXISTS idx_visits_appt_due ON visits (follow_up_at)
       WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL;
@@ -372,6 +377,11 @@ function migrate(db: Database.Database) {
       appointments_transferred INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    -- Die letzte Uebergabe eines Gebiets (Gebietsseite) und das Loeschen eines Gebiets
+    -- finden ihre Zeilen ueber den Index statt die ganze Tabelle zu lesen.
+    CREATE INDEX IF NOT EXISTS idx_territory_handovers_territory ON territory_handovers (territory_id, id);
+    -- Wird ein Besuch zurueckgenommen, sucht SQLite Entwuerfe, die auf ihn zeigen (ON DELETE SET NULL).
+    CREATE INDEX IF NOT EXISTS idx_sale_drafts_visit ON sale_drafts (visit_id);
   `);
 
   migrateCommunity(db);
@@ -918,6 +928,9 @@ function migrateWork(db: Database.Database) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_work_messages_team ON work_messages (team_id, created_at);
+    -- "Weiter so" hoechstens alle zehn Minuten je Paar - ohne den ganzen Funk zu lesen.
+    CREATE INDEX IF NOT EXISTS idx_work_messages_cheer ON work_messages (user_id, to_user_id, created_at)
+      WHERE kind = 'CHEER';
   `);
 }
 
