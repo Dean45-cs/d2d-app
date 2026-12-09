@@ -7,7 +7,7 @@ dort nicht steht, gibt es nicht – Tailwinds eigene Farben, Schriftgrößen,
 Radien und Schatten sind per `@theme { --color-*: initial; … }` gelöscht.
 
 Leitbild: **eine App aus einer Hand – fürs iPad und den Mac.** Eine feste Marke
-(die offene Tür: Schwarz, Königsblau, Mandarine), nur hell, kein Handy-Layout.
+(Schwarz, Königsblau, Mandarine; Logo von Carlsson Energie, § 7), nur hell, kein Handy-Layout.
 Jede Seite ist gleich gebaut: links die Seitenleiste mit fünf Bereichen, oben im
 Bereich die Bereichsleiste mit seinen Seiten, darunter ein kompakter Kopf (Titel,
 was gerade gilt, Aktionen rechts) und der Inhalt auf ruhigen weißen Flächen. Was in
@@ -223,8 +223,8 @@ beiden vor.
 - Alles Übrige (Preisstufen, Linien, Glas, Schatten) entsteht wie bei jeder Akzentfarbe
   – abgeleitet im Ton des Königsblaus, die Neutralen im Ton des Schwarz
   (`buildBrandPalette` in `theme-palette.ts`). Signale bleiben, was sie sind.
-- Umgestellt sind auch Home-Bildschirm-Symbol, Favicon, Manifest (Grund `#F1F2F9`,
-  Ausrichtung beliebig) – aus `public/marke-neu/` (§ 7).
+- Manifest: Grund `#F1F2F9`, Ausrichtung beliebig; Home-Bildschirm-Symbol und Favicon
+  sind das Logo von Carlsson Energie (§ 7).
 - Die dunklen Werte stehen noch in `themes.css`, werden aber nicht mehr benutzt.
 
 ### Die Karte (src/components/map/style.ts)
@@ -513,43 +513,24 @@ Alle in `src/components/`. Stil per Klassen aus `globals.css` (`@layer component
 
 ## 7. Marke
 
-„CarlssonSales“: Zeichen = offener Ring (das „C“, als Fortschrittsring) mit
-Punkt – Tür/Ziel. Der Ring wächst von 3 Uhr bis 12 Uhr von schmal zu breit und
-läuft so auf den Punkt zu. App-Symbol: Energie-Grün mit Licht von oben links,
-feiner Lichtkante, heller Marke mit weichem Schatten und leicht leuchtendem
-Punkt. Wortmarke „CarlssonSales“ in einem Wort, in der Systemschrift: „Carlsson“ fett, „Sales“ normal.
-Seiten vor der App (Anmelden, Einladung, Nicht gefunden) liegen auf
-`.brand-backdrop` – dem ruhigen Grund, ohne Licht und Verlauf; die Bildmarke ist
-dort die einzige Farbe und wirft einen weichen, neutralen Schatten wie ein
-App-Symbol (`.brand-mark`).
-Dateien: `public/logo.svg`, `public/logo-mark.svg`, `public/icon.svg`,
-`public/icon-maskable.svg`; PNGs (inkl. Benachrichtigungs-Symbol
-`badge-96.png`) erzeugt `scripts/build-icons.mjs`.
+Das Logo ist das von **Carlsson Energie**: zwei Bögen, die zusammen einen Kreis
+schließen – links dunkel, rechts grün, um 10° gedreht. Schrift Inter, im Logo als
+Pfade. Die App heißt weiter „CarlssonSales“ (Titel, Manifest); ihre Farben
+(Schwarz, Königsblau, Mandarine, § „Die Marke“) bleiben.
 
-### Die offene Tür (die Marke der App)
-
-Das bisherige Zeichen (Ring mit Punkt, Energie-Grün) oben ist abgelöst; die Dateien in
-`public/` sind jetzt die der offenen Tür.
-
-Ein Türrahmen, das Blatt in Schwarz nach innen aufgeschwungen – rechts angeschlagen, die
-freie Kante steht hinten und wirkt darum kürzer. Durch den Spalt fällt Licht in
-Mandarine, und was vom Rahmen frei bleibt, formt ein **„C“**. Das ist die Arbeit an der
-Tür: Sie geht auf, und dahinter liegt der Abschluss – Mandarine ist in der App die Farbe
-des Abschlusses. Der Knauf in Mandarine ist die Stelle, an der man anfasst.
-
-- App-Symbol: Königsblau mit Licht von oben (`#2B70FF` → `#0A4AE0`, in der Mitte
-  `#105BFF`), feine Lichtkante, das Licht glüht zur Mitte hin auf (`#FF9E2C` →
-  `#FE8500`), das Blatt wird zum Anschlag hin heller (`#191B24` → `#2A2D3B`), die freie
-  Kante trägt eine Lichtkante, der Türrahmen wirft einen weichen Schatten.
-- Einfarbig (`LogoGlyph`, `logo-mark.svg`, Benachrichtigungs-Symbol): Licht und Blatt
-  mit einer Fuge dazwischen, der Knauf als Loch.
-- Raster: 100er-Quadrat, Rahmen x 31–69, y 18–82, links Radius 9, am Anschlag 4,5; die
-  freie Kante bei x 47,5, oben und unten um 13 kürzer. Bleibt bis 16 px lesbar.
-- Schriftzug wie bisher, „Carlsson“ in Schwarz, „Sales“ in Königsblau (dunkel
-  `#70A0FF`).
-- In der App zeigen `LogoMark`, `LogoGlyph` und `Logo` (`src/components/Logo.tsx`) beide
-  Zeichen; welches zu sehen ist, entscheidet `data-brand` (`.mark-classic`,
-  `.mark-neu` in `globals.css`) – ohne Flackern. `variant="neu"` zeigt es fest, etwa als
-  Vorschau in den Einstellungen.
-- Dateien: `public/marke-neu/` – `icon.svg`, `icon-maskable.svg`, `logo.svg`,
-  `logo-mark.svg` und die PNGs daraus (`npm run icons -- neu`). Test: `scripts/tests/brand-logo.test.ts`.
+- Farben des Logos: auf hellem Grund Dunkel `#0E1713` und Grün `#3D8A6A`, auf dunklem
+  Grund Weiß `#FFFFFF` und Mint `#5DD39E`.
+- Varianten: **quer** (Zeichen und „Carlsson / Energie“ nebeneinander – Seitenleiste,
+  Kopf geteilter Seiten, Nicht gefunden, Einladung), **gestapelt** (Zeichen über
+  „CARLSSON ENERGIE“ – Anmeldung), **App-Symbol** (dunkles, gerundetes Quadrat, Zeichen
+  in Weiß und Mint – Home-Bildschirm, Favicon, „Als App installieren“, Einstellungen).
+- In der App: `Logo` (quer), `LogoStacked`, `LogoMark` (App-Symbol) und `LogoSymbol`
+  (nur das Zeichen) in `src/components/Logo.tsx`; `tone="dark"` für dunklen Grund. Die
+  Schriftzüge stehen als Pfade in `src/components/logo-paths.ts`.
+- Seiten vor der App (Anmelden, Einladung, Nicht gefunden) liegen auf
+  `.brand-backdrop` – dem ruhigen Grund; das Logo ist dort die einzige Farbe.
+- Dateien: Original-Dateien der Marke in `public/marke/` (quer, gestapelt, Zeichen – je
+  hell und dunkel, App-Symbol). Daraus `public/icon.svg`, `public/icon-maskable.svg`,
+  `public/logo-mark.svg` (einfarbig, Benachrichtigungs-Symbol), `public/logo.svg` (quer;
+  Video-Abspann) und `public/favicon.ico`; die PNGs (inkl. `badge-96.png`) erzeugt
+  `npm run icons` (`scripts/build-icons.mjs`). Test: `scripts/tests/brand-logo.test.ts`.

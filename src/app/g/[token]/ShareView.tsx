@@ -135,7 +135,7 @@ export function ShareView({
     <main className="share-page brand-backdrop min-h-dvh">
       <header className="mx-auto w-full max-w-xl px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-3">
-          <Logo size={24} />
+          <Logo size={30} />
           <span className="text-caption-2 text-muted">Stand {checked}</span>
         </div>
         <p className="mt-5 text-footnote text-muted">{share.teamName ? `${share.teamName} · Gebiet` : "Gebiet"}</p>

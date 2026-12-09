@@ -924,7 +924,7 @@ abweicht); nur die Push-Anlässe hängen am Konto.
 | **Ziele & Erfolge** | Tagesziele für Türen, Gespräche und Abschlüsse |
 | **Mitteilungen** | Push auf diesem Gerät, Push je Anlass (Konto), Push-Hinweis im Feed, Vibration, wie lange Meldungen stehen |
 
-Die App trägt fest die Marke „offene Tür“ (Schwarz, Königsblau, Mandarine) und ist nur hell –
+Die App trägt das Logo von Carlsson Energie, fest die Farben Schwarz, Königsblau, Mandarine und ist nur hell –
 Akzentfarben, Dunkelmodus und Handy-Reiterleiste gibt es nicht mehr. Was man sieht, steht als
 Merkmal am `<html>` (`data-brand`, `data-theme`, `data-text`, `data-hide` …) und wird **vor dem
 ersten Bild** gesetzt (`PREFS_SCRIPT`). Ausgeblendete Bereiche bleiben über die Einstellungen
