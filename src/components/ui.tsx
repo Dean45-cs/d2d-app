@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/intl";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -803,7 +804,7 @@ export function percent(part: number, total: number): string {
 
 export function euro(value: number | null | undefined): string {
   if (value === null || value === undefined) return "–";
-  return value.toLocaleString("de-DE", {
+  return formatNumber(value, "de-DE", {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
@@ -812,5 +813,5 @@ export function euro(value: number | null | undefined): string {
 
 export function ct(value: number | null | undefined): string {
   if (value === null || value === undefined) return "–";
-  return `${value.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct`;
+  return `${formatNumber(value, "de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ct`;
 }

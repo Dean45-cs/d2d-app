@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/intl";
 import { usePrefs } from "@/components/PrefsSync";
 import { ListLabel, StatGrid } from "@/components/ui";
 import { sqlTime, todayLong } from "@/lib/format";
@@ -43,7 +44,7 @@ export function ShiftDone({
     sales: count(live.me.today.sales),
   };
   const tempo = pace(inShift.doors, worked);
-  const fmt = (value: number) => value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  const fmt = (value: number) => formatNumber(value, "de-DE", { maximumFractionDigits: 1 });
 
   return (
     <div className="work-start">

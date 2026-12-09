@@ -10,6 +10,8 @@
  * Zeitzone, und in SQL direkt vergleichbar.
  */
 
+import { formatDate } from "./intl";
+
 /** So lange vor Vertragsende steht ein Kunde unter "Fällig" - Zeit genug, den Wechsel vorzubereiten. */
 export const RECALL_LEAD_DAYS = 60;
 
@@ -64,7 +66,7 @@ export function addDays(day: string, days: number): string {
 
 /** Heute in Berlin als "YYYY-MM-DD" - der Server laeuft in UTC. */
 export function berlinToday(now = new Date()): string {
-  return now.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+  return formatDate(now, "sv-SE", { timeZone: "Europe/Berlin" });
 }
 
 /** Bis zu diesem Tag endende Vertraege sind faellig. */

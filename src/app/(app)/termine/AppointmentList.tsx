@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/intl";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AppointmentRow } from "@/lib/queries";
@@ -300,7 +301,7 @@ function TimeBlock({ slot, late = false, muted = false }: { slot: string; late?:
   return (
     <span className={`glyph glyph-lg flex-col gap-0 leading-none ${late ? "bg-danger-tint text-danger" : ""}`}>
       {(late || muted) && date && (
-        <span className="text-caption-2">{date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}</span>
+        <span className="text-caption-2">{formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" })}</span>
       )}
       <span className={`text-caption font-bold ${muted ? "text-muted" : late ? "" : "text-ink"}`}>{time}</span>
     </span>
@@ -315,5 +316,5 @@ function address(item: AppointmentRow): string {
 function dayTitle(slot: string): string {
   const date = parseSlot(slot);
   if (!date) return "Ohne Datum";
-  return date.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  return formatDate(date, "de-DE", { weekday: "long", day: "numeric", month: "long" });
 }

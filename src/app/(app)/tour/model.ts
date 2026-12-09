@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/intl";
 import { bellKey } from "@/lib/doorbells";
 import { dayLabel, doorStatus, whenLabel, type DoorFacts } from "@/lib/doors";
 import type { ProviderInfo } from "@/lib/energy/provider";
@@ -131,7 +132,7 @@ export function sameNumber(a: string, b: string): boolean {
 /** Zeitpunkt eines Eintrags ("2026-09-27 17:52:10", UTC) in Ortszeit: "17:52", "gestern 17:52", "Mo. 17:52", "21.09.". */
 export function formatTime(value: string, now = new Date()): string {
   const date = new Date(`${value.replace(" ", "T")}Z`);
-  const time = date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const time = formatDate(date, "de-DE", { hour: "2-digit", minute: "2-digit" });
   // Nur heute genuegt die Uhrzeit - sonst sahe ein Eintrag von gestern aus wie von eben.
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
@@ -140,8 +141,8 @@ export function formatTime(value: string, now = new Date()): string {
   const days = Math.round((today.getTime() - day.getTime()) / 86_400_000);
   if (days <= 0) return time;
   if (days === 1) return `gestern ${time}`;
-  if (days < 7) return `${date.toLocaleDateString("de-DE", { weekday: "short" })} ${time}`;
-  return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  if (days < 7) return `${formatDate(date, "de-DE", { weekday: "short" })} ${time}`;
+  return formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" });
 }
 
 /** Was an einer Tuer zuletzt war - vom Server, oder eben erst hier erfasst. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/intl";
 import { useMemo, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/Sheet";
 import { Cell, InlineError, ListLabel, Pill, plural } from "@/components/ui";
@@ -25,7 +26,7 @@ async function readFile(file: File): Promise<string> {
 }
 
 function ct(value: number | null): string {
-  return value === null ? "" : `${value.toLocaleString("de-DE", { maximumFractionDigits: 3 })} ct`;
+  return value === null ? "" : `${formatNumber(value, "de-DE", { maximumFractionDigits: 3 })} ct`;
 }
 
 /**

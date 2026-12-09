@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/intl";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -142,7 +143,7 @@ export default async function ComparePage({
             <p className="list-footer">
               {metric.rate
                 ? `Quote ab ${metric.rate.min} ${metric.rate.basis} · Ø ${formatMetric(metric, average)}`
-                : `Ø ${average === null ? "–" : average.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${metric.many}`}
+                : `Ø ${average === null ? "–" : formatNumber(average, "de-DE", { maximumFractionDigits: 1 })} ${metric.many}`}
             </p>
           </div>
 
@@ -327,7 +328,7 @@ function MeVersusTeam({ me, totals }: { me: RankEntry; totals: PersonTotals[] })
 function formatAverage(metric: Metric, value: number | null): string {
   if (value === null) return "–";
   if (metric.rate) return `${Math.round(value)} %`;
-  return value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return formatNumber(value, "de-DE", { maximumFractionDigits: 1 });
 }
 
 /** Zwei Personen nebeneinander, Kennzahl fuer Kennzahl - wer vorn liegt, steht fett. */

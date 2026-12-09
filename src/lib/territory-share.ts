@@ -19,6 +19,7 @@
  * territory-share-queries.ts.
  */
 
+import { formatDate } from "./intl";
 import type { TerritoryStatus } from "./types";
 
 /** Laenge des Zufallswerts in Zeichen (base64url, 72 Bit) - wie bei der Visitenkarte. */
@@ -91,7 +92,7 @@ export function dueLabel(date: string | null, now: Date = new Date()): string {
   const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12));
   if (Number.isNaN(day.getTime())) return "";
   const withYear = day.getUTCFullYear() !== now.getFullYear();
-  return day.toLocaleDateString("de-DE", {
+  return formatDate(day, "de-DE", {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",

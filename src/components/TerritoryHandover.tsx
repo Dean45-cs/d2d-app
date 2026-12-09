@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/intl";
 import { useState } from "react";
 import { slotLabel } from "@/lib/appointments";
 import type { HandoverSummary } from "@/lib/territory-handover";
@@ -141,7 +142,7 @@ export function TerritoryHandover({ summary }: { summary: HandoverSummary }) {
               <Cell title="Termine übergeben" detail={summary.latest.appointments_transferred} />
             </li>
             <li>
-              <Cell title="Datum" detail={new Date(`${summary.latest.created_at.replace(" ", "T")}Z`).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} />
+              <Cell title="Datum" detail={formatDate(new Date(`${summary.latest.created_at.replace(" ", "T")}Z`), "de-DE", { timeZone: "Europe/Berlin" })} />
             </li>
           </ul>
           {summary.latest.note && (

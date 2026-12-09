@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/intl";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { hasPermission } from "@/lib/permissions";
@@ -405,7 +406,7 @@ function SlotBadge({ slot }: { slot: string }) {
   return (
     <span className={`glyph glyph-lg flex-col gap-0 leading-none ${late ? "bg-danger-tint text-danger" : ""}`}>
       <span className={`text-caption-2 ${late ? "" : "text-muted"}`}>
-        {date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}
+        {formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" })}
       </span>
       <span className={`text-caption font-bold ${late ? "" : "text-ink"}`}>
         {String(date.getHours()).padStart(2, "0")}:{String(date.getMinutes()).padStart(2, "0")}

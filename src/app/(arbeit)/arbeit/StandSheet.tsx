@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/intl";
 import { Sheet } from "@/components/Sheet";
 import { usePrefs } from "@/components/PrefsSync";
 import { ListLabel, ProgressBar, StatGrid } from "@/components/ui";
@@ -41,7 +42,7 @@ export function StandSheet({
   const tempo = pace(shiftDoors, worked);
   const paused = Boolean(shift.paused_at);
   const average = me.average;
-  const fmt = (value: number) => value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  const fmt = (value: number) => formatNumber(value, "de-DE", { maximumFractionDigits: 1 });
 
   const goals = [
     { label: "Türen", value: today.doors, goal: goalDoors },

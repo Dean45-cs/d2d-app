@@ -11,6 +11,8 @@
  * gespeichert.
  */
 
+import { formatNumber } from "../intl";
+
 /** Eingaben wie im Formular - Grundpreis in Euro pro Monat. */
 export interface PriceFields {
   postalCode: string;
@@ -375,7 +377,7 @@ export function readPriceTable(input: string): { rows: TableRow[]; error?: strin
 export function tableNumber(value: number | null, digits = 3): string {
   return value === null
     ? ""
-    : value.toLocaleString("de-DE", { maximumFractionDigits: digits, useGrouping: false });
+    : formatNumber(value, "de-DE", { maximumFractionDigits: digits, useGrouping: false });
 }
 
 /** CSV mit Semikolon - so oeffnet Excel sie in Deutschland ohne Umweg. */

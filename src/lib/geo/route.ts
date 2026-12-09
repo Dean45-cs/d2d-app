@@ -6,6 +6,7 @@
  * aufgeloest (2-opt). Weil Haeuser an Strassen liegen, folgt die Route damit
  * praktisch von selbst den Strassen - ohne Routing-Server und ohne Netz.
  */
+import { formatNumber } from "../intl";
 import { METERS_PER_DEGREE, type LatLng } from "./area";
 
 /** Gehtempo an der Tuer: 4,5 km/h. */
@@ -114,7 +115,7 @@ export function planRoute<T extends Stop>(items: T[], start: LatLng | null): Pla
 /** "850 m", "2,4 km" */
 export function distanceLabel(value: number): string {
   if (value < 1000) return `${Math.round(value / 10) * 10} m`;
-  return `${(value / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`;
+  return `${formatNumber(value / 1000, "de-DE", { maximumFractionDigits: 1 })} km`;
 }
 
 /** "45 Min.", "2 Std. 10 Min." */

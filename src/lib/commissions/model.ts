@@ -1,3 +1,4 @@
+import { formatNumber } from "../intl";
 import type { Role, Tier } from "../types";
 import { DEFAULT_RANKS, TIERS, type RankSetup } from "../tiers";
 
@@ -560,7 +561,7 @@ export function classifyTariffs(list: Array<{ provider: string; name: string }>)
 /** "84 €", "82,50 €" - Cent nur, wenn es welche gibt. */
 export function money(value: number): string {
   const whole = Math.abs(value - Math.round(value)) < 0.005;
-  return value.toLocaleString("de-DE", {
+  return formatNumber(value, "de-DE", {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: whole ? 0 : 2,
@@ -570,7 +571,7 @@ export function money(value: number): string {
 
 /** "60 %", "62,5 %" */
 export function percentLabel(value: number): string {
-  return `${value.toLocaleString("de-DE", { maximumFractionDigits: 2 })} %`;
+  return `${formatNumber(value, "de-DE", { maximumFractionDigits: 2 })} %`;
 }
 
 /** Ab hier gilt eine Staffel als "jeder Verbrauch" - das Portal schreibt 1.000.000 oder 1.500.000. */

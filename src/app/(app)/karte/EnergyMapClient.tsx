@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate, formatNumber } from "@/lib/intl";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -243,7 +244,7 @@ export function EnergyMapClient({
   const refresh = feed?.refresh ?? null;
   // Stand der Daten, nicht des letzten Versuchs - ein fehlgeschlagener Abruf aendert die Preise nicht.
   const stand = refresh?.success_at
-    ? `Stand ${new Date(refresh.success_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}`
+    ? `Stand ${formatDate(new Date(refresh.success_at), "de-DE", { day: "2-digit", month: "2-digit" })}`
     : null;
   const nothing = prices.length === 0 && open.length === 0;
   const showMenu = isLeader || (canRefresh && feed);
@@ -589,7 +590,7 @@ function PriceDetail({
                 title="Arbeitspreis"
                 detail={
                   <span className="kpi">
-                    {ctValue?.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} ct/kWh
+                    {ctValue === null || ctValue === undefined ? null : formatNumber(ctValue, "de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} ct/kWh
                   </span>
                 }
               />
@@ -635,5 +636,5 @@ function PriceDetail({
 }
 
 function euro2(value: number): string {
-  return value.toLocaleString("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
+  return formatNumber(value, "de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
 }

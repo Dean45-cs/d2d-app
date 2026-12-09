@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
@@ -31,7 +32,7 @@ function toNumber(value: string): number | null {
 }
 
 function show(value: number): string {
-  return value.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+  return formatNumber(value, "de-DE", { maximumFractionDigits: 2 });
 }
 
 function same(a: ReferenceValues, b: ReferenceValues): boolean {

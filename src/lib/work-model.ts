@@ -7,6 +7,8 @@
  * beim letzten Lebenszeichen.
  */
 
+import { formatNumber } from "./intl";
+
 /** So lange darf eine offene Schicht ohne Lebenszeichen bleiben. */
 export const STALE_MS = 3 * 60 * 60 * 1000;
 /** Abgleich im Arbeitsmodus - sichtbar und im Energiesparmodus. */
@@ -118,7 +120,7 @@ export function verdict(
 }
 
 function formatAverage(value: number): string {
-  return value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return formatNumber(value, "de-DE", { maximumFractionDigits: 1 });
 }
 
 /** Nachricht pruefen: getrimmt, nicht leer, hoechstens MESSAGE_MAX Zeichen. */

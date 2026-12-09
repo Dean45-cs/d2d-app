@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/intl";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -37,7 +38,7 @@ export default async function EnergySettingsPage() {
 
   // Zuletzt erfolgreich - waehrend ein Abruf laeuft, hat der neueste noch kein Ende.
   const lastRun = refresh?.success_at
-    ? new Date(refresh.success_at).toLocaleString("de-DE", {
+    ? formatDate(new Date(refresh.success_at), "de-DE", {
         timeZone: "Europe/Berlin",
         day: "2-digit",
         month: "2-digit",

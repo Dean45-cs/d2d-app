@@ -18,6 +18,7 @@
  * Browser an der Tuer (auch ohne Netz) genauso wie in den Tests.
  */
 
+import { formatNumber } from "./intl";
 import type { ProviderInfo } from "./energy/provider";
 
 export type CompareSparte = "STROM" | "GAS";
@@ -248,7 +249,7 @@ export function readPrice(text: PriceText, unit: BaseUnit, sparte: CompareSparte
 /** Zahl wieder als Text fuers Feld: "120,6" → "120,60", ganze ohne Komma. */
 export function numberText(value: number, decimals = 2): string {
   if (Number.isInteger(value)) return String(value);
-  return value.toLocaleString("de-DE", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
+  return formatNumber(value, "de-DE", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false });
 }
 
 /** Grundpreis beim Umschalten Monat/Jahr umrechnen - Eingetipptes bleibt gueltig. */
@@ -265,7 +266,7 @@ export function convertBase(text: string, from: BaseUnit, to: BaseUnit): string 
 
 /** "1.594,80 €" - immer mit Cent, an der Tuer wird nachgerechnet. */
 export function eur(value: number): string {
-  return value.toLocaleString("de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(value, "de-DE", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** "3.030 kWh" */

@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/intl";
 import { berlinParts } from "@/lib/format";
 import { IconMore } from "./icons";
 import { ReasonTile } from "./ReasonIcon";
@@ -186,13 +187,13 @@ function dayGap(a: string, b: string): number {
 
 function formatDay(day: string, weekly: boolean): string {
   const date = new Date(`${day}T00:00:00Z`);
-  const text = date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+  const text = formatDate(date, "de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
   return weekly ? `Woche ab ${text}` : text;
 }
 
 /** "12.09." - bei Wochen der Montag. */
 function shortDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("de-DE", {
+  return formatDate(new Date(`${day}T00:00:00Z`), "de-DE", {
     day: "2-digit",
     month: "2-digit",
     timeZone: "UTC",

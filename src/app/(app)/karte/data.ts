@@ -3,6 +3,8 @@
  * ein Formular vorbelegen kann (Link "Preis eintragen" aus einem Gebiet).
  */
 
+import { formatNumber } from "@/lib/intl";
+
 /** Ort mit Preis: selbst eingetragen oder aus der Tagesquelle. */
 export interface MapPoint {
   key: string;
@@ -77,7 +79,7 @@ export const EMPTY_DRAFT: PriceDraft = {
 export function numberText(value: number | null, digits = 3): string {
   return value === null
     ? ""
-    : value.toLocaleString("de-DE", { maximumFractionDigits: digits, useGrouping: false });
+    : formatNumber(value, "de-DE", { maximumFractionDigits: digits, useGrouping: false });
 }
 
 /** Formular zu einem Ort mit Preis: bearbeiten (eigener) oder uebernehmen (Tagesquelle). */

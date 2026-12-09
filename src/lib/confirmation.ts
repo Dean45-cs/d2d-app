@@ -15,6 +15,7 @@
  * Bewusst ohne Datenbankbezug - Tuer, Terminliste und Tests rechnen gleich.
  */
 
+import { formatDate } from "./intl";
 import { parseSlot } from "./appointments";
 
 /** Laendervorwahl fuer Nummern, die mit 0 beginnen. Die App ist fuer Teams in Deutschland gebaut. */
@@ -84,8 +85,8 @@ export function slotPhrase(slot: string, now: Date = new Date()): string {
   const sameDay =
     date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
   if (sameDay) return `heute um ${time}`;
-  const weekday = date.toLocaleDateString("de-DE", { weekday: "long" });
-  const day = date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  const weekday = formatDate(date, "de-DE", { weekday: "long" });
+  const day = formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" });
   return `am ${weekday}, ${day}, um ${time}`;
 }
 

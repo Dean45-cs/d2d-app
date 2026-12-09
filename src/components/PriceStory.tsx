@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/intl";
 import { useMemo, useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import { IconHome, IconTrendUp } from "@/components/icons";
@@ -21,8 +22,8 @@ import {
 } from "@/lib/price-story";
 
 const ct = (value: number, digits = 1) =>
-  `${value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ct`;
-const pct = (value: number) => `${value.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %`;
+  `${formatNumber(value, "de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ct`;
+const pct = (value: number) => `${formatNumber(value, "de-DE", { maximumFractionDigits: 1 })} %`;
 
 /**
  * Preisentwicklung zum Vorzeigen: ein Bild, zu dem man an der Tuer redet.

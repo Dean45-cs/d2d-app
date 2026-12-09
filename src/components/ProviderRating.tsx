@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/intl";
 import type { PriceInfo, ProviderInfo } from "@/lib/energy/provider";
 import { PRICE_LEVELS, type PriceStep } from "@/lib/energy/rating";
 import { Cell, euro } from "./ui";
@@ -13,7 +14,7 @@ import { IconBolt, IconFlame } from "./icons";
  */
 
 function ctLabel(value: number): string {
-  return `${value.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} ct/kWh`;
+  return `${formatNumber(value, "de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} ct/kWh`;
 }
 
 /** Fuenf Balken wie eine Empfangsanzeige: je mehr, desto teurer (in Schriftfarbe). */

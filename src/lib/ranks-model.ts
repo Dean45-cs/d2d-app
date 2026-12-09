@@ -1,3 +1,4 @@
+import { formatNumber } from "./intl";
 import type { Tier } from "./types";
 import { berlinParts, berlinWallToSql } from "./format";
 import { TIERS, nextTier, previousTier, rankLabel, type RankSetup } from "./tiers";
@@ -92,7 +93,7 @@ export function periodLabel(goal: Pick<RankGoal, "period" | "months">): string {
 }
 
 function number(value: number): string {
-  return value.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+  return formatNumber(value, "de-DE", { maximumFractionDigits: 1 });
 }
 
 /** "50 Abschlüsse", "3 Monate im Rang", "3 Leute im Team", "Ø 8 Abschlüsse je Person im Team" */

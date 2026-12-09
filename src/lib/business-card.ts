@@ -18,6 +18,8 @@
  * Hier stehen die Regeln ohne Datenbank; Abfragen in card-queries.ts.
  */
 
+import { formatDate } from "./intl";
+
 /** Laenge des Zufallswerts in Zeichen (base64url, 72 Bit) - kurz genug fuer einen gut lesbaren QR-Code. */
 export const CARD_TOKEN_LENGTH = 12;
 
@@ -58,12 +60,12 @@ export interface PublicCard {
 export function memberSince(createdAt: string): string {
   const date = new Date(`${createdAt.slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("de-DE", { month: "long", year: "numeric", timeZone: "Europe/Berlin" });
+  return formatDate(date, "de-DE", { month: "long", year: "numeric", timeZone: "Europe/Berlin" });
 }
 
 /** Zeitpunkt des Abrufs in deutscher Zeit: "24.10.2026, 14:32 Uhr". */
 export function checkedAt(now: Date = new Date()): string {
-  const text = now.toLocaleString("de-DE", {
+  const text = formatDate(now, "de-DE", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

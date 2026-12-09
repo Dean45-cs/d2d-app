@@ -5,6 +5,8 @@
  * Abend" ist, rechnen wir deshalb ausdruecklich in Berliner Zeit.
  */
 
+import { formatDate } from "./intl";
+
 const ZONE = "Europe/Berlin";
 
 const berlinFormatter = new Intl.DateTimeFormat("en-GB", {
@@ -60,7 +62,7 @@ export function berlinDayBounds(now = new Date()): { start: string; end: string 
 
 /** "Sonntag, 27. September" */
 export function todayLong(now = new Date()): string {
-  return now.toLocaleDateString("de-DE", {
+  return formatDate(now, "de-DE", {
     timeZone: ZONE,
     weekday: "long",
     day: "numeric",
@@ -70,7 +72,7 @@ export function todayLong(now = new Date()): string {
 
 /** Zeitstempel aus SQLite ("2026-09-27 17:52:10", UTC) als "27.09., 19:52". */
 export function sqlDateTime(value: string): string {
-  return new Date(`${value.replace(" ", "T")}Z`).toLocaleString("de-DE", {
+  return formatDate(new Date(`${value.replace(" ", "T")}Z`), "de-DE", {
     timeZone: ZONE,
     day: "2-digit",
     month: "2-digit",
@@ -81,7 +83,7 @@ export function sqlDateTime(value: string): string {
 
 /** Nur die Uhrzeit eines SQLite-Zeitstempels: "19:52". */
 export function sqlTime(value: string): string {
-  return new Date(`${value.replace(" ", "T")}Z`).toLocaleTimeString("de-DE", {
+  return formatDate(new Date(`${value.replace(" ", "T")}Z`), "de-DE", {
     timeZone: ZONE,
     hour: "2-digit",
     minute: "2-digit",
@@ -90,7 +92,7 @@ export function sqlTime(value: string): string {
 
 /** Tag eines SQLite-Zeitstempels in Berliner Zeit: "2026-09-27". */
 export function sqlDay(value: string): string {
-  return new Date(`${value.replace(" ", "T")}Z`).toLocaleDateString("sv-SE", { timeZone: ZONE });
+  return formatDate(new Date(`${value.replace(" ", "T")}Z`), "sv-SE", { timeZone: ZONE });
 }
 
 /**
@@ -107,7 +109,7 @@ export function timeAgo(value: string, now = new Date()): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return "gestern";
   if (days < 7) return `vor ${days} Tagen`;
-  return date.toLocaleDateString("de-DE", {
+  return formatDate(date, "de-DE", {
     timeZone: ZONE,
     day: "numeric",
     month: "short",
@@ -117,7 +119,7 @@ export function timeAgo(value: string, now = new Date()): string {
 
 /** "September 2026" - fuer "Dabei seit" im Profil. */
 export function monthYear(value: string): string {
-  return new Date(`${value.replace(" ", "T")}Z`).toLocaleDateString("de-DE", {
+  return formatDate(new Date(`${value.replace(" ", "T")}Z`), "de-DE", {
     timeZone: ZONE,
     month: "long",
     year: "numeric",
@@ -126,13 +128,13 @@ export function monthYear(value: string): string {
 
 /** "Heute", "Gestern" oder "Freitag, 25. September". */
 export function dayHeading(day: string, now = new Date()): string {
-  const today = now.toLocaleDateString("sv-SE", { timeZone: ZONE });
-  const yesterday = new Date(now.getTime() - 86_400_000).toLocaleDateString("sv-SE", {
+  const today = formatDate(now, "sv-SE", { timeZone: ZONE });
+  const yesterday = formatDate(new Date(now.getTime() - 86_400_000), "sv-SE", {
     timeZone: ZONE,
   });
   if (day === today) return "Heute";
   if (day === yesterday) return "Gestern";
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("de-DE", {
+  return formatDate(new Date(`${day}T12:00:00Z`), "de-DE", {
     timeZone: ZONE,
     weekday: "long",
     day: "numeric",

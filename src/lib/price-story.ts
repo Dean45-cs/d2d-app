@@ -11,6 +11,8 @@
  * angekuendigten Erhoehungen. `STAND` nicht vergessen - die App zeigt ihn an.
  */
 
+import { formatNumber } from "./intl";
+
 export type PriceSparte = "STROM" | "GAS";
 
 export interface Source {
@@ -259,7 +261,7 @@ export function switchersPerDay(story: SparteStory): number {
 
 /** "2,7×" - eine Nachkommastelle, deutsch. */
 export function factorText(factor: number): string {
-  return `${factor.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
+  return `${formatNumber(factor, "de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
 }
 
 /** Von zehn Haushalten so viele schon raus aus der Grundversorgung (abgerundet - nie mehr versprechen). */
@@ -268,5 +270,5 @@ export function outOfTen(share: number): number {
 }
 
 export function millionsText(value: number): string {
-  return `${(value / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} Mio.`;
+  return `${formatNumber(value / 1_000_000, "de-DE", { maximumFractionDigits: 1 })} Mio.`;
 }

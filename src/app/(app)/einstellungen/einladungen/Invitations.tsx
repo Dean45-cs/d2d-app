@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/intl";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import type { InvitationRow } from "@/lib/invitations";
@@ -26,7 +27,7 @@ function expiry(row: InvitationRow): Date {
 }
 
 function day(date: Date): string {
-  return date.toLocaleDateString("de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" });
+  return formatDate(date, "de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" });
 }
 
 function linkFor(token: string): string {

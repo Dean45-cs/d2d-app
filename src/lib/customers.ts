@@ -55,24 +55,30 @@ export interface CustomerCounts {
 const WITHOUT_CUSTOMER = "(c.visit_id IS NULL OR (c.name = '' AND c.phone = ''))";
 const DUE = "c.recontacted_at IS NULL AND c.contract_end IS NOT NULL AND c.contract_end <= ?";
 
-const SELECT = `
-  SELECT v.id AS visit_id, v.created_at AS sold_at, v.energy_type, v.house_number,
+const COLUMNS = `
+         v.id AS visit_id, v.created_at AS sold_at, v.energy_type, v.house_number,
          s.id AS street_id, s.name AS street_name, d.label AS doorbell_label,
          t.name AS territory_name, COALESCE(t.postal_code, '') AS postal_code, COALESCE(t.city, '') AS city,
-         -- Fuer die Route: zuerst die Lage des Hauses selbst, dann wo erfasst wurde, dann die Strasse.
-         COALESCE((SELECT h.lat FROM house_numbers h WHERE ${APPOINTMENT_HOUSE}), v.lat, s.lat) AS lat,
-         COALESCE((SELECT h.lng FROM house_numbers h WHERE ${APPOINTMENT_HOUSE}), v.lng, s.lng) AS lng,
          v.user_id, u.name AS user_name,
          COALESCE(c.name, '') AS name, COALESCE(c.phone, '') AS phone,
          COALESCE(c.customer_number, '') AS customer_number,
          c.contract_start, c.contract_months, c.contract_end,
-         COALESCE(c.note, '') AS note, c.recontacted_at
+         COALESCE(c.note, '') AS note, c.recontacted_at`;
+
+/** Fuer die Route: zuerst die Lage des Hauses selbst, dann wo erfasst wurde, dann die Strasse. */
+const LOCATION = `
+         COALESCE((SELECT h.lat FROM house_numbers h WHERE ${APPOINTMENT_HOUSE}), v.lat, s.lat) AS lat,
+         COALESCE((SELECT h.lng FROM house_numbers h WHERE ${APPOINTMENT_HOUSE}), v.lng, s.lng) AS lng`;
+
+const FROM = `
     FROM visits v
     JOIN users u ON u.id = v.user_id
     LEFT JOIN sale_customers c ON c.visit_id = v.id
     LEFT JOIN streets s ON s.id = v.street_id
     LEFT JOIN territories t ON t.id = v.territory_id
     LEFT JOIN doorbells d ON d.id = v.doorbell_id`;
+
+const SELECT = `SELECT ${COLUMNS}, ${LOCATION} ${FROM}`;
 
 /** Wie viele Abschluesse es je Ansicht gibt - die Listen selbst sind begrenzt. */
 export function countCustomers(teamId: number, today: string): CustomerCounts {
@@ -128,11 +134,15 @@ export function getCustomer(teamId: number, visitId: number): CustomerRow | null
   return row ?? null;
 }
 
-/** Fuer den Export: jeder Abschluss des Teams, der neueste zuerst. */
-export function exportCustomers(teamId: number): CustomerRow[] {
+/**
+ * Fuer den Export: jeder Abschluss des Teams, der neueste zuerst - ohne die
+ * Lage fuer die Route, die Datei braucht sie nicht (und je Zeile kostete sie
+ * zwei Suchen in den Hausnummern).
+ */
+export function exportCustomers(teamId: number): Array<Omit<CustomerRow, "lat" | "lng">> {
   return getDb()
-    .prepare(`${SELECT} WHERE v.team_id = ? AND v.outcome = 'SALE' ORDER BY v.created_at DESC, v.id DESC`)
-    .all(teamId) as CustomerRow[];
+    .prepare(`SELECT ${COLUMNS} ${FROM} WHERE v.team_id = ? AND v.outcome = 'SALE' ORDER BY v.created_at DESC, v.id DESC`)
+    .all(teamId) as Array<Omit<CustomerRow, "lat" | "lng">>;
 }
 
 /**

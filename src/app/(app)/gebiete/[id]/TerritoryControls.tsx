@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@/lib/types";
@@ -68,7 +69,7 @@ export function TerritoryControls({
 
   const dueDate = territory.due_date ? new Date(territory.due_date) : null;
   const due = dueDate
-    ? dueDate.toLocaleDateString("de-DE", {
+    ? formatDate(dueDate, "de-DE", {
         day: "numeric",
         month: "short",
         // Das Jahr nur, wenn es nicht das laufende ist.

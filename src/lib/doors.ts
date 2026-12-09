@@ -11,6 +11,8 @@
  * jemand ausdruecklich sperrt.
  */
 
+import { formatDate } from "./intl";
+
 export type DoorStatus =
   /** Noch nie jemand dran gewesen. */
   | "OPEN"
@@ -53,7 +55,7 @@ export function whenLabel(value: string | null): string {
   const date = new Date(`${value.replace(" ", "T")}Z`);
   if (Number.isNaN(date.getTime())) return "";
 
-  const time = date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const time = formatDate(date, "de-DE", { hour: "2-digit", minute: "2-digit" });
   const minutes = Math.round((Date.now() - date.getTime()) / 60000);
   if (minutes < 60) return minutes < 2 ? "gerade eben" : `vor ${minutes} Min.`;
 
@@ -64,12 +66,12 @@ export function whenLabel(value: string | null): string {
   const days = Math.round((today.getTime() - day.getTime()) / 86_400_000);
   if (days === 0) return `heute ${time}`;
   if (days === 1) return `gestern ${time}`;
-  if (days < 7) return `${date.toLocaleDateString("de-DE", { weekday: "short" })} ${time}`;
+  if (days < 7) return `${formatDate(date, "de-DE", { weekday: "short" })} ${time}`;
   // Aus einem anderen Jahr: das Jahr statt der Uhrzeit - "14.05." saehe aus wie von diesem Mai.
   if (date.getFullYear() !== today.getFullYear()) {
-    return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    return formatDate(date, "de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
   }
-  return `${date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })} ${time}`;
+  return `${formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" })} ${time}`;
 }
 
 /**
@@ -82,7 +84,7 @@ export function dayLabel(value: string | null, now = new Date()): string {
   const date = new Date(`${value.replace(" ", "T")}Z`);
   if (Number.isNaN(date.getTime())) return "";
 
-  const time = date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const time = formatDate(date, "de-DE", { hour: "2-digit", minute: "2-digit" });
   const day = new Date(date);
   day.setHours(0, 0, 0, 0);
   const today = new Date(now);
@@ -90,5 +92,5 @@ export function dayLabel(value: string | null, now = new Date()): string {
   const days = Math.round((today.getTime() - day.getTime()) / 86_400_000);
   if (days === 0) return `heute ${time}`;
   if (days === 1) return `gestern ${time}`;
-  return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return formatDate(date, "de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }

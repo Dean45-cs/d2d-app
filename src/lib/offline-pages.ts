@@ -6,6 +6,7 @@
  * nichts davon. Laeuft ausschliesslich im Browser.
  */
 
+import { formatDate } from "./intl";
 import { powerSaving } from "./power";
 import { pref } from "./preferences";
 
@@ -49,9 +50,9 @@ export function offlineCopyTime(doc: Pick<Document, "querySelector"> = document)
 
 /** "14:32" fuer heute, sonst "Mo., 19.10., 14:32" - der Stand einer gespeicherten Seite. */
 export function copyLabel(date: Date, now = new Date()): string {
-  const time = date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const time = formatDate(date, "de-DE", { hour: "2-digit", minute: "2-digit" });
   if (date.toDateString() === now.toDateString()) return time;
-  const day = date.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+  const day = formatDate(date, "de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
   return `${day}, ${time}`;
 }
 

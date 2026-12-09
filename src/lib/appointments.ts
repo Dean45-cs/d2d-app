@@ -11,6 +11,8 @@
  * ausserdem direkt in SQL sortieren und filtern.
  */
 
+import { formatDate } from "./intl";
+
 const SLOT = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/;
 
 /** Bringt eine Eingabe auf "YYYY-MM-DD HH:MM" - leer, wenn sie nicht passt. */
@@ -77,8 +79,8 @@ export function slotLabel(value: string | null, now: Date = new Date()): string 
   if (days === 0) return `Heute ${time}`;
   if (days === 1) return `Morgen ${time}`;
   if (days === -1) return `Gestern ${time}`;
-  const weekday = date.toLocaleDateString("de-DE", { weekday: "short" });
-  const dayMonth = date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  const weekday = formatDate(date, "de-DE", { weekday: "short" });
+  const dayMonth = formatDate(date, "de-DE", { day: "2-digit", month: "2-digit" });
   return `${weekday}, ${dayMonth} · ${time}`;
 }
 
