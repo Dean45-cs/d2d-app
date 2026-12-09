@@ -26,6 +26,17 @@ after(() => {
 const MIN = 60_000;
 let sequence = 0;
 
+/**
+ * "Jetzt" fuer Tests, die "heute" pruefen: 11:00 UTC, also Mittag in Berlin,
+ * des juengsten Tages. Mit der echten Uhr schluegen sie kurz vor oder nach
+ * Mitternacht fehl, weil ein Teil der Daten auf den Vortag faellt.
+ */
+function middayNow(): number {
+  const DAY = 86_400_000;
+  const NOON_UTC = 11 * 3_600_000;
+  return Math.floor((Date.now() - NOON_UTC) / DAY) * DAY + NOON_UTC;
+}
+
 function team(name: string): number {
   return Number(db.prepare("INSERT INTO teams(name) VALUES (?)").run(name).lastInsertRowid);
 }
@@ -156,7 +167,7 @@ test("Team heute: wer draussen ist, Platz nach Abschluessen, Abschluesse mit Glu
   const emil = person(t, "Emil Live");
   const fritz = person(t, "Fritz Live");
   person(t, "Gina Daheim");
-  const now = Date.now();
+  const now = middayNow();
 
   startShift(dora, now - 3 * MIN);
   startShift(emil, now - 3 * MIN);
@@ -195,7 +206,7 @@ test("Funk: Nachricht an alle in der Schicht, Anfeuern mit Pause dazwischen, nur
   const ida = person(t, "Ida Funk");
   const jan = person(t, "Jan Funk");
   const fremd = person(team("Anderes Team"), "Fremd Funk");
-  const now = Date.now();
+  const now = middayNow();
   startShift(ida, now - 5 * MIN);
   startShift(hans, now - 5 * MIN);
 
@@ -227,7 +238,7 @@ test("Karte der Kollegen: die zuletzt erfasste Tuer - nur waehrend der Schicht",
   const t = team("Karte");
   const hanna = person(t, "Hanna Karte");
   const ida = person(t, "Ida Karte");
-  const now = Date.now();
+  const now = middayNow();
   const territory = db.prepare("INSERT INTO territories(team_id, name) VALUES (?, 'Nord')").run(t).lastInsertRowid;
   const street = Number(
     db.prepare("INSERT INTO streets(territory_id, name) VALUES (?, 'Ringstraße')").run(territory).lastInsertRowid,

@@ -94,13 +94,15 @@ test("with 'Termine bleiben' the old owner can still work their appointment door
 test("appointment lists put today and upcoming first, then the newest overdue; counts are real", () => {
   const f = fixture();
   const today = berlinSlot().slice(0, 10);
+  // Termine relativ zu heute - feste Daten wuerden irgendwann von "kommend" zu "ueberfaellig" kippen.
+  const day = (offset: number) => new Date(Date.parse(`${today}T12:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
   const book = (slot: string) =>
     recordVisit(f.first, { streetId: f.streetId, territoryId: f.territoryId, houseNumber: String(++sequence), outcome: "APPOINTMENT", followUpAt: slot, clientRequestId: key() }).id as number;
-  const old = book("2026-01-05 10:00");
-  const older = book("2025-12-01 10:00");
-  const recent = book("2026-09-30 10:00");
+  const old = book(`${day(-338)} 10:00`);
+  const older = book(`${day(-373)} 10:00`);
+  const recent = book(`${day(-70)} 10:00`);
   const now = book(`${today} 23:59`);
-  const future = book("2027-02-01 09:00");
+  const future = book(`${day(54)} 09:00`);
 
   assert.deepEqual(listAppointments(f.team, { userId: f.first.id }).map((row) => row.id), [now, future, recent, old, older]);
   assert.deepEqual(listAppointments(f.team, { userId: f.first.id, limit: 3 }).map((row) => row.id), [now, future, recent]);
