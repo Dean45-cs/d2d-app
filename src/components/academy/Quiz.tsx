@@ -9,7 +9,7 @@ import { ProgressBar } from "@/components/ui";
 import { IconCheck, IconCheckCircle, IconX } from "@/components/icons";
 import type { AnswerCheck, PublicQuestion } from "@/lib/academy/score";
 import { fetchWithTimeout } from "@/lib/offline-queue";
-import { powerSaving } from "@/lib/power";
+import { stillMotion } from "@/lib/lite";
 
 interface Result {
   correct: number;
@@ -21,13 +21,9 @@ interface Result {
   modulesTotal: number;
 }
 
-/** Sanft scrollen - ausser bei reduzierter Bewegung, im Energiesparmodus oder mit "Bewegung aus". */
+/** Sanft scrollen - ausser bei ruhiger Bewegung (reduziert, Energiesparmodus, "Bewegung aus", leichte Darstellung). */
 function scrollBehavior(): ScrollBehavior {
-  const still =
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    powerSaving() ||
-    document.documentElement.dataset.motion === "off";
-  return still ? "auto" : "smooth";
+  return stillMotion() ? "auto" : "smooth";
 }
 
 /** Antworten jeder Frage in neuer Reihenfolge - die Position verraet nichts. */

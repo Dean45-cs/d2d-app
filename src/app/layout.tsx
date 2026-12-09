@@ -4,6 +4,8 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 import { PowerMode } from "@/components/PowerSave";
 import { POWER_SCRIPT } from "@/lib/power";
 import { PREFS_SCRIPT } from "@/lib/preferences";
+import { LITE_SCRIPT } from "@/lib/lite";
+import { LEGACY_SCRIPT } from "@/lib/legacy";
 import { PrefsSync } from "@/components/PrefsSync";
 import { HelpHost } from "@/components/Info";
 
@@ -50,11 +52,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // Energiesparmodus und Einstellungen (Farbe, Hell/Dunkel, Textgroesse ...)
-    // setzen ihre Merkmale schon vor React (POWER_SCRIPT, PREFS_SCRIPT).
+    // setzen ihre Merkmale schon vor React (POWER_SCRIPT, PREFS_SCRIPT), ebenso
+    // die leichte Darstellung fuer schwache Geraete (LITE_SCRIPT). LEGACY_SCRIPT
+    // hilft aelteren Browsern (Galaxy Tab A & Co.) - in neuen tut es nichts.
     // Die Marke (Schwarz, Koenigsblau, Mandarine) und Hell sind fest - schon im HTML vom Server.
     <html lang="de" data-brand="neu" data-theme="light" suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: POWER_SCRIPT + PREFS_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: POWER_SCRIPT + PREFS_SCRIPT + LITE_SCRIPT + LEGACY_SCRIPT }} />
         {children}
         <ServiceWorker />
         <PowerMode />

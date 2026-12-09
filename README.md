@@ -43,7 +43,7 @@ Eine Web-App für Door-to-Door-Teams im Energievertrieb:
   sobald sie einen Vertrag machen
 - **Profil** – wie bei Twitter, aber mit den eigenen Zahlen: Abschlüsse, Quoten, Platz
   im Team, Serie, Bestwert und Meilensteine
-- **Installierbar auf iPhone und iPad** – eigenes Symbol, Vollbild ohne Browserleiste,
+- **Installierbar auf iPhone, iPad und Android-Tablets** – eigenes Symbol, Vollbild ohne Browserleiste,
   Erfassung funktioniert auch ohne Empfang
 - **Einstellungen für jeden selbst** – zehn Akzentfarben (jede wie eine eigene Ausgabe der
   App), Hell/Dunkel, Textgröße, Effekte, und fast jede Funktion beim Klinken, auf der
@@ -56,7 +56,9 @@ Die Oberfläche ist mobil-first (der Außendienst klinkt mit Handy oder iPad –
 für beide eigens ausgelegt, siehe [Auf dem iPad](#auf-dem-ipad)), das Leitungs-Dashboard
 funktioniert zusätzlich am Desktop.
 
-**Installation auf dem Handy und iPad: [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md)**
+**Installation auf Handy, iPad und Android-Tablet: [docs/IPHONE-IPAD.md](docs/IPHONE-IPAD.md)** –
+auch ältere Geräte wie ein Samsung Galaxy Tab A laufen flüssig (leichte Darstellung,
+Unterstützung für Chrome und Samsung Internet ab Version 90).
 
 ---
 

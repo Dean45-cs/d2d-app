@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { ListLabel, PageHeader } from "@/components/ui";
 import { InstallCell } from "@/components/InstallHint";
 import { PowerSaveCell } from "@/components/PowerSave";
+import { LiteCell } from "@/components/LiteMode";
 import { OfflineWarmCell, ResetCell } from "./HubParts";
 import { PasswordCell } from "./PasswordCell";
 
@@ -24,6 +25,7 @@ export default async function SettingsPage() {
       <ListLabel>Dieses Gerät</ListLabel>
       <ul className="list list-icons">
         <PowerSaveCell />
+        <LiteCell />
         <OfflineWarmCell />
         <InstallCell />
         <ResetCell />

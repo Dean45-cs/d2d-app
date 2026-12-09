@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconX } from "./icons";
-import { powerSaving } from "@/lib/power";
+import { stillMotion } from "@/lib/lite";
 
 interface Props {
   /** Ueberschrift - kurz, in der Sprache der Tuer. */
@@ -77,11 +77,7 @@ export function Sheet({ title, subtitle, onClose, children, footer, action, widt
   const requestClose = useCallback(() => {
     setClosing((already) => {
       if (already) return already;
-      const reduce =
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        powerSaving() ||
-        document.documentElement.dataset.motion === "off";
-      window.setTimeout(() => closeRef.current(), reduce ? 0 : CLOSE_MS);
+      window.setTimeout(() => closeRef.current(), stillMotion() ? 0 : CLOSE_MS);
       return true;
     });
   }, []);
