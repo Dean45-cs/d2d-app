@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { canAccessTerritory } from "@/lib/permissions";
-import { getTerritory, listAccessibleTerritories } from "@/lib/queries";
+import { getTerritory, listAccessibleTerritoriesBasic } from "@/lib/queries";
 import { providerLookup } from "@/lib/energy/provider";
 import { readArea } from "@/lib/geo/area";
 import { comparePlace } from "@/lib/tariff-compare";
@@ -30,7 +30,8 @@ export default async function TariffComparisonPage({
 }) {
   const user = await requireUser();
   const lookup = providerLookup(user.team_id);
-  const places = comparePlaces(listAccessibleTerritories(user), lookup);
+  // Nur Name, PLZ, Ort und Flaeche - die Kennzahlen der Gebiete braucht der Vergleich nicht.
+  const places = comparePlaces(listAccessibleTerritoriesBasic(user), lookup);
 
   const { gebiet } = await searchParams;
   const territory = gebiet ? getTerritory(Number(gebiet), user.team_id) : null;

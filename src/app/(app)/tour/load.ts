@@ -6,8 +6,9 @@ import {
   listMembers,
   listHouseNumbers,
   listReasons,
-  listAccessibleTerritories,
+  listAccessibleTerritoriesBasic,
   listVisits,
+  streetsWithStats,
   totals,
 } from "@/lib/queries";
 import { providerLookup } from "@/lib/energy/provider";
@@ -29,25 +30,13 @@ export type TourData = Omit<TourProps, "basePath" | "mode">;
  */
 export function loadTour(user: User, params: { gebiet?: string; street?: string }): TourData {
   // Vertriebler sehen nur ihre zugeteilten Gebiete, die Geschaeftsfuehrung alle.
-  const accessible = listAccessibleTerritories(user).filter((t) => t.status !== "DONE");
+  // Kennzahlen der Gebiete braucht die Tuer nicht - nur Name, Ort und Flaeche.
+  const accessible = listAccessibleTerritoriesBasic(user).filter((t) => t.status !== "DONE");
 
-  const streetRows = (where: string, values: number[]) =>
-    getDb()
-      .prepare(
-        `SELECT s.*,
-                (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id) AS visit_count,
-                (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
-                   AND v.outcome IN ('MET_NO_SALE','APPOINTMENT','SALE')) AS met_count,
-                (SELECT COUNT(*) FROM visits v WHERE v.street_id = s.id
-                   AND v.outcome = 'SALE') AS sale_count,
-                (SELECT MAX(v.created_at) FROM visits v WHERE v.street_id = s.id) AS last_visit_at
-           FROM streets s
-          WHERE ${where}
-          ORDER BY s.sort_order, s.name`,
-      )
-      .all(...values) as StreetWithStats[];
+  // Strassen samt Stand aus dem Zwischenspeicher (queries.ts) - nicht jedes Mal alle Besuche zaehlen.
+  const streetRows = (where: string, values: unknown[]): StreetWithStats[] => streetsWithStats(where, values);
   const ownStreets = accessible.length
-    ? streetRows(`s.territory_id IN (${accessible.map(() => "?").join(",")})`, accessible.map((t) => t.id))
+    ? streetRows("s.territory_id IN (SELECT value FROM json_each(?))", [JSON.stringify(accessible.map((t) => t.id))])
     : [];
 
   /*
@@ -81,9 +70,8 @@ export function loadTour(user: User, params: { gebiet?: string; street?: string 
   const foreignIds = [...new Set(foreignDoors.map((door) => door.street_id))];
   const appointmentStreets = foreignIds.length
     ? streetRows(
-        `s.id IN (${foreignIds.map(() => "?").join(",")})
-         AND s.territory_id IN (SELECT id FROM territories WHERE team_id = ?)`,
-        [...foreignIds, user.team_id],
+        "s.id IN (SELECT value FROM json_each(?)) AND s.territory_id IN (SELECT id FROM territories WHERE team_id = ?)",
+        [JSON.stringify(foreignIds), user.team_id],
       )
     : [];
   const ownTerritoryIds = new Set(accessible.map((t) => t.id));
@@ -92,8 +80,8 @@ export function loadTour(user: User, params: { gebiet?: string; street?: string 
   ];
   const appointmentTerritories = appointmentTerritoryIds.length
     ? (getDb()
-        .prepare(`SELECT * FROM territories WHERE team_id = ? AND id IN (${appointmentTerritoryIds.map(() => "?").join(",")})`)
-        .all(user.team_id, ...appointmentTerritoryIds) as Territory[])
+        .prepare("SELECT * FROM territories WHERE team_id = ? AND id IN (SELECT value FROM json_each(?))")
+        .all(user.team_id, JSON.stringify(appointmentTerritoryIds)) as Territory[])
     : [];
   const territories: Territory[] = [
     ...accessible,

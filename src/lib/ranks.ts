@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import { daySource, splitRange } from "./visit-stats";
 import { AuthError } from "./auth";
 import { ValidationError } from "./api";
 import { assertPermission, structureIds } from "./permissions";
@@ -65,19 +66,19 @@ export function rankSince(userId: number): string {
 
 /* -------------------------------- Zaehlen -------------------------------- */
 
-/** Strom + Gas beim selben Kunden zaehlt bei den Abschluessen doppelt. */
-const SALE_WEIGHT = "CASE energy_type WHEN 'BEIDES' THEN 2 ELSE 1 END";
-
-function countFor(userIds: number[], kind: "SALES" | "STROM" | "GAS", since: string): number {
+/**
+ * Abschluesse seit `since` aus den Tagessummen. Strom + Gas beim selben Kunden
+ * zaehlt bei den Abschluessen doppelt (sales + dual_sales).
+ */
+function countFor(teamId: number, userIds: number[], kind: "SALES" | "STROM" | "GAS", since: string): number {
   if (userIds.length === 0) return 0;
-  const filter = kind === "STROM" ? "AND energy_type IN ('STROM','BEIDES')" : kind === "GAS" ? "AND energy_type IN ('GAS','BEIDES')" : "";
-  const value = kind === "SALES" ? `SUM(${SALE_WEIGHT})` : "COUNT(*)";
+  const columns = kind === "SALES" ? (["sales", "dual_sales"] as const) : kind === "STROM" ? (["strom_sales"] as const) : (["gas_sales"] as const);
+  const source = daySource({ teamId, userIds }, splitRange(since), columns);
+  if (!source) return 0;
+  const value = columns.join(" + ");
   const row = getDb()
-    .prepare(
-      `SELECT COALESCE(${value}, 0) AS n FROM visits
-        WHERE user_id IN (${userIds.map(() => "?").join(",")}) AND outcome = 'SALE' AND created_at >= ? ${filter}`,
-    )
-    .get(...userIds, since) as { n: number };
+    .prepare(`SELECT COALESCE(SUM(${value}), 0) AS n FROM (${source.sql})`)
+    .get(source.params) as { n: number };
   return row.n;
 }
 
@@ -91,10 +92,10 @@ function directReports(teamId: number, userId: number): number[] {
 export function goalValue(goal: RankGoal, ctx: { teamId: number; userId: number; since: string; now: Date }): number {
   if (goal.kind === "MONTHS") return fullMonthsBetween(sqlDate(ctx.since), ctx.now);
   const start = goalUsesPeriod(goal.kind) ? periodStart(goal, ctx.since, ctx.now) : ctx.since;
-  if (!isTeamGoal(goal.kind)) return countFor([ctx.userId], goal.kind as "SALES" | "STROM" | "GAS", start);
+  if (!isTeamGoal(goal.kind)) return countFor(ctx.teamId, [ctx.userId], goal.kind as "SALES" | "STROM" | "GAS", start);
   const team = directReports(ctx.teamId, ctx.userId);
   if (goal.kind === "TEAM_SIZE") return team.length;
-  const total = countFor(team, "SALES", start);
+  const total = countFor(ctx.teamId, team, "SALES", start);
   if (goal.kind === "TEAM_SUM") return total;
   return team.length === 0 ? 0 : Math.round((total / team.length) * 10) / 10;
 }

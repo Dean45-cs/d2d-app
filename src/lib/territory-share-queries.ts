@@ -9,7 +9,7 @@ import {
   getTerritory,
   listHouseNumbers,
   listStreets,
-  TERRITORY_STATS_SQL,
+  territoriesWithStats,
   type HouseNumberWithStats,
   type StreetWithStats,
   type TerritoryWithStats,
@@ -52,9 +52,7 @@ function newToken(): string {
 
 /** Alle Teile einer Gruppe in der Reihenfolge ihrer Nummern. */
 function groupParts(teamId: number, groupId: number): TerritoryWithStats[] {
-  return getDb()
-    .prepare(`${TERRITORY_STATS_SQL} WHERE t.team_id = ? AND t.group_id = ? ORDER BY t.id`)
-    .all(teamId, groupId) as TerritoryWithStats[];
+  return territoriesWithStats("t.team_id = ? AND t.group_id = ?", [teamId, groupId], "t.id");
 }
 
 /**

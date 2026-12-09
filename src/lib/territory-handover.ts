@@ -1,6 +1,13 @@
 import { getDb } from "./db";
 import { doorStatus, type DoorFacts, type DoorStatus } from "./doors";
-import { listDoorbells, listHouseNumbers, listStreets } from "./queries";
+import {
+  listDoorbells,
+  listHouseNumbers,
+  listStreets,
+  type DoorbellWithStats,
+  type HouseNumberWithStats,
+  type StreetWithStats,
+} from "./queries";
 import { assertPermission, assertTerritoryAccess, territoryAssignee } from "./permissions";
 import type { Territory, User } from "./types";
 
@@ -31,17 +38,36 @@ export function doorStateIn(house: { blocked_at: string | null }, door: DoorFact
   return doorStatus({ ...door, blocked_at: house.blocked_at ?? door.blocked_at });
 }
 
-export function handoverSummary(territory: Territory): HandoverSummary {
+/** Klingeln je Haus - einmal sortiert statt fuer jedes Haus alle Klingeln durchzusehen. */
+export function groupBells<T extends { house_number_id: number }>(bells: T[]): Map<number, T[]> {
+  const byHouse = new Map<number, T[]>();
+  for (const bell of bells) {
+    const list = byHouse.get(bell.house_number_id);
+    if (list) list.push(bell);
+    else byHouse.set(bell.house_number_id, [bell]);
+  }
+  return byHouse;
+}
+
+/**
+ * Stand fuer die Uebergabe. Wer Strassen, Haeuser und Klingeln schon geladen
+ * hat (die Gebietsseite), gibt sie mit - sonst werden sie hier geladen.
+ */
+export function handoverSummary(
+  territory: Territory,
+  loaded?: { streets: StreetWithStats[]; houses: HouseNumberWithStats[]; bells: DoorbellWithStats[] },
+): HandoverSummary {
   const db = getDb();
-  const streets = listStreets(territory.id);
-  const houses = listHouseNumbers(streets.map((item) => item.id));
-  const bells = listDoorbells(houses.map((item) => item.id));
+  const streets = loaded?.streets ?? listStreets(territory.id);
+  const houses = loaded?.houses ?? listHouseNumbers(streets.map((item) => item.id));
+  const bells = loaded?.bells ?? listDoorbells(houses.map((item) => item.id));
   const streetNames = new Map(streets.map((item) => [item.id, item.name]));
+  const bellsByHouse = groupBells(bells);
   const summary: HandoverSummary = { openDoors: 0, retryDoors: 0, blockedDoors: 0, unknownBuildings: 0,
     attempts: 0, notes: territory.note, details: [], appointments: [], latest: null };
   for (const house of houses) {
     const address = `${streetNames.get(house.street_id)} ${house.number}`;
-    const houseBells = bells.filter((bell) => bell.house_number_id === house.id);
+    const houseBells = bellsByHouse.get(house.id) ?? [];
     if (house.building_type === "MFH" && !houseBells.length && !house.blocked_at) summary.unknownBuildings++;
     for (const door of houseBells.length ? houseBells : [house]) {
       const state = doorStateIn(house, door);

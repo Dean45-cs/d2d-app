@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { avatarSrc } from "./avatar-src";
 import { reasonIconFor } from "./reason-icons";
+import { migrateVisitStats } from "./stats-schema";
 
 /**
  * Zentrale SQLite-Verbindung.
@@ -155,9 +156,9 @@ function migrate(db: Database.Database) {
     CREATE INDEX IF NOT EXISTS idx_visits_user_created_team    ON visits (user_id, created_at, outcome, team_id);
     CREATE INDEX IF NOT EXISTS idx_visits_user_team_outcome    ON visits (user_id, team_id, outcome);
     CREATE INDEX IF NOT EXISTS idx_visits_street_outcome       ON visits (street_id, outcome, created_at);
-    -- Der Ausdruck muss exakt dem in HOUSE_MATCH (queries.ts) entsprechen, sonst greift der Index nicht.
-    CREATE INDEX IF NOT EXISTS idx_visits_street_house         ON visits (street_id, lower(replace(house_number, ' ', '')));
-    CREATE INDEX IF NOT EXISTS idx_visits_territory_outcome    ON visits (territory_id, outcome);
+    -- user_id und created_at: "wer war hier am meisten" je Gebiet, ohne die Tabelle zu lesen.
+    CREATE INDEX IF NOT EXISTS idx_visits_territory_v2         ON visits (territory_id, outcome, user_id, created_at);
+    DROP INDEX IF EXISTS idx_visits_territory_outcome;
     CREATE INDEX IF NOT EXISTS idx_visits_reason               ON visits (reason_id, team_id, created_at, user_id);
     -- Abgeloest durch die Indizes oben (gleicher Anfang, mehr Spalten).
     DROP INDEX IF EXISTS idx_visits_team_created;
@@ -300,12 +301,20 @@ function migrate(db: Database.Database) {
   db.exec("DELETE FROM settings WHERE key = 'energy_is_demo'");
 
   // Erst hier, denn vor addColumn gibt es die Spalte in alten Datenbanken nicht.
-  // Mit outcome abdeckend fuer den Klingel-Stand; loest idx_visits_doorbell ab.
-  db.exec("CREATE INDEX IF NOT EXISTS idx_visits_doorbell_outcome ON visits (doorbell_id, outcome)");
-  db.exec("DROP INDEX IF EXISTS idx_visits_doorbell");
-  db.exec(
-    "CREATE INDEX IF NOT EXISTS idx_visits_follow_up ON visits (team_id, follow_up_at)",
-  );
+  // Abdeckend fuer den Klingel-Stand; nach Zeit und id sortiert liegt der letzte Besuch am Ende.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_visits_doorbell_v2 ON visits (doorbell_id, created_at, id, outcome);
+    DROP INDEX IF EXISTS idx_visits_doorbell;
+    DROP INDEX IF EXISTS idx_visits_doorbell_outcome;
+    -- Besuche je Haus. Der Ausdruck muss exakt dem in HOUSE_MATCH (queries.ts) entsprechen, sonst
+    -- greift der Index nicht. Mit Zeit und id dahinter liegt der letzte Besuch eines Hauses am Ende
+    -- seines Bereichs (ein Sprung statt alle Besuche lesen); outcome, doorbell_id und house_number
+    -- machen die Zaehlung je Haus abdeckend - gelesen wird nur der Index, nie die Tabelle.
+    CREATE INDEX IF NOT EXISTS idx_visits_house ON visits
+      (street_id, lower(replace(house_number, ' ', '')), created_at, id, outcome, doorbell_id, house_number);
+    DROP INDEX IF EXISTS idx_visits_street_house;
+    DROP INDEX IF EXISTS idx_visits_street_house_v2;
+  `);
 
   addColumn(db, "visits", "follow_up_user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL");
   /*
@@ -320,6 +329,14 @@ function migrate(db: Database.Database) {
       WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL;
     CREATE INDEX IF NOT EXISTS idx_visits_appt_done ON visits (team_id, follow_up_at)
       WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NOT NULL;
+    -- Faellige Termine je Zeitraum (Uebersicht): nur Termine, abdeckend. Der fruehere Index
+    -- (team_id, follow_up_at) ueber alle Besuche verleitete SQLite, Teamabfragen ueber ihn zu fuehren.
+    CREATE INDEX IF NOT EXISTS idx_visits_appt_slot ON visits
+      (team_id, follow_up_at, follow_up_done_at, follow_up_user_id, user_id) WHERE outcome = 'APPOINTMENT';
+    DROP INDEX IF EXISTS idx_visits_follow_up;
+    -- Erinnerungen (alle Teams, alle 30 Sekunden): nur offene Termine im Zeitfenster.
+    CREATE INDEX IF NOT EXISTS idx_visits_appt_due ON visits (follow_up_at)
+      WHERE outcome = 'APPOINTMENT' AND follow_up_done_at IS NULL;
   `);
   addColumn(db, "visits", "follow_up_timezone", "TEXT NOT NULL DEFAULT 'Europe/Berlin'");
   addColumn(db, "visits", "follow_up_utc", "TEXT");
@@ -446,6 +463,8 @@ function migrate(db: Database.Database) {
   migrateWork(db);
   migrateTerritoryContracts(db);
   migrateTerritoryShares(db);
+  // Zuletzt: Tagessummen und Zwischenspeicher brauchen alle Spalten oben (stats-schema.ts).
+  migrateVisitStats(db);
 }
 
 /**
