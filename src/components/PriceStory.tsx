@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { IconHome, IconTrendUp } from "@/components/icons";
 import { Segmented, euro } from "@/components/ui";
@@ -55,7 +56,13 @@ export function PriceStory({
   const household = story.households.find((h) => h.key === householdBySparte[sparte]) ?? story.households[0];
 
   return (
-    <Sheet title="Preisentwicklung" subtitle={`Bundesschnitt für Haushalte · Stand ${STAND}`} width="lg" onClose={onClose}>
+    <Sheet
+      title="Preisentwicklung"
+      subtitle={`Bundesschnitt für Haushalte · Stand ${STAND}`}
+      width="lg"
+      action={<SheetInfo id="preise.story" />}
+      onClose={onClose}
+    >
       <Segmented<PriceSparte>
         ariaLabel="Sparte"
         value={sparte}

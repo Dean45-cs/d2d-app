@@ -8,7 +8,7 @@ import type { SaleDraft } from "@/lib/sale-drafts";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { IconCheckCircle, IconExternal } from "@/components/icons";
-import { Cell } from "@/components/ui";
+import { Cell, ListLabel } from "@/components/ui";
 import { powerSaving } from "@/lib/power";
 
 const TARIFRECHNER = process.env.NEXT_PUBLIC_TARIFRECHNER_URL ?? "https://stromundgasportal.de/eingabe/";
@@ -157,22 +157,25 @@ export function PendingSales({ userId }: { userId: number }) {
   return (
     <>
       {drafts.length > 0 && (
-        <ul className="list list-icons mb-4" aria-label="Offene Aufträge">
-          {drafts.map((draft) => (
-            <li key={draft.draft_key}>
-              <Cell
-                onClick={() => setSelected(draft)}
-                icon={
-                  <span className="glyph glyph-round text-accent-ink">
-                    <IconCheckCircle className="h-5 w-5" />
-                  </span>
-                }
-                title={draft.label}
-                subtitle="Offener Auftrag · bestätigen"
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="mb-4">
+          <ListLabel info="start.offene-auftraege">Offene Aufträge</ListLabel>
+          <ul className="list list-icons" aria-label="Offene Aufträge">
+            {drafts.map((draft) => (
+              <li key={draft.draft_key}>
+                <Cell
+                  onClick={() => setSelected(draft)}
+                  icon={
+                    <span className="glyph glyph-round text-accent-ink">
+                      <IconCheckCircle className="h-5 w-5" />
+                    </span>
+                  }
+                  title={draft.label}
+                  subtitle="Offener Auftrag · bestätigen"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {selected && (
         <Sheet title="Auftrag abgeschlossen?" subtitle={selected.label} onClose={() => setSelected(null)}>

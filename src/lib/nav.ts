@@ -32,6 +32,7 @@ export type IconName =
   | "qr"
   | "academy"
   | "play"
+  | "info"
   | "trash";
 
 export interface NavItem {
@@ -127,6 +128,8 @@ export function navigation(role: Role, rights: PermissionSet, userId?: number): 
     { href: "/profil", label: "Profil", icon: "profile", group: "Ich", match: me ? [me, `${me}/abos`] : [] },
     { href: "/profil/visitenkarte", label: "Visitenkarte", icon: "qr", group: "Ich" },
     { href: "/profil/einfuehrung", label: "Einführung", icon: "play", group: "Ich" },
+    // Alle Erklaerungen der App zum Nachlesen - auch wenn die (i) ausgeschaltet sind.
+    { href: "/hilfe", label: "Hilfe", icon: "info", group: "Ich" },
   ];
   const app: NavItem[] = [
     { href: "/einstellungen", label: "Allgemein", icon: "cog", group: "App" },

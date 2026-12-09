@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { IconCalendar, IconChevronDown, IconChevronLeft, IconCrosshair, IconList, IconMap, IconNavigate, IconPencil } from "@/components/icons";
+import { Info } from "@/components/Info";
 import { QueueBadge } from "./TourHeader";
 import type { LegendState } from "./TourClient";
 
@@ -110,6 +111,9 @@ export function MapOverlay({
             </li>
           );
         })}
+        <li className="flex justify-end">
+          <Info id="arbeit.karte" />
+        </li>
       </ul>
 
       <div className="map-overlay-bottom">

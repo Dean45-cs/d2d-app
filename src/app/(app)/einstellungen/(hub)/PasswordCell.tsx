@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { Cell, InlineError, ToneTile } from "@/components/ui";
@@ -79,6 +80,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
     <Sheet
       title="Passwort ändern"
       subtitle="Danach bist du auf allen anderen Geräten abgemeldet."
+      action={<SheetInfo id="einst.passwort" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

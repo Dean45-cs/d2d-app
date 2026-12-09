@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { IconChevronRight, IconCrosshair, IconSearch, IconX } from "@/components/icons";
+import { Info } from "@/components/Info";
+import type { HelpId } from "@/lib/help";
 
 export interface DoorRow {
   key: string;
@@ -38,6 +40,7 @@ export function DoorTable({
   footer,
   empty,
   label,
+  info,
 }: {
   /** Ueberschriften der beiden linken Spalten, etwa ["Nr.", "Stand"]. */
   columns: [string, string];
@@ -49,13 +52,24 @@ export function DoorTable({
   /** Steht da, wenn keine Zeile passt. */
   empty?: ReactNode;
   label: string;
+  /** Erklaerung (i) neben der Spaltenueberschrift. */
+  info?: HelpId;
 }) {
   return (
     <section className="door-table" aria-label={label}>
-      <div className="door-table-head" aria-hidden="true">
-        <span className="door-lead-col">{columns[0]}</span>
-        <span className="min-w-0 flex-1">{columns[1]}</span>
-        {count && <span className="shrink-0 normal-case tracking-normal">{count}</span>}
+      <div className="door-table-head">
+        <span className="door-lead-col" aria-hidden="true">
+          {columns[0]}
+        </span>
+        <span className="flex min-w-0 flex-1 items-center">
+          <span aria-hidden="true">{columns[1]}</span>
+          {info && <Info id={info} />}
+        </span>
+        {count && (
+          <span className="shrink-0 normal-case tracking-normal" aria-hidden="true">
+            {count}
+          </span>
+        )}
       </div>
       <ul>
         {rows.map((row) => (

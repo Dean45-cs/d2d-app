@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { Cell, InlineError, ListLabel } from "@/components/ui";
@@ -68,7 +69,7 @@ export function ReferenceSettings({
 
   return (
     <section>
-      <ListLabel>Bundesschnitt</ListLabel>
+      <ListLabel info="verw.vergleichswerte">Bundesschnitt</ListLabel>
       <ul className="list">
         {FIELDS.map(({ key, title, unit }) => (
           <li key={key}>
@@ -146,6 +147,7 @@ function ReferenceSheet({
     <Sheet
       title="Bundesschnitt"
       subtitle="Grundversorgung"
+      action={<SheetInfo id="verw.vergleichswerte" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

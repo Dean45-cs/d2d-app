@@ -36,6 +36,7 @@ import { PriceBadge, ProviderSummary } from "@/components/ProviderRating";
 import { providerLookup, type ProviderInfo } from "@/lib/energy/provider";
 import { readArea } from "@/lib/geo/area";
 import { RangePicker } from "@/components/RangePicker";
+import { Info } from "@/components/Info";
 import { ShowMore } from "@/components/ShowMore";
 import { IconCalendar, IconChart, IconMap } from "@/components/icons";
 import { normalizeSlot, parseSlot } from "@/lib/appointments";
@@ -140,8 +141,12 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title={team ? "Übersicht" : "Meine Zahlen"}
         subtitle={team ? todayLong() : RANGE_TITLE[key]}
+        info="start.seite"
       >
-        <RangePicker current={key} className="max-w-md" />
+        <div className="flex max-w-md items-center gap-1">
+          <RangePicker current={key} className="min-w-0 flex-1" />
+          <Info id="start.zeitraum" className="-mr-1" />
+        </div>
       </PageHeader>
 
       <PendingSales userId={user.id} />
@@ -149,11 +154,16 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       {/* Abschnitte lassen sich in den Einstellungen ausblenden (data-start, globals.css). */}
       <HeroStats
         section="hero"
-        lead={{ label: "Abschlüsse", value: sales, hint: `${percent(sales, met)} Quote` }}
+        lead={{ label: "Abschlüsse", value: sales, hint: `${percent(sales, met)} Quote`, info: "kennzahl.abschluesse" }}
         stats={[
-          { label: "Türen", value: doors, hint: `${sum.not_home ?? 0} nicht da` },
-          { label: "Gespräche", value: met, hint: `${percent(met, doors)} angetroffen` },
-          { label: "Termine", value: sum.appointments ?? 0, hint: `${percent(sum.appointments ?? 0, met)} der Gespräche` },
+          { label: "Türen", value: doors, hint: `${sum.not_home ?? 0} nicht da`, info: "kennzahl.tueren" },
+          { label: "Gespräche", value: met, hint: `${percent(met, doors)} angetroffen`, info: "kennzahl.gespraeche" },
+          {
+            label: "Termine",
+            value: sum.appointments ?? 0,
+            hint: `${percent(sum.appointments ?? 0, met)} der Gespräche`,
+            info: "kennzahl.termine",
+          },
         ]}
       />
 
@@ -161,7 +171,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         {/* Verlauf und Profil nebeneinander, sobald beide genug Breite haben. */}
         <div className="grid grid-cols-1 gap-8 lg:col-span-2 xl:grid-cols-2">
           <section className="flex flex-col" data-start="history">
-            <SectionHeader title="Verlauf" />
+            <SectionHeader title="Verlauf" info="start.verlauf" />
             {/* Neben dem hoeheren Profil mittig statt oben mit Loch darunter. */}
             <div className="surface flex-1 p-4 xl:flex xl:flex-col xl:justify-center">
               <DailyBars data={series} height={184} />
@@ -178,7 +188,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
         <div className="space-y-8">
           <section data-start="appointments">
-            <SectionHeader title="Termine" count={openAppointments} href="/termine" />
+            <SectionHeader title="Termine" count={openAppointments} href="/termine" info="start.termine" />
             {appointments.length === 0 ? (
               <div className="surface">
                 <EmptyState icon={<IconCalendar className="h-5 w-5" />} title="Keine offenen Termine" />
@@ -202,7 +212,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
           {recalls.length > 0 && (
             <section data-start="recalls">
-              <SectionHeader title="Umberatung fällig" count={dueCustomers} href="/kunden?ansicht=faellig" />
+              <SectionHeader title="Umberatung fällig" count={dueCustomers} href="/kunden?ansicht=faellig" info="start.umberatung" />
               <ul className="list list-icons">
                 {recalls.map((item) => (
                   <li key={item.visit_id}>
@@ -224,7 +234,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
         {team && (
           <section className="lg:col-span-2" data-start="team">
-            <SectionHeader title="Team" href="/team/rangliste" linkLabel="Rangliste" />
+            <SectionHeader title="Team" href="/team/rangliste" linkLabel="Rangliste" info="start.team" />
             {members.length === 0 ? (
               <div className="surface">
                 <EmptyState title="Noch niemand im Team" />
@@ -287,7 +297,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
         )}
 
         <section className={team ? "" : "lg:col-span-1"} data-start="reasons">
-          <SectionHeader title="Ablehnungsgründe" />
+          <SectionHeader title="Ablehnungsgründe" info="start.gruende" />
           <ReasonBars data={reasons} limit={6} />
         </section>
 
@@ -298,6 +308,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
               count={activeTerritories.length}
               href="/gebiete"
               linkLabel={unassigned > 0 ? `${unassigned} ohne Zuteilung` : "Alle"}
+              info="start.gebiete"
             />
             {activeTerritories.length === 0 ? (
               <div className="surface">
@@ -348,7 +359,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
         {team && topPriced && (
           <section data-start="provider">
-            <SectionHeader title="Teuerster Grundversorger" />
+            <SectionHeader title="Teuerster Grundversorger" info="start.versorger" />
             <p className="mb-2 px-1 text-footnote text-muted">{topPriced.name}</p>
             <ProviderSummary
               info={providerOf.get(topPriced.id) ?? null}
@@ -359,7 +370,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
         <section className={team ? "" : "lg:col-span-2"} data-start="contacts">
           {/* Gezaehlt werden alle Tueren im Zeitraum - die Liste zeigt nur die letzten. */}
-          <SectionHeader title="Kontakte" count={doors || undefined} />
+          <SectionHeader title="Kontakte" count={doors || undefined} info="start.kontakte" />
           {recent.length === 0 ? (
             <div className="surface">
               <EmptyState icon={<IconChart className="h-5 w-5" />} title="Keine Kontakte im Zeitraum" />

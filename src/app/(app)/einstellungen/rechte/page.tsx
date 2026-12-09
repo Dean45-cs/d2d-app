@@ -47,6 +47,7 @@ export default async function PermissionsPage({
     <div className="page">
       <PageHeader
         title="Rechte"
+        info="verw.rechte"
         subtitle={members.length > 0 ? plural(members.length, "Person", "Personen") : undefined}
       />
       <PermissionEditor

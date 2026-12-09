@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { Cell, InlineError, ListLabel, Pill, plural } from "@/components/ui";
@@ -81,6 +82,7 @@ export function ImportSheet({ today, onClose }: { today: string; onClose: () => 
     <Sheet
       title="Liste importieren"
       subtitle={read ? "Vorschau – noch nichts gespeichert" : "Meine Provisionen aus dem Portal"}
+      action={<SheetInfo id="verw.import" />}
       onClose={onClose}
       width="lg"
       footer={

@@ -32,6 +32,7 @@ export default async function AcademyPage() {
     <div className="page-narrow">
       <PageHeader
         title="Akademie"
+        info="akademie.seite"
         subtitle={`${passed} von ${total} Modulen bestanden`}
         actions={
           rights["reports.team"] ? (
@@ -62,7 +63,7 @@ export default async function AcademyPage() {
       </div>
 
       {/* Zuerst die roten Linien: ein Video, die Liste eingeklappt zum Nachlesen. */}
-      <ListLabel>Zuerst: die roten Linien</ListLabel>
+      <ListLabel info="akademie.rotelinien">Zuerst: die roten Linien</ListLabel>
       {redLines && <LessonVideo video={redLines} chapters={false} />}
       <details className={`group surface ${redLines ? "mt-4" : ""}`} open={redLines ? undefined : true}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">

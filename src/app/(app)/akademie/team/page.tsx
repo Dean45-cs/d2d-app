@@ -27,6 +27,7 @@ export default async function AcademyTeamPage() {
       <PageHeader
         title="Stand des Teams"
         subtitle={`${complete} von ${members.length} ${members.length === 1 ? "Person hat" : "Personen haben"} alles bestanden`}
+        info="akademie.team"
         back={{ href: "/akademie", label: "Akademie" }}
       />
 

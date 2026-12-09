@@ -6,6 +6,7 @@ import { Achievements } from "@/components/levels/Achievements";
 import { DailyGoals } from "@/components/levels/DailyGoals";
 import { RankCard } from "@/components/ranks/RankCard";
 import { PageHeader } from "@/components/ui";
+import { Info } from "@/components/Info";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Erfolge" };
@@ -23,14 +24,14 @@ export default async function AchievementsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Erfolge" subtitle={`${earned} von ${achievements.length} Abzeichen`}>
-      </PageHeader>
+      <PageHeader title="Erfolge" info="erfolge.seite" subtitle={`${earned} von ${achievements.length} Abzeichen`} />
 
       <div className="space-y-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
           <section aria-labelledby="today-heading" className="surface p-4">
-            <h2 id="today-heading" className="mb-4 text-headline">
+            <h2 id="today-heading" className="mb-4 flex items-center text-headline">
               Heute
+              <Info id="erfolge.heute" />
             </h2>
             {/* Ziele aus Einstellungen -> Ziele & Erfolge. */}
             <DailyGoals goals={goals} />

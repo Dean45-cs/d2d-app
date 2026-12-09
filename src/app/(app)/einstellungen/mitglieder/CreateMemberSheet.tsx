@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { fileToAvatar } from "@/lib/avatar";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { Avatar, InlineError, ListLabel, Segmented } from "@/components/ui";
 import { ROLE_LABEL } from "./types";
@@ -72,6 +73,7 @@ export function CreateMemberSheet({
   return (
     <Sheet
       title="Mitglied anlegen"
+      action={<SheetInfo id="verw.anlegen" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

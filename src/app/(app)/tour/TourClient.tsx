@@ -1633,6 +1633,7 @@ export function TourClient({
       />
       <DoorTable
         label="Häuser der Straße"
+        info="arbeit.liste"
         columns={["Nr.", "Stand"]}
         count={
           houses.length === 0
@@ -1840,6 +1841,7 @@ export function TourClient({
                 )}
                 <DoorTable
                   label="Klingeln"
+                  info="arbeit.klingeln"
                   columns={["Nr.", "Klingel"]}
                   count={currentBells.length > 0 ? `${openBells} von ${currentBells.length} offen` : undefined}
                   rows={bellRows}

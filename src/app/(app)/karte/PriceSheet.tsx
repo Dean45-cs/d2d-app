@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { Cell, InlineError, ListLabel, Segmented, euro } from "@/components/ui";
 import { IconSearch } from "@/components/icons";
@@ -130,6 +131,7 @@ export function PriceSheet({
     <Sheet
       title={place ? `Preis für ${place}` : "Preis eintragen"}
       subtitle="Brutto, wie auf dem Preisblatt"
+      action={<SheetInfo id="preise.eintragen" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

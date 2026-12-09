@@ -50,6 +50,7 @@ export default async function AcademyModulePage({ params }: Params) {
             ? `Video ${videoLength(video.duration)} · ${mod.quiz.length} Fragen`
             : `${mod.minutes} Min. · ${mod.lessons.length} Lektionen · ${mod.quiz.length} Fragen`
         }
+        info="akademie.modul"
         back={{ href: "/akademie", label: "Akademie" }}
       />
 

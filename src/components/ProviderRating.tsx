@@ -2,6 +2,8 @@ import type { PriceInfo, ProviderInfo } from "@/lib/energy/provider";
 import { PRICE_LEVELS, type PriceStep } from "@/lib/energy/rating";
 import { Cell, euro } from "./ui";
 import { IconBolt, IconFlame } from "./icons";
+import { Info } from "./Info";
+import type { HelpId } from "@/lib/help";
 
 /*
  * Grundversorger eines Ortes samt Preis und Einstufung. Ohne Hooks: laeuft
@@ -60,7 +62,16 @@ function dateLabel(value: string): string {
 }
 
 /** Kompakte Preiszeilen mit eindeutiger Energieart und zugehoerigem Versorger. */
-export function ProviderLine({ info, className = "" }: { info: ProviderInfo | null; className?: string }) {
+export function ProviderLine({
+  info,
+  className = "",
+  help,
+}: {
+  info: ProviderInfo | null;
+  className?: string;
+  /** Erklaerung (i) hinter der ersten Preiszeile. */
+  help?: HelpId;
+}) {
   if (!info) {
     return (
       <p className={`flex items-center gap-2 text-footnote text-muted ${className}`}>
@@ -73,6 +84,7 @@ export function ProviderLine({ info, className = "" }: { info: ProviderInfo | nu
     { label: "Strom", price: info.strom, provider: info.provider, Icon: IconBolt },
     { label: "Gas", price: info.gas, provider: info.gasProvider || info.provider, Icon: IconFlame },
   ];
+  const first = products.find((product) => product.price)?.label;
   return (
     <div className={`min-w-0 space-y-1.5 text-footnote ${className}`}>
       {products.map(({ label, price, provider, Icon }) => price && (
@@ -82,6 +94,7 @@ export function ProviderLine({ info, className = "" }: { info: ProviderInfo | nu
             <span className="flex flex-wrap items-baseline gap-x-1">
               <span className="font-semibold">{label}</span>
               <span className="whitespace-nowrap text-muted">· {ctLabel(price.ct)}</span>
+              {help && label === first && <Info id={help} className="self-center" />}
             </span>
             <span className="block truncate text-caption text-muted" title={provider || "Grundversorger"}>
               {provider || "Grundversorger"}

@@ -54,6 +54,7 @@ export default async function TeamPage({
     <div className="page">
       <PageHeader
         title="Team"
+        info="team.feed"
         subtitle={
           // Immer eine Zeile - sonst springt die Segmentleiste beim Wechsel zu Rangliste und Erfolgen.
           me?.rank && me.sales > 0
@@ -120,7 +121,7 @@ export default async function TeamPage({
 
         <aside className="hidden space-y-8 lg:block">
           <section>
-            <ListLabel>Diese Woche</ListLabel>
+            <ListLabel info="team.woche">Diese Woche</ListLabel>
             {top.length === 0 ? (
               <p className="list rounded-xl px-4 py-4 text-subhead text-muted">Noch kein Abschluss</p>
             ) : (
@@ -147,7 +148,7 @@ export default async function TeamPage({
 
           {suggestions.length > 0 && (
             <section>
-              <ListLabel>Abonnieren</ListLabel>
+              <ListLabel info="team.abonnieren">Abonnieren</ListLabel>
               <ul className="list list-icons">
                 {suggestions.map((person) => (
                   <li key={person.id} className="cell">

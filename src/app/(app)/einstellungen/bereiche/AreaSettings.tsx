@@ -64,7 +64,7 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Bereiche" />
+      <PageHeader title="Bereiche" info="einst.bereiche" />
 
       <ListLabel>Seitenleiste</ListLabel>
       <ul className="list list-icons">
@@ -78,7 +78,7 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
       </ul>
       <p className="list-footer">Arbeitsmodus, Heute, Gebiete, Kunden und Einstellungen bleiben immer.</p>
 
-      <ListLabel>Beim Öffnen</ListLabel>
+      <ListLabel info="einst.startseite">Beim Öffnen</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Beim Öffnen der App">
         <ChoiceRows
           name="Beim Öffnen der App"
@@ -95,7 +95,7 @@ export function AreaSettings({ rights, home: initialHome }: { rights: AreaRights
         />
       </ul>
 
-      <ListLabel>{startLabel}</ListLabel>
+      <ListLabel info="einst.abschnitte">{startLabel}</ListLabel>
       <ul className="list">
         {sections.map((id) => (
           <SwitchRow

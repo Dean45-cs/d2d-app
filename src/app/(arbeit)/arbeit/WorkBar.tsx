@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { IconChart, IconChevronLeft, IconMore, IconPause, IconPlay, IconX } from "@/components/icons";
 import { Menu, MenuItem } from "@/components/Menu";
+import { HelpMenuItem } from "@/components/Info";
 import { Avatar, ProgressRing } from "@/components/ui";
 import { usePrefs } from "@/components/PrefsSync";
 import type { WorkLive, WorkShift } from "@/lib/work";
@@ -123,6 +124,7 @@ export function WorkBar({
               Schicht beenden
             </MenuItem>
           )}
+          <HelpMenuItem id="arbeit.schicht">Was ist eine Schicht?</HelpMenuItem>
         </Menu>
       </div>
 

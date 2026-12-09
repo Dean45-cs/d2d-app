@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
@@ -60,12 +61,13 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
     <div className="page-narrow">
       <PageHeader
         title="Provisionsregeln"
+        info="verw.provisionsregeln"
         subtitle={latest ? `Stand ${shortDay(latest.valid_from, true)} · ${plural(counts.tariffs, "Tarif", "Tarife")}` : "Noch keine Liste"}
       />
 
       <div className="space-y-6">
         <section>
-          <ListLabel>Liste vom Portal</ListLabel>
+          <ListLabel info="verw.import">Liste vom Portal</ListLabel>
           <ul className="list list-icons">
             <li>
               <Cell
@@ -112,7 +114,7 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
         </section>
 
         <section>
-          <ListLabel>Für alle</ListLabel>
+          <ListLabel info="verw.standardsatz">Für alle</ListLabel>
           <ul className="list">
             <li>
               <Cell
@@ -155,7 +157,7 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
         </section>
 
         <section>
-          <ListLabel>Ränge</ListLabel>
+          <ListLabel info="verw.raenge">Ränge</ListLabel>
           <ul className="list list-icons">
             <li>
               <Cell
@@ -179,7 +181,7 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
         </section>
 
         <section>
-          <ListLabel>Ausnahmen</ListLabel>
+          <ListLabel info="verw.ausnahmen">Ausnahmen</ListLabel>
           <ul className="list">
             {data.rules.map((rule) => (
               <li key={rule.id}>
@@ -206,7 +208,7 @@ export function CommissionSettings({ data, today, openImport }: { data: Commissi
         </section>
 
         <section>
-          <ListLabel>Boni</ListLabel>
+          <ListLabel info="verw.boni">Boni</ListLabel>
           <ul className="list">
             {data.bonuses
               .filter((bonus) => bonus.kind !== "VOLUME")
@@ -317,6 +319,7 @@ function PercentSheet({
   return (
     <Sheet
       title={title}
+      action={<SheetInfo id="verw.standardsatz" />}
       onClose={onClose}
       footer={
         <button type="submit" form="percent-form" className="btn btn-primary btn-lg btn-block" disabled={!valid || busy}>
@@ -488,6 +491,7 @@ function RuleSheet({ rule, data, onClose }: { rule: AdminRule | null; data: Comm
   return (
     <Sheet
       title={rule ? "Ausnahme bearbeiten" : "Neue Ausnahme"}
+      action={<SheetInfo id="verw.ausnahmen" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">
@@ -617,6 +621,7 @@ function BonusSheet({ bonus, data, onClose }: { bonus: AdminBonus | null; data: 
   return (
     <Sheet
       title={bonus ? "Bonus bearbeiten" : "Neuer Bonus"}
+      action={<SheetInfo id="verw.boni" />}
       onClose={onClose}
       footer={
         <div className="space-y-3">

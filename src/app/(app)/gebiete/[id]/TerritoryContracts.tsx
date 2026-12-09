@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Cell, ListLabel, Segmented } from "@/components/ui";
 import { IconBolt, IconCalculator, IconFlame, IconPencil, IconPlus } from "@/components/icons";
@@ -73,7 +74,7 @@ export function TerritoryContracts({
 
   return (
     <section>
-      <ListLabel>Verträge im Gebiet</ListLabel>
+      <ListLabel info="gebiete.vertraege">Verträge im Gebiet</ListLabel>
       {contracts.length > 0 ? (
         <ul className="list list-icons">
           {contracts.map((contract, index) => (
@@ -204,6 +205,7 @@ function ContractsSheet({
       subtitle={`Bis zu ${MAX_TERRITORY_CONTRACTS} Tarife mit den Preisen vor Ort`}
       width="lg"
       onClose={onClose}
+      action={<SheetInfo id="gebiete.vertraege" />}
       footer={
         <div className="space-y-2">
           <button

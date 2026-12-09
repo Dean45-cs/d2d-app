@@ -1,9 +1,10 @@
 "use client";
 
-import { IconContrast, IconLayers, IconSparkles } from "@/components/icons";
+import { IconContrast, IconInfo, IconLayers, IconSearch, IconSparkles } from "@/components/icons";
+import { Info } from "@/components/Info";
 import { LogoMark } from "@/components/Logo";
 import { usePowerSaving } from "@/components/PowerSave";
-import { ListLabel, PageHeader, ProgressRing, Switch } from "@/components/ui";
+import { Cell, ListLabel, PageHeader, ProgressRing, Switch } from "@/components/ui";
 import { PrefChoice, PrefSwitch, SettingIcon } from "@/components/settings/controls";
 import { BRAND_COLORS, BRAND_COLOR_LABEL } from "@/lib/accents";
 
@@ -17,7 +18,7 @@ export function AppearanceSettings() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Darstellung" />
+      <PageHeader title="Darstellung" info="einst.darstellung" />
 
       <Brand />
 
@@ -35,7 +36,7 @@ export function AppearanceSettings() {
       </ul>
       <p className="list-footer">Alles wächst mit – Schrift, Knöpfe und Abstände.</p>
 
-      <ListLabel>Effekte</ListLabel>
+      <ListLabel info="einst.effekte">Effekte</ListLabel>
       <ul className="list list-icons">
         <PrefSwitch
           name="glass"
@@ -58,6 +59,26 @@ export function AppearanceSettings() {
           icon={<SettingIcon tone="slate"><IconContrast /></SettingIcon>}
         />
       </ul>
+
+      <ListLabel info="einst.hinweise">Erklärungen</ListLabel>
+      <ul className="list list-icons">
+        <PrefSwitch
+          name="hints"
+          title="Info-Symbole (i)"
+          subtitle="Neben Begriffen und Zahlen – ein Tipp erklärt, wofür etwas da ist"
+          icon={<SettingIcon tone="teal"><IconInfo /></SettingIcon>}
+        />
+        <li>
+          <Cell
+            href="/hilfe"
+            icon={<SettingIcon tone="teal"><IconSearch /></SettingIcon>}
+            title="Hilfe"
+            subtitle="Alle Erklärungen zum Nachlesen und Suchen – auch ohne Symbole"
+            wrap
+          />
+        </li>
+      </ul>
+      <p className="list-footer">Aus: Die Symbole verschwinden überall. Sie laufen nie von selbst auf.</p>
     </div>
   );
 }
@@ -69,7 +90,10 @@ function Brand() {
       <div className="flex items-center gap-3">
         <LogoMark size={48} />
         <div className="min-w-0 flex-1">
-          <p className="text-headline">Carlsson Energie</p>
+          <p className="flex items-center gap-1 text-headline">
+            Carlsson Energie
+            <Info id="einst.marke" />
+          </p>
           <p className="text-footnote text-muted">Zwei Bögen, ein Kreis – das Zeichen der Marke. In der App: Königsblau bedient, Mandarine ist das Ziel, Schwarz trägt.</p>
         </div>
       </div>

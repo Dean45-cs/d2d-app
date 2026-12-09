@@ -69,7 +69,7 @@ export function FreshStart({ counts }: { counts: FreshStartCounts }) {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Startklar machen" />
+      <PageHeader title="Startklar machen" info="verw.neustart" />
 
       <ListLabel>Wird gelöscht</ListLabel>
       <ul className="list">

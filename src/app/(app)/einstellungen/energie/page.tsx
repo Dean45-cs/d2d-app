@@ -89,6 +89,7 @@ export default async function EnergySettingsPage() {
     <div className="page-medium">
       <PageHeader
         title="Energie & Tarif"
+        info="verw.energie"
         subtitle={prices.length > 0 ? `${plural(prices.length, "Ort", "Orte")} mit Preis` : "Noch keine Preise"}
       />
 
@@ -101,7 +102,7 @@ export default async function EnergySettingsPage() {
 
             {feed && (
               <section>
-                <ListLabel>Tagesquelle</ListLabel>
+                <ListLabel info="preise.quellen">Tagesquelle</ListLabel>
                 <ul className="list">
                   <li>
                     <Cell title="Quelle" detail={<span className="block max-w-48 truncate sm:max-w-xs">{refresh?.source || feed.label || hostOf(feed.url)}</span>} />

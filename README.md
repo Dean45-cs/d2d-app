@@ -909,7 +909,7 @@ Rolle und Zugang bleiben bei der Geschäftsführung.
 ## Einstellungen
 
 **Einstellungen** ist der fünfte Bereich, unten in der Seitenleiste – alles an einem Ort, als
-Spalte statt Reiter: **Ich** (Profil, Visitenkarte, Einführung), **App** (die Seiten unten)
+Spalte statt Reiter: **Ich** (Profil, Visitenkarte, Einführung, Hilfe), **App** (die Seiten unten)
 und **Verwaltung** (je nach Recht: Mitglieder, Einladungen, Provisionen, Gebiete …). Alles
 wirkt sofort und gilt für **dieses Gerät** (localStorage `d2d.prefs`, nur was vom Standard
 abweicht); nur die Push-Anlässe hängen am Konto.
@@ -917,7 +917,7 @@ abweicht); nur die Push-Anlässe hängen am Konto.
 | Seite | Was sich einstellen lässt |
 | --- | --- |
 | **Allgemein** | Dieses Gerät (Super-Energiesparmodus, für den Start ohne Netz speichern, als App installieren, alles zurücksetzen) und Konto (Passwort ändern) |
-| **Darstellung** | Die Marke zur Ansicht, Textgröße (Standard, Groß, Sehr groß), Glas, Animationen, Kontrast erhöhen |
+| **Darstellung** | Die Marke zur Ansicht, Textgröße (Standard, Groß, Sehr groß), Glas, Animationen, Kontrast erhöhen, **Info-Symbole (i)** ein oder aus – dazu der Weg zur Hilfe |
 | **Arbeitsmodus** | Nur offene Türen beim Öffnen, Straßen nach Nähe oder wie im Gebiet, Tagesziel-Ring, Versorger und Preis, Visitenkarte im Kopf, fällige Termine, „Nächste offene Tür“, Entfernung zur Tür, Terminbestätigung anbieten, Standort automatisch oder nur auf Antippen, vorgewähltes Produkt |
 | **Karte** | Karte oder Satellit beim Öffnen, Standort im Gebiet mitverfolgen |
 | **Bereiche** | Team ein- oder ausblenden, womit die App startet, jeder Abschnitt der Übersicht bzw. von „Meine Zahlen“ |
@@ -932,7 +932,49 @@ erreichbar; gezählt wird weiter alles.
 
 Umsetzung: `src/lib/preferences.ts` (Speicher, Merkmale, Skript); Seiten unter
 `src/app/(app)/einstellungen/`. Tests: `scripts/tests/preferences.test.ts`,
-`themes.test.ts`, `push-kinds.test.ts`.
+`themes.test.ts`, `push-kinds.test.ts`, `help.test.ts`.
+
+### Erklärungen (ⓘ) und Hilfe
+
+Die App erklärt sich selbst, ohne zu stören: Neben Begriffen, Zahlen und Schaltern, bei denen man
+sich fragen könnte „Wofür ist das?“, steht ein kleines **ⓘ**. Ein Tipp darauf öffnet ein Blatt mit
+dem Kern in ein, zwei Sätzen und – wo es etwas zu sagen gibt – Schritten, Begriffen, der Rechnung
+(„So wird gerechnet“), einem Tipp aus der Praxis, wer es sieht und „Dazu passt“ (verwandte
+Erklärungen). Es geht **nie von selbst auf**; es gibt keine Rundgänge und keine Pop-ups.
+Erklärt sind alle Bereiche der App – auch die Karriereleiter, die Provisionen, die Kennzahlen
+und jedes einzelne Recht. Ohne ⓘ bleiben die Seiten für Außenstehende (Anmeldung, Einladung,
+öffentliche Visitenkarte und Gebietsvorschau).
+
+- **Ausblenden:** Einstellungen › Darstellung › **Info-Symbole (i)** (`hints`, je Gerät). Aus:
+  jedes ⓘ ist weg – auf Seiten, Karten und in Blättern – und die Menüpunkte „Was ist …?“ auch
+  (`data-hide="hints"` am `<html>`, wie alles andere vor dem ersten Bild gesetzt).
+- **Hilfe:** Einstellungen › **Hilfe** (`/hilfe`) – alle Erklärungen an einem Ort, nach
+  Bereichen aufgeklappt oder per Suche (ohne Rücksicht auf Groß- und Kleinschreibung und
+  Umlautpunkte, Treffer im Titel zuerst). Sie gibt es auch bei ausgeschalteten Symbolen.
+  „Verwaltung“ und „Rechte im Einzelnen“ gibt es dort nur, wenn die Einstellungen eine Gruppe
+  „Verwaltung“ zeigen.
+- **Ohne Netz:** Die Texte stecken im Programm – die Erklärungen gehen auch im Funkloch auf.
+
+Umsetzung: `src/lib/help/` – die Texte, eine Datei je Bereich (`heute`, `gebiete`, `arbeit`,
+`kunden`, `team`, `karriere`, `akademie`, `profil`, `einstellungen`, `verwaltung`,
+`kennzahlen`); Aufbau und Schreibweise in `types.ts`, Zusammenführung und Gliederung der
+Hilfeseite in `index.ts`, Suche in `search.ts`. Die Erklärungen der einzelnen Rechte
+(`recht.…`) entstehen aus der Liste der Rechte (`PERMISSIONS`) – ein neues Recht ist damit
+gleich erklärt. In der Oberfläche: `<Info id="bereich.thema" />`
+(`src/components/Info.tsx`), in Blattköpfen `SheetInfo`, an Bausteinen als `info="…"`
+(`PageHeader`, `ListLabel`, `SectionHeader`, `Cell`, `StatItem`, Schalter). Der Schlüssel ist
+typisiert (`HelpId`): einen, den es nicht gibt, meldet schon der Build.
+
+Eine neue Erklärung:
+
+1. In die Datei des Bereichs schreiben: `"bereich.thema": { title, lead, … }`. Der Kern (`lead`)
+   sagt in ein, zwei Sätzen, wofür etwas da ist; Absätze dürfen `**fett**` enthalten, sonst
+   nichts. Zahlen und Regeln aus dem Code übernehmen, nicht aus dem Gedächtnis.
+2. Im Bildschirm `<Info id="bereich.thema" />` neben den Begriff setzen – **nicht** in eine
+   antippbare Zeile oder einen Verweis (dort erklärt die Seite, zu der er führt) und nicht
+   dorthin, wo es dauernd im Weg stünde.
+3. `npm test`: `scripts/tests/help.test.ts` prüft, dass jede Erklärung vollständig ist, ihre
+   Verweise stimmen und keine verwaist ist (ein ⓘ oder ein Verweis führt zu ihr).
 
 ---
 
@@ -1531,6 +1573,7 @@ src/
       einstellungen/  Persönliche Einstellungen (Darstellung, Klinken, Karte, Bereiche, Ziele,
                       Mitteilungen); Verwaltung: Mitglieder, Einladungen, Rechte, Gründe, Energie,
                       Provisionsregeln
+      hilfe/          Hilfe: alle Erklärungen zum Nachlesen und Suchen
     api/              REST-Endpunkte
     k/[token]/        Öffentliche Visitenkarte, Kontakt (vCard) und Bild
     g/[token]/        Gebietsvorschau fürs Handy: Karte, Teile, Straßen, Start – ohne Anmeldung
@@ -1546,6 +1589,7 @@ src/
     push.ts           Push-Nachrichten senden (Server)
     push-client.ts    Push ein- und ausschalten (Browser)
     preferences.ts    Einstellungen je Gerät: Speicher, Merkmale am <html>, Skript vor dem ersten Bild
+    help/             Erklärungen hinter den kleinen (i): Texte je Bereich, Suche für die Hilfeseite
     theme-palette.ts  Akzentfarben aus dem Grün ableiten (OKLCH, Kontraste); color.ts rechnet
     appointments.ts   Terminzeiten, Vorschläge, Beschriftung
     customers.ts      Kundenliste: Abfragen, Speichern, Wiedervorlage
@@ -1562,7 +1606,7 @@ src/
     geo/              Flächenberechnung, Aufteilung, OpenStreetMap-Abfragen
     offline-queue.ts  Puffer für Türeinträge ohne Netz
     offline-pages.ts  Gespeicherte Seiten für den Start ohne Netz (löschen, auffrischen)
-  components/         UI-Bausteine, Diagramme, Navigation
+  components/         UI-Bausteine, Diagramme, Navigation; Info.tsx und HelpBody.tsx: das kleine (i) und sein Blatt
     map/              Kartenschicht: OpenFreeMap (MapLibre, eigener Stil), Apple Karten, OSM-Rückfall
     academy/          Akademie: Regeln, Beispiele, Quiz
 public/

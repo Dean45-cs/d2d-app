@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Info, SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { PageHeader, Segmented } from "@/components/ui";
 import { useToast } from "@/components/Toast";
@@ -364,12 +365,18 @@ export function TariffComparison({
           />
         </label>
         <div>
-          <span className="label">Zeitraum</span>
+          <span className="label flex items-center">
+            Zeitraum
+            <Info id="tarif.zeitraum" />
+          </span>
           <YearStepper value={draft.years} onChange={(years) => setDraft((current) => ({ ...current, years }))} />
         </div>
       </div>
 
-      <p className="list-label mt-6">Aktueller Vertrag</p>
+      <p className="list-label mt-6 flex items-center">
+        Aktueller Vertrag
+        <Info id="tarif.aktuell" />
+      </p>
       <ContractFields
         contract={part.current}
         check={currentCheck}
@@ -417,7 +424,10 @@ export function TariffComparison({
         </div>
       )}
 
-      <p className="list-label mt-6">Neue Tarife</p>
+      <p className="list-label mt-6 flex items-center">
+        Neue Tarife
+        <Info id="tarif.neu" />
+      </p>
       <div className="space-y-2">
         {part.offers.map((offer, index) => {
           const ranked = comparison?.offers.find((entry) => entry.meta.key === offer.key);
@@ -526,7 +536,12 @@ export function TariffComparison({
         subtitle={context?.label}
         width="lg"
         onClose={onClose ?? (() => {})}
-        action={action}
+        action={
+          <>
+            <SheetInfo id="tarif.vergleich" />
+            {action}
+          </>
+        }
         footer={primary ?? undefined}
       >
         {body}
@@ -538,6 +553,7 @@ export function TariffComparison({
     <div className="page-narrow">
       <PageHeader
         title="Tarifvergleich"
+        info="tarif.vergleich"
         subtitle={context?.label ? `${context.label} · über die ganze Laufzeit` : "Über die ganze Laufzeit, nicht nur das 1. Jahr"}
         back={{ ...back, mobileOnly: back.href === "/profil" }}
         actions={action}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomerRow } from "@/lib/customers";
+import { SheetInfo } from "@/components/Info";
 import { Sheet } from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/useConfirm";
@@ -127,6 +128,7 @@ export function CustomerSheet({ row, today, onClose }: { row: CustomerRow; today
       title={row.name || "Kunde zuordnen"}
       subtitle={customerAddress(row)}
       onClose={onClose}
+      action={<SheetInfo id="kunden.zuordnen" />}
       footer={
         <div className="space-y-3">
           {error && <InlineError>{error}</InlineError>}

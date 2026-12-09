@@ -550,7 +550,9 @@
 :root[data-hide~="start-contacts"] [data-start="contacts"],
 :root[data-hide~="tour-provider"] [data-tour="provider"],
 :root[data-hide~="tour-card"] [data-tour="card"],
-:root[data-hide~="tour-ring"] [data-tour="ring"] {
+:root[data-hide~="tour-ring"] [data-tour="ring"],
+/* Die kleinen (i) mit den Erklaerungen: Einstellungen > Darstellung. */
+:root[data-hide~="hints"] .info {
   display: none !important;
 }
 /* Verlauf und Profil teilen sich eine Reihe - fehlt einer, nimmt der andere sie ganz. */
@@ -1215,6 +1217,58 @@
     content: "";
     position: absolute;
     inset: -6px;
+  }
+
+  /* Erklaerung (i): das kleine Zeichen neben einem Begriff (Info.tsx). Leise,
+     bis man es braucht - 20 pt im Satz, die Trefferflaeche reicht per ::after
+     auf 44 pt, ohne die Zeile hoeher zu machen. Aus: html[data-hide~="hints"]. */
+  .info {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    vertical-align: middle;
+    /* Schrift der Umgebung: das (i) erbt Farbe und Groesse, wo es auf Glas oder Dunkel steht. */
+    font-size: 1em;
+  }
+  .info-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    border-radius: var(--radius-full);
+    color: var(--muted);
+    opacity: 0.85;
+    transition:
+      color var(--dur-1) var(--ease-out),
+      opacity var(--dur-1) var(--ease-out),
+      transform var(--dur-1) var(--ease-spring);
+  }
+  .info-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+  .info-btn::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+  .info-btn:hover {
+    color: var(--ink);
+    opacity: 1;
+  }
+  .info-btn:active {
+    transform: scale(0.88);
+  }
+  /* In der oberen rechten Ecke einer Flaeche (Kennzahlen, Kacheln) - ohne dass es die Schrift verdraengt. */
+  .info-corner {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+  .info-corner .info-btn {
+    margin-left: 0;
   }
 
   /* Textverweis im Akzent */
@@ -3357,6 +3411,17 @@
   line-height: var(--text-footnote--line-height);
   font-weight: 600;
   white-space: nowrap;
+}
+/* Das (i) auf einer Karte: ein runder Glas-Chip - er traegt "info", damit er mit den Hinweisen verschwindet. */
+.map-chip.map-chip-info,
+.map-chips-wrap .map-chip.map-chip-info {
+  justify-content: center;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+.map-chip-info .info-btn {
+  margin-left: 0;
 }
 .map-chip[aria-pressed="true"] {
   background-color: var(--glass-strong);

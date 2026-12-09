@@ -19,7 +19,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Allgemein" />
+      <PageHeader title="Allgemein" info="einst.allgemein" />
 
       <ListLabel>Dieses Gerät</ListLabel>
       <ul className="list list-icons">

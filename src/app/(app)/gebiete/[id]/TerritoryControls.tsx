@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { User } from "@/lib/types";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Avatar, Cell, InlineError, ListLabel, Segmented } from "@/components/ui";
 import { IconCalendar, IconCheck } from "@/components/icons";
@@ -78,7 +79,7 @@ export function TerritoryControls({
 
   return (
     <section>
-      <ListLabel>Zuteilung</ListLabel>
+      <ListLabel info="gebiete.zuteilung">Zuteilung</ListLabel>
       <ul className="list list-icons">
         <li>
           <Cell
@@ -104,7 +105,7 @@ export function TerritoryControls({
         )}
       </ul>
 
-      <ListLabel>Status</ListLabel>
+      <ListLabel info="gebiete.status">Status</ListLabel>
       {canStatus ? (
         <Segmented ariaLabel="Status des Gebiets" options={STATUS_OPTIONS} value={status} onChange={changeStatus} />
       ) : (
@@ -191,6 +192,7 @@ function HandoverSheet({
     <Sheet
       title="Zuteilen"
       onClose={onClose}
+      action={<SheetInfo id="gebiete.zuteilung" />}
       footer={
         <div className="space-y-3">
           {error && <InlineError>{error}</InlineError>}

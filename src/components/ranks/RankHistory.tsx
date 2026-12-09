@@ -9,7 +9,7 @@ export function RankHistory({ entries, ranks }: { entries: RankHistoryEntry[]; r
   const newest = [...entries].reverse();
   return (
     <section>
-      <ListLabel>Verlauf</ListLabel>
+      <ListLabel info="karriere.verlauf">Verlauf</ListLabel>
       <ol className="rank-history surface">
         {newest.map((entry, index) => {
           const down = entry.from !== null && tierIndex(entry.tier) < tierIndex(entry.from);

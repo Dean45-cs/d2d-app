@@ -101,14 +101,14 @@ export function NotificationSettings({ initialKinds }: { initialKinds: Record<Pu
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Mitteilungen" />
+      <PageHeader title="Mitteilungen" info="einst.mitteilungen" />
 
-      <ListLabel>Dieses Gerät</ListLabel>
+      <ListLabel info="team.push">Dieses Gerät</ListLabel>
       <ul className="list list-icons">
         <PushRows />
       </ul>
 
-      <ListLabel>Push-Nachrichten über</ListLabel>
+      <ListLabel info="einst.pusharten">Push-Nachrichten über</ListLabel>
       <ul className="list list-icons">
         {KIND_ROWS.map((row) => (
           <SwitchRow
@@ -143,7 +143,7 @@ export function NotificationSettings({ initialKinds }: { initialKinds: Record<Pu
         )}
       </ul>
 
-      <ListLabel>Meldungen anzeigen</ListLabel>
+      <ListLabel info="einst.meldungen">Meldungen anzeigen</ListLabel>
       <ul className="list" role="radiogroup" aria-label="Meldungen anzeigen">
         <PrefChoice
           name="toastSpeed"

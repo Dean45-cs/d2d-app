@@ -19,6 +19,7 @@ import {
   type RankEntry,
 } from "@/lib/ranking";
 import { Avatar, EmptyState, ListLabel, Notice, PageHeader } from "@/components/ui";
+import { Info } from "@/components/Info";
 import { IconCheck, IconTrendDown, IconTrendUp, IconTrophy } from "@/components/icons";
 import { RangePicker } from "@/components/RangePicker";
 import { parseRange, previousRange, rangeToSince, type RangeKey } from "@/lib/ranges";
@@ -89,8 +90,7 @@ export default async function ComparePage({
 
   return (
     <div className="page">
-      <PageHeader title="Rangliste" subtitle={`${RANGE_TITLE[key]} · ${metric.label}`}>
-      </PageHeader>
+      <PageHeader title="Rangliste" info="rangliste.seite" subtitle={`${RANGE_TITLE[key]} · ${metric.label}`} />
 
       <RangePicker current={key} keep={keep} className="mb-3 max-w-md" />
       <nav className="chips mb-6" aria-label="Kennzahl">
@@ -184,7 +184,10 @@ function MyPlace({
     <section className="mb-6 surface p-4" aria-label="Dein Platz">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-footnote font-semibold text-ink-2">Dein Platz</p>
+          <p className="flex items-center text-footnote font-semibold text-ink-2">
+            Dein Platz
+            <Info id="rangliste.platz" />
+          </p>
           <p className="kpi text-large-title">
             {me.rank !== null ? `${me.rank}.` : "–"}
             <span className="ml-2 text-subhead font-semibold text-muted">von {of}</span>
@@ -266,7 +269,7 @@ function RankRow({
 function MeVersusTeam({ me, totals }: { me: RankEntry; totals: PersonTotals[] }) {
   return (
     <section>
-      <ListLabel>Du und das Team</ListLabel>
+      <ListLabel info="rangliste.team">Du und das Team</ListLabel>
       <div className="surface p-4">
         <p className="mb-4 flex items-center gap-4 text-footnote text-muted">
           <span className="inline-flex items-center gap-2">
@@ -363,7 +366,7 @@ function HeadToHead({
   return (
     <section>
       <div className="mb-2 flex items-end justify-between gap-2">
-        <ListLabel>Direktvergleich</ListLabel>
+        <ListLabel info="rangliste.direkt">Direktvergleich</ListLabel>
         <OpponentPicker options={options} current={other.user_id} />
       </div>
       <div className="surface p-4">

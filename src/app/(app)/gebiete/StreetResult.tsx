@@ -129,7 +129,7 @@ export function StreetResult({
 
       {/* ------------------------------ Aufteilen ---------------------------- */}
       <div>
-        <ListLabel>In wie viele Teile aufteilen?</ListLabel>
+        <ListLabel info="gebiete.aufteilen">In wie viele Teile aufteilen?</ListLabel>
         {/* Bis zu sechs Teile: auf dem Handy passen nur Ziffern nebeneinander - 1 heisst ganz. */}
         <Segmented
           options={Array.from({ length: MAX_PLOTS }, (_, i) => ({

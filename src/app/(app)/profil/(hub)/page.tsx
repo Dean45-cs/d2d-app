@@ -21,7 +21,7 @@ export default async function ProfileHubPage() {
 
   return (
     <div className="page-narrow">
-      <PageHeader title="Profil" />
+      <PageHeader title="Profil" info="profil.hub" />
 
       <ul className="list">
         <li>

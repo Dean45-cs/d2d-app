@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import { SkeletonText } from "./ui";
+import { Info } from "./Info";
+import type { HelpId } from "@/lib/help";
 
 export interface HeroStat {
   label: string;
   value: ReactNode;
   hint?: string;
+  /** Erklaerung hinter einem kleinen (i) neben der Beschriftung. */
+  info?: HelpId;
 }
 
 /**
@@ -27,7 +31,10 @@ export function HeroStats({
     <section className="hero" aria-label="Kennzahlen im Zeitraum" data-start={section}>
       <div className="hero-body">
         <div className="min-w-0">
-          <p className="hero-lead-label">{lead.label}</p>
+          <p className="hero-lead-label flex items-center">
+            {lead.label}
+            {lead.info && <Info id={lead.info} />}
+          </p>
           <p className="flex items-baseline gap-2.5">
             <span className="kpi number-in hero-value">{lead.value}</span>
             {lead.hint && <span className="hero-note">{lead.hint}</span>}
@@ -36,7 +43,10 @@ export function HeroStats({
         <dl className="hero-stats">
           {stats.map((item) => (
             <div key={item.label} className="min-w-0">
-              <dt className="hero-label truncate">{item.label}</dt>
+              <dt className="hero-label flex items-center">
+                <span className="truncate">{item.label}</span>
+                {item.info && <Info id={item.info} />}
+              </dt>
               <dd className="kpi truncate text-title-1">{item.value}</dd>
               {item.hint && <dd className="hero-hint">{item.hint}</dd>}
             </div>

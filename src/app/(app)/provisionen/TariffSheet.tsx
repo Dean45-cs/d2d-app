@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/Sheet";
+import { SheetInfo } from "@/components/Info";
 import { useToast } from "@/components/Toast";
 import { Cell, InlineError, ListLabel, Segmented, Switch } from "@/components/ui";
 import { kwhRange, money, percentLabel, SEGMENT_LABEL, SPARTE_LABEL, SPARTEN, type RuleMode, type Segment, type Sparte } from "@/lib/commissions/model";
@@ -49,6 +50,7 @@ export function TariffSheet({
       subtitle={`${tariff.provider} · ${SPARTE_LABEL[tariff.sparte]} · ${SEGMENT_LABEL[tariff.segment]}`}
       onClose={onClose}
       width="lg"
+      action={<SheetInfo id="provisionen.betrag" />}
     >
       <div className="space-y-6">
         <section>
@@ -67,7 +69,7 @@ export function TariffSheet({
 
         {tariff.bonuses.length > 0 && (
           <section>
-            <ListLabel>Boni je Vertrag</ListLabel>
+            <ListLabel info="provisionen.boni">Boni je Vertrag</ListLabel>
             <ul className="list">
               {tariff.bonuses.map((item) => (
                 <li key={item.id}>
@@ -87,7 +89,7 @@ export function TariffSheet({
 
         {team.length > 0 && (
           <section>
-            <ListLabel>An Verträgen deines Teams</ListLabel>
+            <ListLabel info="provisionen.team">An Verträgen deines Teams</ListLabel>
             <ul className="list">
               {team.map((entry) => (
                 <li key={entry.label}>

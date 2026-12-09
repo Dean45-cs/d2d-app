@@ -4,6 +4,7 @@ import { useState } from "react";
 import { slotLabel } from "@/lib/appointments";
 import type { HandoverSummary } from "@/lib/territory-handover";
 import { Sheet } from "./Sheet";
+import { SheetInfo } from "./Info";
 import { Cell, ListLabel, Notice } from "./ui";
 import { IconBan, IconBell, IconCalendar, IconDoor, IconHistory, IconInfo, IconRefresh } from "./icons";
 
@@ -21,7 +22,7 @@ export function TerritoryHandover({ summary }: { summary: HandoverSummary }) {
 
   return (
     <section>
-      <ListLabel>Arbeitsstand</ListLabel>
+      <ListLabel info="gebiete.arbeitsstand">Arbeitsstand</ListLabel>
       <ul className="list list-icons">
         <li>
           <Cell icon={<Glyph icon={<IconDoor className="h-4 w-4" />} />} title="Offene Türen" detail={summary.openDoors} />
@@ -96,7 +97,11 @@ export function TerritoryHandover({ summary }: { summary: HandoverSummary }) {
       )}
 
       {(open === "retry" || open === "blocked") && (
-        <Sheet title={open === "retry" ? "Nochmal klingeln" : "Gesperrt"} onClose={() => setOpen(null)}>
+        <Sheet
+          title={open === "retry" ? "Nochmal klingeln" : "Gesperrt"}
+          onClose={() => setOpen(null)}
+          action={<SheetInfo id={open === "retry" ? "arbeit.offen" : "arbeit.sperren"} />}
+        >
           <ul className="list">
             {(open === "retry" ? retry : blocked).map((door, index) => (
               <li key={index}>
